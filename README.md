@@ -1,5 +1,7 @@
 # Autoservis
 
+[![Testy](https://github.com/ZabojnikM/Autoservis/actions/workflows/testy.yml/badge.svg?branch=main)](https://github.com/ZabojnikM/Autoservis/actions/workflows/testy.yml)
+
 Jednoduchý a lehký software pro správu malého autoservisu – příjem zakázek, databáze vozidel a zákazníků, ceník a sklad.
 Plán vývoje a stav jednotlivých kroků: [PLAN.md](PLAN.md).
 Pokyny pro AI agenty: [AGENTS.md](AGENTS.md), předání projektu do OpenBotu: [docs/OPENBOT.md](docs/OPENBOT.md).
@@ -24,6 +26,10 @@ v `nastroje/server-CLAUDE.md`). Spuštění nad jinou databází (např. kopií 
 ```bash
 AUTOSERVIS_DB=data/autoservis-kopie.db .venv/bin/python -m uvicorn app.main:app --port 8002
 ```
+
+`requirements.txt` připíná přesné verze všech knihoven pro běh, včetně závislostí dalších knihoven. Používá ho
+i aktualizace z Nastavení. Při záměrné změně verze obnov odpovídající závislosti v čistém prostředí, spusť testy
+a ověř běh na 8002. Změněné knihovny uveď v poznámkách k vydání.
 
 ## Zástupce na ploše (pracovní počítače)
 
@@ -85,9 +91,13 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
 
 ## Testy
 
-```powershell
-.\.venv\Scripts\python -m pytest
+```bash
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m pytest -q
 ```
+
+GitHub spouští testy při návrhu změny do `main`, při zápisu do `main` i po odeslání značky `v*`.
+Kontroluje také, že se do veřejných souborů nedostaly IP adresy, a ověřuje tvorbu PDF.
 
 ## Struktura projektu
 
@@ -373,9 +383,10 @@ běžné commity do `main` se na něj nedostanou.
 
 Vydání nové verze (ve vývojovém klonu, testy musí procházet):
 1. zvýšit `APP_VERSION` v `app/config.py` a commitnout („Verze X.Y.Z“),
-2. `git tag -a vX.Y.Z -m "Verze X.Y.Z"` a `git push origin main vX.Y.Z`,
-3. GitHub Release ze značky se seznamem změn (uzavřená issues od minulé verze):
+2. odeslat commit do `main` a počkat na zelené testy GitHub Actions pro tento commit,
+3. `git tag -a vX.Y.Z -m "Verze X.Y.Z"` a `git push origin vX.Y.Z`, potom zkontrolovat běh testů značky,
+4. GitHub Release ze značky se seznamem změn (uzavřená issues od minulé verze a změněné knihovny):
    `gh release create vX.Y.Z --title "Verze X.Y.Z" --notes-file poznamky.md`,
-4. na serveru Nastavení → Aktualizace aplikace → Zkontrolovat aktualizace → Nainstalovat.
+5. na serveru Nastavení → Aktualizace aplikace → Zkontrolovat aktualizace → Nainstalovat.
 
 Seznam vydání: https://github.com/ZabojnikM/Autoservis/releases
