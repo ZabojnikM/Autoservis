@@ -11,7 +11,7 @@
 
   {% if not zapnuto %}
   <p class="upozorneni-ram">Automatické zálohy jsou na tomto počítači vypnuté (proměnná prostředí
-    <code>AUTOSERVIS_AUTOZALOHY=0</code>). Ruční záloha funguje.</p>
+    <code>AUTOSERVIS_AUTOZALOHY=0</code>). Zálohu i ověření můžete spustit ručně.</p>
   {% endif %}
 
   {% if prazdna %}
@@ -34,6 +34,17 @@
   {% endif %}
   {% if ulozena_slozka and tydenni.chyba %}<p class="upozorneni-ram">Poslední týdenní záloha selhala ({{ tydenni.cas|replace('T', ' ') }}): {{ tydenni.chyba }}</p>{% endif %}
 
+  <p{% if overeni.chyba %} class="upozorneni-ram"{% endif %}>
+    <strong>Poslední ověření obnovy:</strong>
+    {% if overeni_cas %}
+      {{ overeni_cas|datumcas }}{% if overeni.soubor %}, záloha {{ overeni.soubor }}{% endif %} –
+      {% if overeni.chyba %}{{ overeni.chyba }}
+      {% elif overeni.pocty %}v pořádku (zakázek {{ overeni.pocty.zakazka }}, vozidel {{ overeni.pocty.vozidlo }},
+      zákazníků {{ overeni.pocty.zakaznik }}, dokladů {{ overeni.pocty.faktura }}).
+      {% else %}Výsledek není dostupný.{% endif %}
+    {% else %}<span class="tlumene">Zatím neproběhlo.</span>{% endif %}
+  </p>
+
   {% if obnova_uspech %}<p class="tlumene">Poslední obnova: {{ obnova_uspech|datumcas }} ze zálohy {{ obnova.soubor }}
     (stav před obnovou: {{ obnova.pred_obnovou }}).</p>{% endif %}
 
@@ -52,6 +63,10 @@
     {% if ulozena_slozka %}
     <button type="button" class="secondary maly" hx-post="/nastaveni/zalohy/tydenni" hx-target="#zalohy"
             hx-swap="outerHTML" hx-disabled-elt="this">Zálohovat do složky teď</button>
+    {% endif %}
+    {% if not prazdna %}
+    <button type="button" class="secondary outline maly" hx-post="/nastaveni/zalohy/overit" hx-target="#zalohy"
+            hx-swap="outerHTML" hx-disabled-elt="this">Ověřit teď</button>
     {% endif %}
   </p>
 
@@ -85,3 +100,4 @@
   {% endif %}
 </fieldset>
 </section>
+{% if firma_oob %}{% include "_firma.html" %}{% endif %}

@@ -5,15 +5,15 @@ from urllib.parse import quote
 
 from fastapi import Depends, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.db import get_session
 from app.services import pin
-from app.models import TypPolozky
+from app.models import Nastaveni, TypPolozky, Zakazka, Zakaznik
 from app.services import (
     cenik, cisty_text, katalogy, nastaveni, polozky, vozidla,
     zakaznici,
-    zakazky,
+    zakazky, zalohy,
 )
 from app.services.strankovani import VELIKOST_STRANKY
 from app.web.sablony import _mnozstvi, templates
@@ -33,11 +33,19 @@ def _udaje_listy(request: Request) -> dict:
     gen = zdroj()
     try:
         session = next(gen)
-        nast = nastaveni.nacti(session)
+        # Nastavení lišty i podmínky pro varování v jediném dotazu.
+        klice = ("nazev_v_liste", "nazev_servisu", "logo", "sprava_dat", "statistiky", zalohy.KLIC_SLOZKY)
+        hodnoty = [select(Nastaveni.hodnota).where(Nastaveni.klic == klic).scalar_subquery() for klic in klice]
+        prazdna = ~(select(Zakazka.id).exists() | select(Zakaznik.id).exists())
+        v_liste, nazev, logo, sprava_dat, statistiky, slozka, je_prazdna = session.exec(
+            select(*hodnoty, prazdna.label("prazdna"))
+        ).one()
+        varovani, detail = zalohy.upozorneni(zalohy.nacti_stav(), bool(slozka), je_prazdna)
         # #219: odemčené Nastavení → odkaz rovnou, jinak okno pro PIN
         odemceno = not pin.ZAPNUTO or pin.odemceno(session, request.cookies.get(pin.COOKIE))
-        return {"nazev": nast.nazev_do_listy, "logo": nast.logo, "sprava_dat": nast.sprava_dat,
-                "statistiky": nast.statistiky, "nastaveni_odemceno": odemceno}
+        return {"nazev": v_liste or nazev or "Autoservis", "logo": logo, "sprava_dat": sprava_dat == "1",
+                "statistiky": statistiky == "1", "nastaveni_odemceno": odemceno,
+                "zaloha_varovani": varovani, "zaloha_detail": detail}
     except Exception:  # lišta nesmí shodit stránku
         return {"nazev": "Autoservis", "logo": "", "sprava_dat": False, "statistiky": False}
     finally:

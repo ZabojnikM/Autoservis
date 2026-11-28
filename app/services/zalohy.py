@@ -18,11 +18,15 @@ import os
 import re
 import shutil
 import sqlite3
+import tempfile
 import threading
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
+from sqlalchemy.engine import URL
+from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session
 
 from app import config
@@ -42,6 +46,7 @@ INTERVAL = 600
 # (prázdný přípojný bod na lokálním disku) tak záloha nikdy nezaplní místo lokálního disku.
 ZNACKA = ".autoservis-cil-zaloh"
 _zamek = threading.Lock()
+_zamek_stavu = threading.Lock()
 _FORMAT_CASU = "%Y%m%d-%H%M%S"
 _NAZEV = re.compile(r"^[A-Za-z0-9._-]+\.db$")
 
@@ -80,7 +85,7 @@ def _predpona(druh: str, db_path: Path) -> str:
 # --- samotná záloha ---------------------------------------------------------------------------
 
 def _zkontroluj(soubor: Path) -> None:
-    spojeni = sqlite3.connect(f"file:{soubor}?mode=ro", uri=True)
+    spojeni = sqlite3.connect(soubor.resolve().as_uri() + "?mode=ro", uri=True)
     try:
         vysledek = spojeni.execute("PRAGMA integrity_check").fetchone()
     finally:
@@ -193,25 +198,32 @@ def uloz_slozku(session: Session, cesta: str) -> str:
 def nacti_stav(zalohy: Path | None = None) -> dict:
     zalohy = Path(zalohy or ZALOHY)
     try:
-        return json.loads((Path(zalohy) / STAV).read_text(encoding="utf-8"))
+        stav = json.loads((zalohy / STAV).read_text(encoding="utf-8"))
+        return {k: v for k, v in stav.items() if isinstance(v, dict)} if isinstance(stav, dict) else {}
     except (OSError, ValueError):
         return {}
 
 
 def _uloz_stav(zalohy: Path, druh: str, **udaje) -> None:
     zalohy = Path(zalohy)
-    zalohy.mkdir(parents=True, exist_ok=True)
-    stav = nacti_stav(zalohy)
-    stav[druh] = {**stav.get(druh, {}), **udaje, "cas": datetime.now().isoformat(timespec="seconds")}
+    udalost = "Ověření obnovy" if druh == "overeni" else f"Záloha ({druh})"
     # #225: výsledek každé zálohy a obnovy do záznamu událostí
     if udaje.get("chyba"):
-        log.warning("Záloha (%s) selhala: %s", druh, udaje["chyba"])
+        sloveso = "selhalo" if druh == "overeni" else "selhala"
+        log.warning("%s %s: %s", udalost, sloveso, udaje["chyba"])
     elif udaje.get("uspech"):
-        log.info("Záloha (%s) v pořádku: %s", druh, Path(str(udaje.get("soubor", ""))).name)
-    soubor = zalohy / STAV
-    docasny = soubor.with_suffix(".tmp")
-    docasny.write_text(json.dumps(stav, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(docasny, soubor)
+        log.info("%s v pořádku: %s", udalost, Path(str(udaje.get("soubor", ""))).name)
+    with _zamek_stavu:
+        soubor = zalohy / STAV
+        docasny = soubor.with_suffix(".tmp")
+        try:
+            zalohy.mkdir(parents=True, exist_ok=True)
+            stav = nacti_stav(zalohy)
+            stav[druh] = {**stav.get(druh, {}), "cas": datetime.now().isoformat(timespec="seconds"), **udaje}
+            docasny.write_text(json.dumps(stav, ensure_ascii=False, indent=2), encoding="utf-8")
+            os.replace(docasny, soubor)
+        except OSError:
+            log.exception("Stav záloh se nepodařilo uložit")
 
 
 # --- denní, týdenní a ruční záloha ------------------------------------------------------------
@@ -223,9 +235,9 @@ def denni(db_path: Path = None, zalohy: Path | None = None, ted: datetime | None
     try:
         cil = vytvor(db_path, zalohy, predpona, ted)
         promaz(zalohy, predpona, DENNICH)
-    except ChybaZalohy as e:
+    except (ChybaZalohy, OSError) as e:
         _uloz_stav(zalohy, "denni", chyba=str(e))
-        raise
+        raise ChybaZalohy(str(e)) from e
     _uloz_stav(zalohy, "denni", soubor=cil.name, chyba="", uspech=(ted or datetime.now()).isoformat(timespec="seconds"))
     return cil
 
@@ -251,9 +263,9 @@ def tydenni(cilova_slozka: str, db_path: Path = None, zalohy: Path | None = None
         finally:
             mistni.unlink(missing_ok=True)
         promaz(cil_slozka, predpona, TYDENNICH)
-    except ChybaZalohy as e:
+    except (ChybaZalohy, OSError) as e:
         _uloz_stav(zalohy, "tydenni", chyba=str(e))
-        raise
+        raise ChybaZalohy(str(e)) from e
     _uloz_stav(zalohy, "tydenni", soubor=str(cil), chyba="", uspech=(ted or datetime.now()).isoformat(timespec="seconds"))
     return cil
 
@@ -281,12 +293,39 @@ def pred_sloucenim(db_path: Path = None, zalohy: Path | None = None) -> Path:
     return cil
 
 
-def _posledni_uspech(zalohy: Path, druh: str) -> datetime | None:
-    hodnota = nacti_stav(zalohy).get(druh, {}).get("uspech")
+def cas_stavu(hodnota: str | None) -> datetime | None:
     try:
-        return datetime.fromisoformat(hodnota) if hodnota else None
-    except ValueError:
+        cas = datetime.fromisoformat(hodnota) if hodnota else None
+        return cas.astimezone().replace(tzinfo=None) if cas and cas.tzinfo else cas
+    except (TypeError, ValueError, OverflowError, OSError):
         return None
+
+
+def upozorneni(stav: dict, ma_slozku: bool, prazdna: bool, ted: datetime | None = None) -> tuple[str, str]:
+    if not zapnuto() or prazdna:
+        return "", ""
+    ted = ted or datetime.now()
+    druhy = [("denni", "Denní záloha", 2)]
+    if ma_slozku:
+        druhy.append(("tydenni", "Týdenní záloha", 10))
+    druhy.append(("overeni", "Ověření obnovy", 10 if ma_slozku else None))
+    problemy = []
+    for druh, nazev, dny in druhy:
+        radek = stav.get(druh, {})
+        chyba = radek.get("chyba")
+        uspech = cas_stavu(radek.get("uspech"))
+        stary = dny is not None and (uspech is None or ted - uspech > timedelta(days=dny))
+        if chyba or stary:
+            zprava = ("Ověření zálohy selhalo" if druh == "overeni"
+                      else "Záloha selhala" if chyba else "Záloha je stará")
+            posledni = uspech.astimezone(ZoneInfo("Europe/Prague")).strftime("%d.%m.%Y %H:%M") if uspech else "zatím neproběhlo"
+            detail = f"{nazev} – naposledy úspěšně: {posledni}"
+            problemy.append((zprava, f"{detail}. {chyba}" if chyba else detail))
+    if not problemy:
+        return "", ""
+    poradi = ("Záloha selhala", "Ověření zálohy selhalo", "Záloha je stará")
+    zprava = min((z for z, _ in problemy), key=poradi.index)
+    return f"⚠ {zprava}", " · ".join(detail for _, detail in problemy)
 
 
 def je_prazdna(db_path: Path) -> bool:
@@ -316,26 +355,46 @@ def naplanovane(cilova_slozka: str, db_path: Path = None, zalohy: Path | None = 
     with _zamek:
         if je_prazdna(db_path or config.DB_PATH):  # #83: prázdná DB (nová instalace) nevytlačí dobré zálohy
             return hotovo
-        posledni = _posledni_uspech(zalohy, "denni")
+        stav = nacti_stav(zalohy)
+        posledni = cas_stavu(stav.get("denni", {}).get("uspech"))
         if posledni is None or ted - posledni >= DEN:
             try:
                 hotovo.append(denni(db_path, zalohy, ted).name)
             except ChybaZalohy:
                 pass
+        nova_tydenni = False
         if cilova_slozka:
-            posledni = _posledni_uspech(zalohy, "tydenni")
+            posledni = cas_stavu(stav.get("tydenni", {}).get("uspech"))
             if posledni is None or ted - posledni >= TYDEN:
                 try:
                     hotovo.append(tydenni(cilova_slozka, db_path, zalohy, ted).name)
+                    nova_tydenni = True
                 except ChybaZalohy:
-                    pass
+                    return hotovo
+        druh = "tydenni" if cilova_slozka else "denni"
+        overeni = stav.get("overeni", {})
+        posledni_pokus = cas_stavu(overeni.get("cas"))
+        if zapnuto() and (nova_tydenni or
+            overeni.get("zdroj") != druh or posledni_pokus is None or ted - posledni_pokus >= TYDEN
+        ):
+            try:
+                _over_obnovu(cilova_slozka, Path(db_path or config.DB_PATH), zalohy, ted)
+            except ChybaZalohy:
+                pass
     return hotovo
 
 
 def tydenni_ted(cilova_slozka: str, db_path: Path = None, zalohy: Path | None = None) -> Path:
     zalohy = Path(zalohy or ZALOHY)
+    db_path = Path(db_path or config.DB_PATH)
     with _zamek:
-        return tydenni(cilova_slozka, db_path, zalohy)
+        cil = tydenni(cilova_slozka, db_path, zalohy)
+        if zapnuto() and not je_prazdna(db_path):
+            try:
+                _over_obnovu(cilova_slozka, db_path, zalohy, datetime.now())
+            except ChybaZalohy:
+                pass  # týdenní záloha vznikla, výsledek ověření je samostatný
+        return cil
 
 
 # --- přehled pro Nastavení a stažení ----------------------------------------------------------
@@ -377,6 +436,7 @@ def soubor_ke_stazeni(nazev: str, zalohy: Path | None = None) -> Path:
 # --- obnova ze zálohy (#77) -------------------------------------------------------------------
 
 POVINNE_TABULKY = ("nastaveni", "zakaznik", "vozidlo", "zakazka", "faktura")
+SLEDOVANE_TABULKY = {"zakazka": "zakázky", "vozidlo": "vozidla", "zakaznik": "zákazníci", "faktura": "doklady"}
 
 
 def soubor_zalohy(nazev: str, zdroj: str, cilova_slozka: str = "", zalohy: Path | None = None) -> Path:
@@ -389,6 +449,11 @@ def soubor_zalohy(nazev: str, zdroj: str, cilova_slozka: str = "", zalohy: Path 
     return soubor_ke_stazeni(nazev, zalohy)
 
 
+def _pocty(spojeni: sqlite3.Connection) -> dict[str, int]:
+    return {tabulka: spojeni.execute(f'SELECT COUNT(*) FROM "{tabulka}"').fetchone()[0]
+            for tabulka in SLEDOVANE_TABULKY}
+
+
 def zkontroluj_zalohu(soubor: Path) -> dict:
     """Je to neporušená databáze Autoservisu? Vrací počty hlavních záznamů."""
     try:
@@ -396,18 +461,75 @@ def zkontroluj_zalohu(soubor: Path) -> dict:
             if f.read(16) != b"SQLite format 3\x00":
                 raise ChybaZalohy("Soubor není databáze SQLite.")
         _zkontroluj(soubor)
-        spojeni = sqlite3.connect(f"file:{soubor}?mode=ro", uri=True)
+        spojeni = sqlite3.connect(soubor.resolve().as_uri() + "?mode=ro", uri=True)
         try:
             tabulky = {r[0] for r in spojeni.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
             chybi = [t for t in POVINNE_TABULKY if t not in tabulky]
             if chybi:
                 raise ChybaZalohy(f"Soubor není záloha Autoservisu (chybí tabulky: {', '.join(chybi)}).")
-            return {t: spojeni.execute(f'SELECT COUNT(*) FROM "{t}"').fetchone()[0]
-                    for t in ("zakaznik", "vozidlo", "zakazka", "faktura")}
+            return _pocty(spojeni)
         finally:
             spojeni.close()
     except sqlite3.Error as e:
         raise ChybaZalohy(f"Zálohu nejde přečíst: {e}") from e
+
+
+def _over_obnovu(cilova_slozka: str, db_path: Path, zalohy: Path, ted: datetime) -> dict:
+    """Volat pod zámkem záloh. Migrace i její případná záloha vznikají uvnitř dočasného adresáře."""
+    from app import db as databaze
+
+    druh = "tydenni" if cilova_slozka else "denni"
+    slozka = Path(cilova_slozka) if cilova_slozka else zalohy
+    stav = {"zdroj": druh, "soubor": "", "pocty": {}, "cas": ted.isoformat(timespec="seconds")}
+    try:
+        if cilova_slozka and not (slozka / ZNACKA).is_file():
+            raise ChybaZalohy("Složka týdenních záloh není dostupná nebo v ní chybí značka.")
+        soubory = _zalohy_s_predponou(slozka, _predpona(druh, db_path))
+        if not soubory:
+            raise ChybaZalohy("Zatím není k dispozici žádná týdenní záloha." if cilova_slozka else
+                             "Zatím není k dispozici žádná denní záloha.")
+        soubor = soubory[0]
+        stav["soubor"] = soubor.name
+        sl = zalohy / ".overeni"
+        sl.mkdir(mode=0o700, parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=sl) as adresar:
+            kopie = Path(adresar) / "k-overeni.db"
+            shutil.copyfile(soubor, kopie)
+            stav["pocty"] = zkontroluj_zalohu(kopie)
+            engine = databaze.vytvor_engine(URL.create("sqlite", database=str(kopie)))
+            try:
+                databaze.init_db(engine)
+            finally:
+                engine.dispose()
+            pocty = stav["pocty"] = zkontroluj_zalohu(kopie)
+            spojeni = sqlite3.connect(db_path.resolve().as_uri() + "?mode=ro", uri=True)
+            try:
+                spojeni.execute("BEGIN")
+                aktualni = _pocty(spojeni)
+            finally:
+                spojeni.close()
+            rozdily = [f"{nazev} ({pocty[t]} ze {aktualni[t]})" for t, nazev in SLEDOVANE_TABULKY.items()
+                        if pocty[t] * 100 < aktualni[t] * 95]
+            if rozdily:
+                raise ChybaZalohy("V záloze je o více než 5 % méně záznamů: " + ", ".join(rozdily) + ".")
+    except (ChybaZalohy, OSError, sqlite3.Error, SQLAlchemyError, RuntimeError) as e:
+        if isinstance(e, ChybaZalohy):
+            chyba = str(e)
+        else:
+            chyba = "Zálohu se nepodařilo zkopírovat, otevřít nebo připravit pro aktuální verzi."
+            log.warning("Ověření obnovy: technická chyba (%s)", type(e).__name__)
+        _uloz_stav(zalohy, "overeni", **stav, chyba=chyba)
+        raise ChybaZalohy(chyba) from e
+    _uloz_stav(zalohy, "overeni", **stav, chyba="", uspech=stav["cas"])
+    return stav
+
+
+def over_obnovu(cilova_slozka: str, db_path: Path | None = None, zalohy: Path | None = None) -> dict:
+    db_path = Path(db_path or config.DB_PATH)
+    with _zamek:
+        if je_prazdna(db_path):
+            raise ChybaZalohy("Databáze je prázdná, ověření počká na první data.")
+        return _over_obnovu(cilova_slozka, db_path, Path(zalohy or ZALOHY), datetime.now())
 
 
 def obnov(soubor: Path, db_path: Path = None, zalohy: Path | None = None, eng=None) -> dict:

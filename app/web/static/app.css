@@ -959,6 +959,7 @@ dd .vedle { margin-left: 1rem; margin-right: .35rem; }
 .jedna-lista .menu a { display: block; padding: 6px 10px; font-size: 1.15rem; text-decoration: none; }
 .jedna-lista .firma { display: flex; align-items: center; gap: 10px; justify-self: center; text-decoration: none;
   color: var(--text, #111827); font-size: 1.35rem; font-weight: 700; white-space: nowrap; }
+.firma-varovani { color: #991b1b; background: #fee2e2; border: 1px solid #b91c1c; padding: 2px 8px; border-radius: 6px; }
 .jedna-lista .logo-firmy { height: 36px; width: auto; max-width: 160px; object-fit: contain; }
 .jedna-lista .lista-vpravo { display: flex; align-items: center; gap: 10px; justify-self: end; }
 .jedna-lista .hledani { margin: 0; }

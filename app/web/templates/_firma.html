@@ -1,0 +1,6 @@
+<a id="firma" href="/" class="firma"{% if firma_oob %} hx-swap-oob="true"{% endif %}
+   title="{{ lista.nazev }} · verze {{ APP_VERSION }}{% if lista.zaloha_detail %} · {{ lista.zaloha_detail }}{% endif %}">
+  {% if lista.logo %}<img src="{{ lista.logo }}" alt="" class="logo-firmy">{% endif %}
+  {% if lista.zaloha_varovani %}<span class="firma-varovani" role="status">{{ lista.zaloha_varovani }}</span>
+  {% else %}<span>{{ lista.nazev }}</span>{% endif %}
+</a>

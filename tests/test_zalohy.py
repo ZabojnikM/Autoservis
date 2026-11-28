@@ -1,6 +1,7 @@
 """Automatické zálohy databáze (#76) – nad dočasnými soubory."""
 import sqlite3
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -207,6 +208,147 @@ def _pridej(eng, nazev):
     with S(eng) as s:
         s.add(Zakaznik(nazev=nazev))
         s.commit()
+
+
+def test_overeni_zkopiruje_a_migruje_tydenni_zalohu(aplikacni_db, prostredi, monkeypatch, caplog):
+    from app import db as databaze
+
+    db, server = aplikacni_db["db"], aplikacni_db["server"]
+    slozka = str(prostredi["sdilena"])
+    soubor = zalohy.tydenni(slozka, db, server)
+    with sqlite3.connect(soubor) as spojeni:
+        spojeni.execute("ALTER TABLE faktura DROP COLUMN vytisteno")
+    spojeni.close()
+    puvodni_zaloha = soubor.read_bytes()
+    puvodni_db = db.read_bytes()
+    init_db = databaze.init_db
+
+    def migrace(eng):
+        assert zalohy._zamek.locked()
+        assert (server / ".overeni") in Path(eng.url.database).parents
+        init_db(eng)
+        with eng.connect() as spojeni:
+            assert "vytisteno" in [r[1] for r in spojeni.exec_driver_sql("PRAGMA table_info(faktura)")]
+
+    monkeypatch.setattr(databaze, "init_db", migrace)
+    v = zalohy.over_obnovu(slozka, db, server)
+    stav = zalohy.nacti_stav(server)["overeni"]
+    assert stav["soubor"] == soubor.name and stav["cas"] == stav["uspech"]
+    assert stav["pocty"] == v["pocty"] == {"zakazka": 0, "vozidlo": 0, "zakaznik": 1, "faktura": 0}
+    assert not stav["chyba"]
+    assert "Ověření obnovy v pořádku" in caplog.text
+    assert db.read_bytes() == puvodni_db and soubor.read_bytes() == puvodni_zaloha
+    assert not list((server / ".overeni").iterdir())
+
+
+@pytest.mark.parametrize(("typ", "chyba"), [
+    ("poskozena", "není databáze SQLite"),
+    ("cizi", "chybí tabulky"),
+    ("malo", "o více než 5 %"),
+])
+def test_neplatne_overeni_zapise_chybu_a_uklidi_kopii(aplikacni_db, typ, chyba, caplog):
+    db, server = aplikacni_db["db"], aplikacni_db["server"]
+    soubor = zalohy.denni(db, server)
+    if typ == "poskozena":
+        soubor.write_bytes(b"poskozena")
+    elif typ == "cizi":
+        with sqlite3.connect(soubor) as spojeni:
+            spojeni.execute("DROP TABLE faktura")
+        spojeni.close()
+    else:
+        _pridej(aplikacni_db["eng"], "TEST Navíc")
+    with pytest.raises(zalohy.ChybaZalohy, match=chyba):
+        zalohy.over_obnovu("", db, server)
+    assert chyba in zalohy.nacti_stav(server)["overeni"]["chyba"]
+    assert "Ověření obnovy selhalo" in caplog.text
+    assert not list((server / ".overeni").iterdir())
+
+
+@pytest.mark.parametrize("tydenni", [True, False])
+def test_planovane_overeni_bezi_jednou_za_tyden(aplikacni_db, prostredi, monkeypatch, tydenni):
+    monkeypatch.setenv("AUTOSERVIS_AUTOZALOHY", "1")
+    db, server = aplikacni_db["db"], aplikacni_db["server"]
+    slozka = str(prostredi["sdilena"]) if tydenni else ""
+    ted = datetime.now().replace(microsecond=0)
+    zalohy.naplanovane(slozka, db, server, ted)
+    prvni = zalohy.nacti_stav(server)["overeni"]
+    assert prvni["zdroj"] == ("tydenni" if tydenni else "denni") and not prvni["chyba"]
+    zalohy.naplanovane(slozka, db, server, ted + timedelta(days=1))
+    assert zalohy.nacti_stav(server)["overeni"] == prvni
+    zalohy.naplanovane(slozka, db, server, ted + timedelta(days=7))
+    assert zalohy.nacti_stav(server)["overeni"]["cas"] != prvni["cas"]
+
+
+@pytest.mark.parametrize(("druh", "dny", "chyba", "text"), [
+    ("denni", 0, "chyba zápisu", "Záloha selhala"),
+    ("tydenni", 0, "chyba zápisu", "Záloha selhala"),
+    ("denni", 3, "", "Záloha je stará"),
+    ("tydenni", 11, "", "Záloha je stará"),
+    ("overeni", 11, "", "Ověření zálohy selhalo"),
+    ("overeni", 0, "chyba čtení", "Ověření zálohy selhalo"),
+    ("denni", 2, "", ""),
+    ("tydenni", 10, "", ""),
+])
+def test_varovani_v_liste(session, prostredi, monkeypatch, druh, dny, chyba, text):
+    from app.models import Nastaveni, Zakaznik
+
+    monkeypatch.setenv("AUTOSERVIS_AUTOZALOHY", "1")
+    session.add_all([Zakaznik(nazev="TEST"), Nastaveni(klic=zalohy.KLIC_SLOZKY, hodnota="/test"),
+                     Nastaveni(klic="nazev_v_liste", hodnota="TEST SERVIS"),
+                     Nastaveni(klic="logo", hodnota="data:image/png;base64,TEST")])
+    session.commit()
+    # Rezerva pro dobu zpracování HTTP požadavku u testu přesné hranice.
+    ted = datetime.now() + timedelta(seconds=2)
+    for k in ("denni", "tydenni", "overeni"):
+        uspech = ted - timedelta(days=dny if k == druh else 0)
+        zalohy._uloz_stav(prostredi["server"], k, uspech=uspech.isoformat(), chyba=chyba if k == druh else "")
+    r = client.get("/vozidla")
+    assert r.status_code == 200 and 'id="firma" href="/"' in r.text
+    assert "TEST SERVIS · verze" in r.text and "logo-firmy" in r.text
+    assert (f'role="status">⚠ {text}' in r.text) if text else ("firma-varovani" not in r.text)
+    if chyba:
+        assert chyba in r.text
+
+
+def test_varovani_respektuje_nastaveni_a_poskozeny_stav(session, prostredi, monkeypatch):
+    from app.models import Zakaznik
+
+    server = prostredi["server"]
+    monkeypatch.setenv("AUTOSERVIS_AUTOZALOHY", "1")
+    zalohy._uloz_stav(server, "denni", chyba="nezapsáno")
+    assert "firma-varovani" not in client.get("/zakazky").text  # nová prázdná databáze
+    session.add(Zakaznik(nazev="TEST"))
+    session.commit()
+    monkeypatch.setenv("AUTOSERVIS_AUTOZALOHY", "0")
+    assert "firma-varovani" not in client.get("/zakazky").text
+    assert "Automatické zálohy jsou" in client.get("/nastaveni/zalohy").text
+    monkeypatch.setenv("AUTOSERVIS_AUTOZALOHY", "1")
+    zalohy._uloz_stav(server, "tydenni", chyba="nezapsáno")
+    zalohy._uloz_stav(server, "denni", chyba="", uspech=datetime.now().isoformat())
+    assert "firma-varovani" not in client.get("/zakazky").text  # bez týdenní složky
+    for obsah in ("{", "[]", '{"denni":[],"overeni":{"uspech":42}}'):
+        (server / zalohy.STAV).write_text(obsah)
+        assert client.get("/zakazky").status_code == 200
+        assert client.get("/nastaveni/zalohy").status_code == 200
+
+
+def test_web_overit_obnovu_prepocita_i_listu(aplikacni_db, session, monkeypatch):
+    from app.models import Zakaznik
+
+    monkeypatch.setenv("AUTOSERVIS_AUTOZALOHY", "1")
+    session.add(Zakaznik(nazev="TEST"))
+    session.commit()
+    soubor = zalohy.denni()
+    assert "Ověřit teď" in client.get("/nastaveni/zalohy").text
+    spravna = soubor.read_bytes()
+    soubor.write_bytes(b"chyba")
+    r = client.post("/nastaveni/zalohy/overit", headers={"HX-Request": "true"})
+    assert "Ověření zálohy selhalo" in r.text
+    assert 'hx-swap-oob="true"' in r.text
+    soubor.write_bytes(spravna)
+    r = client.post("/nastaveni/zalohy/overit", headers={"HX-Request": "true"})
+    assert "Poslední ověření obnovy:" in r.text and "v pořádku" in r.text
+    assert "firma-varovani" not in r.text
 
 
 def test_obnova_vrati_stav_zalohy_a_zazalohuje_soucasny(aplikacni_db):
