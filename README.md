@@ -335,6 +335,13 @@ Před aktualizací programu přesto doporučujeme zálohu (zkopírovat `data/aut
   Aplikace maže jen své staré denní a týdenní zálohy, zálohy před aktualizací ani jiné soubory ve složce nemaže.
 - Plánovač běží uvnitř aplikace a každých 10 minut ověří, zda je záloha na řadě. Na vývojovém počítači
   ho jde vypnout proměnnou `AUTOSERVIS_AUTOZALOHY=0`.
+- **Červené upozornění v horní liště** se ukáže, pokud záloha selhala, denní záloha je starší než dva dny
+  nebo týdenní než deset dní. U týdenní zálohy musí být nastavená cílová složka. Podrobnosti jsou po najetí
+  na upozornění a v Nastavení. Kliknutí dál vede na úvodní stránku (#226).
+- **Ověřit teď** zkontroluje obnovu nejnovější týdenní zálohy, bez nastavené složky použije nejnovější denní.
+  Aplikace to dělá také každý týden. Zálohu otevře a připraví pro aktuální verzi na dočasné kopii,
+  porovná počty zakázek, vozidel, zákazníků a dokladů a výsledek uloží do Nastavení a Záznamu událostí.
+  Pokud ověření selže nebo je u nastavené týdenní složky starší než deset dní, ukáže se upozornění v liště (#227).
 
 ### Obnova ze zálohy
 

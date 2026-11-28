@@ -29,8 +29,7 @@
         {% if lista.statistiky %}<li><a href="/statistiky" {% if aktivni == 'statistiky' %}aria-current="page"{% endif %} title="Výkon servisu po měsících a za rok">Statistiky</a></li>{% endif %}
       </ul>
     </nav>
-    <a href="/" class="firma" title="{{ lista.nazev }} · verze {{ APP_VERSION }}">
-      {% if lista.logo %}<img src="{{ lista.logo }}" alt="" class="logo-firmy">{% endif %}<span>{{ lista.nazev }}</span></a>
+    {% include "_firma.html" %}
     <div class="lista-vpravo">
       <form action="/hledat" method="get" class="hledani" role="search">
         <input type="search" name="q" value="{{ hledany_text if hledany_text is defined else '' }}"

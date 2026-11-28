@@ -93,6 +93,8 @@ commitů, issues ani release notes **nepiš**:
 - `from app.zaznam import log` → `log.info / warning / exception`. Do zpráv nepiš osobní údaje (jména, adresy, telefony,
   e-maily, IČO, SPZ, VIN), obsah dokladů, klíče ani PIN – jen druh události, názvy souborů a počty.
 - Soubor `logs/autoservis.log` vedle databáze (na 8001 a 8002 ho Vývojář čte bez IT Specialisty), náhled v Nastavení.
+- Ověření obnovy (#227) migruje jen dočasnou kopii v `data/backups/.overeni/`. Živou databázi otevře jen ke čtení
+  kvůli porovnání počtů. Stav a chyby uloží do `zalohy.json` a do záznamu událostí.
 
 ## Bezpečnost
 - Agent v OpenBotu běží s plným přístupem a bez potvrzování. O to opatrněji zacházej s ostrou DB:
