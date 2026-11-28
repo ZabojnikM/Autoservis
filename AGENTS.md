@@ -22,8 +22,12 @@ Jiné prostředí se nepoužívá.
 
 ## Technologie a spuštění (vývoj, Linux)
 - Python 3.12, FastAPI, SQLite (SQLModel), Jinja2 + HTMX, Pico.css + vlastní `app/web/static/app.css`.
-- Prostředí: `python3.12 -m venv .venv` a pak `.venv/bin/python -m pip install -r requirements.txt`.
+- Prostředí: `python3.12 -m venv .venv` a pak `.venv/bin/python -m pip install -r requirements-dev.txt`.
+  Pro běh aplikace bez testů stačí `requirements.txt`, který používá i aktualizace na serveru. Obsahuje přesné verze
+  všech provozních knihoven. Při záměrné změně ověř čistou instalaci a testy na 8002 a změnu uveď v poznámkách k vydání.
 - Testy: `.venv/bin/python -m pytest`. **Před každým commitem musí procházet.**
+- Před sloučením pull requestu počkej na zelený výsledek GitHub Actions. Před označením vydání musí projít testy i u
+  konkrétního commitu v `main`.
 - Spuštění: `.venv/bin/python -m uvicorn app.main:app --port <port>`.
 - Jinou databázi vybere proměnná `AUTOSERVIS_DB` – pro náhledy a testy v prohlížeči vždy **kopie** databáze.
 - Na testovací instanci 8002 se nasazuje ověřený `main` do samostatného klonu; před přepnutím konzistentní záloha
@@ -69,7 +73,7 @@ commitů, issues ani release notes **nepiš**:
 - Verze má tvar `MAJOR.MINOR.OPRAVA`. Verze `1.0.0` přišla s úplným přechodem ze starého systému.
   Nová funkce zvýší MINOR, oprava vydané verze OPRAVA.
 - Postup vydání je v README v části „Verze a vydání“: `APP_VERSION` v `app/config.py`, commit „Verze X.Y.Z“,
-  `git tag -a vX.Y.Z`, push větve i značky a `gh release create` se seznamem uzavřených issues.
+  push do `main`, úspěšný běh testů, `git tag -a vX.Y.Z`, push značky a `gh release create`.
 - **Ostrý provoz** (Linux, systemd `autoservis`, port 8001) instaluje **jen vydané verze**
   (`AUTOSERVIS_AKTUALIZACE=vydani`) tlačítkem *Nastavení → Aktualizace aplikace*; instaluje je **jen majitel**.
   Běžný push na `main` se tam nedostane. Vydává se jen verze ověřená na 8002.
