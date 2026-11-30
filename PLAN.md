@@ -429,6 +429,7 @@ používané moduly starého systému (zakázky, sklad, faktury + vyúčtování
 | 2026-11-29 | Upozornění v horní liště na problémy se zálohami a týdenní zkouška obnovy nad dočasnou kopií (#226, #227) |
 | 2026-11-28 | Záznam událostí do logs/autoservis.log s rotací, náhled a stažení v Nastavení, bez osobních údajů (#225) |
 | 2026-11-29 | Přesné verze provozních i testovacích knihoven a automatické testy na GitHubu (#223, #232) |
+| 2026-11-30 | Import PDF LKQ načte i položky s cenou za kus s DPH na tři desetinná místa (#243) |
 
 ## Zdroje průzkumu
 

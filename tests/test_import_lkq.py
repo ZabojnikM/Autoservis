@@ -184,6 +184,17 @@ def test_nacteni_pdf_jen_dodane_zbozi(monkeypatch):
     ]  # nedodané (0 ks) se přeskočí
 
 
+def test_pdf_nacte_prvni_polozku_s_cenou_na_tri_desetinna_mista(monkeypatch):
+    import pypdf
+
+    stranka = _Stranka(PDF_TEXT.replace("918,86", "918,864"), PDF_ROZVRZENI.replace("918,86", "918,864"))
+    monkeypatch.setattr(pypdf, "PdfReader", lambda _soubor: type("R", (), {"pages": [stranka]})())
+    list_lkq = import_lkq.nacti_soubor(b"%PDF-1.7 ...")
+
+    assert [dil.kod for dil in list_lkq.dily] == ["BO 0986494500", "OPT FCF20098-S", "CA 7 000 140"]
+    assert list_lkq.s_dph == Decimal("2616.04")  # cena se zaokrouhlí až po výpočtu celku
+
+
 def test_pdf_bez_tabulky_se_odmitne():
     from weasyprint import HTML
     prazdne = HTML(string="<p>Faktura od jiného dodavatele</p>").write_pdf()
