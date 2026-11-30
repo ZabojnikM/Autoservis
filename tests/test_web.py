@@ -12,6 +12,15 @@ def test_vsechny_stranky_bez_dat():
         assert r.status_code == 200, url
 
 
+def test_prepinac_tmaveho_rezimu_na_horni_liste():
+    for url in ("/zakazky", "/vozidla", "/cenik"):
+        html = client.get(url).text
+        assert '<html lang="cs" data-theme="light">' in html
+        assert re.search(r'<button[^>]+id="prepinac-vzhledu"[^>]+aria-pressed="false"[^>]+hidden', html)
+        assert html.index("/static/vzhled.js") < html.index("/static/app.css")
+    assert client.get("/static/vzhled.js").status_code == 200
+
+
 def test_neexistujici_zaznam_404():
     assert client.get("/zakazky/999").status_code == 404
     assert client.get("/vozidla/999").status_code == 404

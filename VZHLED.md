@@ -21,6 +21,7 @@ Obrazovky jsou proto vzdušnější než dřív – formulář příjmu se na me
 - Jeden akcent: fialovo-modrá. Ostatní barvy jen pro stavy.
 - Zaoblené rohy: karty 12 px, tlačítka a pole 8 px, stavové štítky jako „pilulky“.
 - Hlavičky tabulek malými šedými velkými písmeny, data normálním písmem.
+- Tmavý režim používá stejné rozložení a vlastní barvy ploch, textu a stavů. Volba prohlížeče mění `data-vzhled`; paleta je v `@media screen`, aby tisk používal světlé barvy.
 
 ## Barvy (proměnné v `:root[data-theme="light"]`)
 
