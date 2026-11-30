@@ -153,6 +153,7 @@ def test_zakazkovy_list_a4():
     # při příjmu: bez položek – prázdné řádky pro ruční zápis, podpisy, údaje servisu i zákazníka
     r = client.get(f"{loc}/tisk")
     assert r.status_code == 200 and "Zakázkový list" in r.text and "Autoservis Test" in r.text
+    assert "prepinac-vzhledu" not in r.text and "/static/vzhled.js" not in r.text
     assert "Jana Dvořáková" in r.text and "1AB2345" in r.text and "Nejde startovat" in r.text
     assert re.search(r"98\s000 km", r.text) and r.text.count('class="prazdny"') == 8
     assert "Podpis zákazníka" in r.text and "Předání opraveného vozidla" in r.text

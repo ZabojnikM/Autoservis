@@ -68,6 +68,7 @@ commitů, issues ani release notes **nepiš**:
   formuláře v okně nad stránkou, Enter přejde na další pole, Ctrl+Enter uloží a Esc zavře okno. Podrobnosti jsou
   v `VZHLED.md`, `UX_PROBLEMY.md` a v README v části „Ovládání“.
 - Změnu UI ověř v prohlížeči (náhled nad kopií DB), ne jen testy.
+- Barvy společných prvků ber z proměnných v `app/web/static/app.css`. Ověř čitelnost ve světlém i tmavém režimu. Tmavé barvy patří do `@media screen`.
 
 ## Verze, vydání a ostrý provoz
 - Verze má tvar `MAJOR.MINOR.OPRAVA`. Verze `1.0.0` přišla s úplným přechodem ze starého systému.
