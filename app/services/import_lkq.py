@@ -119,7 +119,8 @@ def nacti_csv(obsah: bytes) -> DodaciList:
 # ---------------------------------------------------------------- PDF dodací list (#199)
 
 _CASTKA = r"\d{1,3}(?: \d{3})*,\d{2}"
-_RADEK_PDF = re.compile(rf"^(?P<vodni>.+?) (?P<mn>\d+(?:,\d+)?) (?P<mj>\S+) (?P<nakup>{_CASTKA}) (?P<nakup_s>{_CASTKA}) "
+# LKQ u ceny za kus s DPH někdy uvádí i třetí desetinné místo.
+_RADEK_PDF = re.compile(rf"^(?P<vodni>.+?) (?P<mn>\d+(?:,\d+)?) (?P<mj>\S+) (?P<nakup>{_CASTKA}) (?P<nakup_s>{_CASTKA}\d?) "
                         rf"(?P<celkem>{_CASTKA}) (?P<moc>{_CASTKA}) (?P<moc_s>{_CASTKA})(?: \S+)?$")
 
 
