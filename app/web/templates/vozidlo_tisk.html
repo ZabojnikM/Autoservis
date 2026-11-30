@@ -1,0 +1,35 @@
+{% extends "_tisk_a4.html" %}
+{% set registracni_znacka = 'bez SPZ' if vozidlo.spz.startswith('BEZSPZ') else vozidlo.spz %}
+{% block title %}Podrobnosti vozidla – {{ registracni_znacka }}{% endblock %}
+{% block zpet %}/vozidla/{{ vozidlo.id }}?zalozka={{ zalozka }}{% endblock %}
+{% block styl %}
+    .tisk-vozidla { overflow-wrap: anywhere; line-height: 1.35; }
+    .tisk-vozidla h2 { font-size: 12pt; margin: 5mm 0 2mm; break-after: avoid; }
+    .tisk-vozidla .hlavni-udaj { font-size: 11pt; font-weight: 700; margin: 0 0 2mm; }
+    .tisk-vozidla dl { grid-template-columns: 32mm minmax(0, 1fr); }
+    .tisk-vozidla a { color: inherit; text-decoration: none; }
+    .tisk-vozidla .poznamka-vozidla { white-space: pre-wrap; }
+    .tisk-vozidla table { table-layout: fixed; margin: 0; font-size: 9pt; }
+    .tisk-vozidla td, .tisk-vozidla th { white-space: normal; overflow-wrap: anywhere; }
+    .tisk-vozidla tr { break-inside: avoid; }
+    .tisk-vozidla .zkratit { white-space: pre-wrap; }
+    .tisk-historie-zakazky th:first-child { width: 12%; }
+    .tisk-historie-zakazky th:nth-child(2) { width: 13%; }
+    .tisk-historie-zakazky th:nth-child(3) { width: 17%; }
+    .tisk-historie-zakazky th:nth-child(4) { width: 22%; }
+    .tisk-historie-zakazky th:nth-child(5) { width: 9%; }
+    .tisk-vozidla .polozky th:first-child { width: 11%; }
+    .tisk-vozidla .polozky th:nth-child(3) { width: 8%; }
+    .tisk-vozidla .polozky th:nth-child(5) { width: 23%; }
+    .tisk-vozidla .polozky th:nth-child(7) { width: 6%; }
+    .tisk-vozidla .stavovy-radek { margin-top: 2mm; }
+{% endblock %}
+{% block obsah %}
+<div class="tisk-vozidla">
+  <header class="hlava"><h1>Podrobnosti vozidla – {{ registracni_znacka }}</h1></header>
+  {% include "_vozidlo_panely.html" %}
+  <section class="tisk-historie-{{ zalozka }}">
+    {% include "_vozidlo_historie.html" %}
+  </section>
+</div>
+{% endblock %}

@@ -114,7 +114,7 @@ def _zakaznik_z_formulare(db, data):
 ZALOZKY_VOZIDLA = {"zakazky": None, "prace": TypPolozky.PRACE, "material": TypPolozky.MATERIAL}
 
 
-def _detail_vozidla(request, db, vozidlo_id, zalozka="", chyba=None, status_code=200):
+def _detail_vozidla(request, db, vozidlo_id, zalozka="", chyba=None, status_code=200, *, tisk=False):
     """Detail vozidla: údaje v panelech + historie (záložky Zakázky / Práce / Materiál jako ve starém systému)."""
     vozidlo = vozidla.ziskej(db, vozidlo_id)
     zalozka = zalozka if zalozka in ZALOZKY_VOZIDLA else "zakazky"
@@ -125,7 +125,8 @@ def _detail_vozidla(request, db, vozidlo_id, zalozka="", chyba=None, status_code
     vyfakturovano = sum((z.platna_faktura.celkem for z in historie if z.platna_faktura), Decimal("0"))
     rozpracovano = sum((soucty[z.id].celkem for z in historie if not z.platna_faktura and z.je_otevrena),
                        Decimal("0"))
-    return _stranka(request, "vozidlo_detail.html", status_code, aktivni="vozidla", vozidlo=vozidlo,
+    sablona = "vozidlo_tisk.html" if tisk else "vozidlo_detail.html"
+    return _stranka(request, sablona, status_code, aktivni="vozidla", vozidlo=vozidlo, tisk=tisk,
                     historie=historie, soucty=soucty, zalozka=zalozka, radky=radky, chyba=chyba,
                     pocty={t: len(vozidla.historie_polozek(db, vozidlo_id, typ)) for t, typ in ZALOZKY_VOZIDLA.items()
                            if typ},
@@ -147,6 +148,11 @@ def vozidlo_z_registru(db: DB, vin: str = ""):
 @router.get("/vozidla/{vozidlo_id}", response_class=HTMLResponse)
 def vozidlo_detail(request: Request, db: DB, vozidlo_id: int, zalozka: str = ""):
     return _detail_vozidla(request, db, vozidlo_id, zalozka)
+
+
+@router.get("/vozidla/{vozidlo_id}/tisk", response_class=HTMLResponse)
+def vozidlo_tisk(request: Request, db: DB, vozidlo_id: int, zalozka: str = ""):
+    return _detail_vozidla(request, db, vozidlo_id, zalozka, tisk=True)
 
 
 @router.get("/vozidla/{vozidlo_id}/upravit", response_class=HTMLResponse)
