@@ -420,3 +420,27 @@ def test_stk_vsude_stejne_po_terminu_a_nevyplneno():
     seznam = client.get("/vozidla", params={"q": "9ST107"}).text
     assert ">Platnost STK" in seznam and "po termínu" in seznam and "nevyplněno" in seznam
     assert client.get("/vozidla", params={"razeni": "stk"}).status_code == 200
+
+
+def test_tisk_vozidla_pouziva_sablonu_a4_a_zachova_zalozku():
+    zakazka = _zakazka_s_polozkou(v_vin="TEST0000000000241")
+    detail = client.get(zakazka).text
+    vozidlo = re.search(r'href="(/vozidla/\d+)"', detail).group(1)
+    detail_vozidla = client.get(f"{vozidlo}?zalozka=prace").text
+    assert f'href="{vozidlo}/tisk?zalozka=prace&amp;tisk=1"' in detail_vozidla
+
+    tisk = client.get(f"{vozidlo}/tisk?zalozka=prace")
+    assert tisk.status_code == 200
+    assert "<h1>Podrobnosti vozidla – 1AB2345</h1>" in tisk.text
+    assert '<h2 class="tisk-nadpis-historie">Práce</h2>' in tisk.text
+    assert 'Diagnostika' in tisk.text
+    assert 'TEST0000000000241' in tisk.text
+    assert '/static/tisk.css' in tisk.text
+    assert '/static/app.css' not in tisk.text
+    assert 'data-kopirovat' not in tisk.text
+    assert f'href="{vozidlo}?zalozka=prace"' in tisk.text
+
+    zakazky = client.get(f"{vozidlo}/tisk?tisk=1")
+    assert '<h2 class="tisk-nadpis-historie">Zakázky</h2>' in zakazky.text
+    assert 'Nejde startovat' in zakazky.text
+    assert 'window.print()' in zakazky.text
