@@ -1350,3 +1350,10 @@ tr.konec-skupiny > td { border-bottom: 2px solid var(--pico-muted-border-color, 
 .seznam-lkq td.lkq-list { white-space: nowrap; }
 .seznam-lkq td.hlavni { white-space: nowrap; }
 #import-lkq-api fieldset { min-width: 0; }
+/* výběr souboru dodacího listu v levém sloupci okna importu LKQ */
+.akce .soubor-v-akcich { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.akce .vybrat-soubor { display: block; width: 100%; margin: 0; padding: 9px 16px; text-align: center; cursor: pointer; font-weight: 400; }
+.akce .vybrat-soubor:focus-within { outline: 2px solid var(--akcent); outline-offset: 2px; }
+/* skutečné pole souboru zůstává pro klávesnici (Tab, Mezerník), jen není vidět */
+.akce .vybrat-soubor input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.akce .soubor-v-akcich .poznamka { font-size: .8rem; text-align: center; }

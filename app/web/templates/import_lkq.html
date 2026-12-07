@@ -17,6 +17,19 @@
   {% else %}
   <a href="{{ zpet }}" class="zpet" role="button">Zpět</a>
   {% endif %}
+  {% if not dodaci_list %}
+  {# výběr souboru vlevo pod tlačítky; vybraný soubor se hned načte do náhledu #}
+  <form id="import-lkq-soubor" method="post" action="/cenik/import/nahled" enctype="multipart/form-data" class="soubor-v-akcich"
+        {% if okno %}hx-post="/cenik/import/nahled" hx-target="#okno-formular-obsah" hx-encoding="multipart/form-data"{% endif %}>
+    {% if okno %}<input type="hidden" name="okno" value="1">{% endif %}
+    {% if zakazka %}<input type="hidden" name="zakazka_id" value="{{ zakazka.id }}">{% endif %}
+    <input type="hidden" name="katalog_id" value="{{ katalog.id }}">
+    <label class="vybrat-soubor secondary outline" role="button" title="Dodací list LKQ z e-shopu jako CSV nebo PDF – díly se spárují s ceníkem podle kódu">Vybrat soubor…
+      <input type="file" name="soubor" accept=".csv,.pdf,text/csv,application/pdf" required {% if not nast.lkq_nastaveno %}autofocus{% endif %}
+             onchange="if (this.files.length) this.form.requestSubmit()"></label>
+    <p class="tlumene poznamka">Dodací list LKQ jako CSV nebo PDF.</p>
+  </form>
+  {% endif %}
   <p class="tlumene poznamka">{% if dodaci_list %}Uloží se jen zaškrtnuté díly. Ceny se vezmou z dodacího listu.{% else %}Nejdřív se ukáže náhled – nic se zatím neuloží.{% endif %}</p>
 {% endblock %}
 {% block content %}
@@ -82,20 +95,6 @@
   </fieldset>
 </form>
 {% endif %}
-<form id="import-lkq-soubor" method="post" action="/cenik/import/nahled" enctype="multipart/form-data" class="formular prijem stredni"
-      {% if okno %}hx-post="/cenik/import/nahled" hx-target="#okno-formular-obsah" hx-encoding="multipart/form-data"{% endif %}>
-  {% if okno %}<input type="hidden" name="okno" value="1">{% endif %}
-  {% if zakazka %}<input type="hidden" name="zakazka_id" value="{{ zakazka.id }}">{% endif %}
-  <input type="hidden" name="katalog_id" value="{{ katalog.id }}">
-  <fieldset class="panel">
-    <legend>Soubor</legend>
-    <label>Dodací list LKQ (CSV nebo PDF)
-      <input type="file" name="soubor" accept=".csv,.pdf,text/csv,application/pdf" required autofocus onchange="if (this.files.length) this.form.requestSubmit()"></label>
-    <p class="tlumene napoveda">Dodací list stáhněte z e-shopu LKQ ve formátu CSV, nebo vyberte jeho PDF. Díly se spárují s ceníkem podle kódu
-      (např. <code>OPT 06-S383</code>): existující položce se přepíše nákupní a prodejní cena, chybějící se založí.
-      {% if zakazka %}Zaškrtnuté díly se zároveň vloží do zakázky v množství z dodacího listu.{% endif %}</p>
-  </fieldset>
-</form>
 {% else %}
 <form id="import-lkq" method="post" action="/cenik/import" class="formular prijem siroky import-lkq"
       {% if okno %}hx-post="/cenik/import" hx-target="#okno-formular-obsah"{% endif %}>
