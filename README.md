@@ -170,6 +170,14 @@ tests/
 - **Import LKQ** (Materiál i zakázka, #8, #199): dodací list LKQ jako **CSV** z e-shopu, nebo jeho **PDF**. Z PDF se
   načte jen dodané zboží (oddíl „Zatím nedodané zboží“ se přeskočí); nákup = „Vaše cena/ks bez DPH“, prodej =
   „Běžná cena/ks bez DPH“, DPH 21 %. Díly se spárují s ceníkem podle kódu, nové se založí, v zakázce se vloží zaškrtnuté.
+- **API LKQ** (#246, *Nastavení → LKQ*: klíč a tajemství aplikace z vývojářského portálu LKQ, číslo zákazníka a pobočka;
+  klíč a tajemství se po uložení nezobrazují, **Ověřit spojení** je vyzkouší). Z LKQ se jen čte:
+  - okno **Import dodacího listu LKQ** má panel **Z LKQ** s dodacími listy za 30 dní; **Načíst** ukáže stejný náhled
+    jako soubor (cena za kus = cena řádku / množství, prodej = doporučená cena LKQ, když ji LKQ uvádí – jinak zůstane
+    cena z ceníku). Importovaný list je v seznamu označený **už načteno**.
+  - karta materiálu má tlačítko **Cena LKQ**: aktuální nákupní cena, doporučená prodejní cena a sklad (pobočka
+    i celkem) podle přesného kódu LKQ (např. `UFI 25.011.00`). **Převzít** jen vyplní pole, uloží se až *Uložit*.
+  - podle originálního čísla ani náhrad LKQ nehledá; výpadek se zapíše do Záznamu událostí.
 - **Množství a cena za kus bez DPH** se mění přímo v řádku zakázky (Enter nebo opuštění pole uloží, #163).
   Ručně změněná cena platí jen pro tento řádek, ceník se nemění; když se liší od ceníku, je pod ní šedě
   „ceník …“. Tlačítko *Upravit* u položky z ceníku dál upravuje kartu ceníku (i s cenou v ceníku).

@@ -30,6 +30,16 @@
 </div>
 
 {% if not dodaci_list %}
+{% if nast.lkq_nastaveno %}
+<section class="formular prijem siroky">
+  <fieldset class="panel">
+    <legend>Z LKQ</legend>
+    <p class="tlumene napoveda">Dodací listy za posledních 30 dní přímo od LKQ. <strong>Načíst</strong> ukáže stejný náhled jako soubor.</p>
+    <div id="lkq-listy" hx-get="/cenik/import/lkq?katalog_id={{ katalog.id }}{% if okno %}&okno=1{% endif %}{% if zakazka %}&zakazka_id={{ zakazka.id }}{% endif %}"
+         hx-trigger="load" hx-swap="outerHTML"><p class="tlumene">Načítám dodací listy z LKQ…</p></div>
+  </fieldset>
+</section>
+{% endif %}
 <form id="import-lkq-soubor" method="post" action="/cenik/import/nahled" enctype="multipart/form-data" class="formular prijem stredni"
       {% if okno %}hx-post="/cenik/import/nahled" hx-target="#okno-formular-obsah" hx-encoding="multipart/form-data"{% endif %}>
   {% if okno %}<input type="hidden" name="okno" value="1">{% endif %}
@@ -72,7 +82,8 @@
         <td>{{ d.nazev }}{% if p and p.nazev != d.nazev %}<br><span class="tlumene" title="Název v ceníku zůstane">v ceníku: {{ p.nazev }}</span>{% endif %}</td>
         <td class="cislo">{{ d.mnozstvi|mnozstvi }}</td>
         <td class="cislo">{% if p and p.nakupni_cena is not none and p.nakupni_cena != d.nakup %}<span class="stara-cena">{{ p.nakupni_cena|penize }}</span> → {% endif %}{{ d.nakup|penize }}</td>
-        <td class="cislo castka-hlavni">{% if p and p.cena != d.moc %}<span class="stara-cena">{{ p.cena|penize }}</span> → {% endif %}{{ d.moc|penize }}</td>
+        <td class="cislo castka-hlavni">{% if d.moc is none %}<span class="tlumene" title="LKQ u dílu doporučenou cenu neuvádí – prodejní cena v ceníku se nezmění">{{ p.cena|penize if p else '—' }}</span>
+          {% else %}{% if p and p.cena != d.moc %}<span class="stara-cena">{{ p.cena|penize }}</span> → {% endif %}{{ d.moc|penize }}{% endif %}</td>
         <td class="cislo tlumene">{{ d.dph|mnozstvi }} %</td>
       </tr>
     {% endfor %}

@@ -1336,3 +1336,10 @@ tr.konec-skupiny > td { border-bottom: 2px solid var(--pico-muted-border-color, 
   [data-vzhled="dark"] input.doplneno-z-registru { background-color: #223e35 !important; }
   [data-vzhled="dark"] input[type="file"]::file-selector-button { background: var(--povrch-zvyrazneny); color: var(--text); }
 }
+
+/* #246: LKQ – výsledek ověření spojení a cena dílu v kartě materiálu */
+.uspech-text { color: var(--c-hotovo); }
+.lkq-tlacitko { margin: .25rem 0 .5rem; }
+.lkq-cena p { margin: .25rem 0; }
+.lkq-cena .lkq-prevzit { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.seznam-lkq { max-height: 22rem; overflow-y: auto; }

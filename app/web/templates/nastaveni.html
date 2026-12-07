@@ -111,6 +111,33 @@
       přijde e-mailem. Limit 27 dotazů za minutu.</p>
   </fieldset>
 
+  <fieldset class="panel" id="lkq">
+    <legend>LKQ</legend>
+    {# #246: přístup k API LKQ – klíč a tajemství se po uložení nezobrazují; prázdné pole je ponechá #}
+    <div class="mrizka">
+      <label>Klíč aplikace (Key)
+        <input type="password" name="lkq_klic" value="" autocomplete="off" spellcheck="false"
+               placeholder="{{ 'uloženo – prázdné ponechá' if nast.lkq_klic else '' }}"></label>
+      <label>Tajemství (Secret)
+        <input type="password" name="lkq_tajemstvi" value="" autocomplete="new-password" spellcheck="false"
+               placeholder="{{ 'uloženo – prázdné ponechá' if nast.lkq_tajemstvi else '' }}"></label>
+    </div>
+    <div class="mrizka">
+      {{ p('lkq_zakaznik', 'Číslo zákazníka u LKQ (ISAK ID)', extra='autocomplete="off" inputmode="numeric"') }}
+      {{ p('lkq_pobocka', 'Pobočka LKQ (branch)', extra='autocomplete="off" inputmode="numeric"') }}
+    </div>
+    {% if nast.lkq_klic or nast.lkq_tajemstvi %}
+    <label><input type="checkbox" name="lkq_smazat" value="1"> smazat uložený klíč a tajemství</label>
+    {% endif %}
+    <p class="tlumene">Dodací listy z LKQ v okně <strong>Import dodacího listu LKQ</strong> a tlačítko <strong>Cena LKQ</strong>
+      v kartě materiálu (aktuální nákupní cena, doporučená cena a sklad). Klíč a tajemství jsou v detailu aplikace
+      ve vývojářském portálu LKQ, číslo zákazníka a pobočku sdělí LKQ. Z LKQ se jen čte, nic se tam neodesílá.</p>
+    {% if nast.lkq_nastaveno %}
+    <p><button type="button" class="secondary outline" hx-post="/nastaveni/lkq/overit" hx-target="#lkq-overeni" hx-swap="innerHTML">Ověřit spojení</button>
+      <span id="lkq-overeni" role="status"></span></p>
+    {% endif %}
+  </fieldset>
+
   <fieldset class="panel">
     <legend>API pro boty</legend>
     <p class="tlumene">Rozhraní a MCP server pro boty v OpenBotu (sklad, zakázky, vozidla) – zapnutí a klíče:

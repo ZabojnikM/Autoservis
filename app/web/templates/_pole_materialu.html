@@ -40,6 +40,12 @@
       {% endif %}
     </div>
     {% endfor %}
+    {% if nast.lkq_nastaveno %}
+    {# #246: aktuální cena u LKQ podle kódu dílu #}
+    <p class="lkq-tlacitko"><button type="button" class="secondary outline maly" hx-get="/lkq/cena" hx-include="closest form"
+        hx-params="kod" hx-target="#lkq-cena" hx-swap="outerHTML" title="Aktuální nákupní cena, doporučená cena a sklad u LKQ podle kódu dílu">Cena LKQ</button></p>
+    <div id="lkq-cena"></div>
+    {% endif %}
     <p class="upozorneni-text" data-pod-nakupem data-jen-cenik hidden>Pozor: prodejní cena je nižší než nákupní.</p>
     {# jednotka a sazba DPH pod nákupními cenami (#43) #}
     {% set jednotka = hodnoty.get('jednotka') or 'ks' %}
