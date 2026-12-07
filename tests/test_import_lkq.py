@@ -204,3 +204,12 @@ def test_pdf_bez_tabulky_se_odmitne():
         import_lkq.nacti_soubor(b"%PDF-1.4 poskozene")
     r = client.post("/cenik/import/nahled", data={"okno": "1"}, files={"soubor": ("list.pdf", prazdne, "application/pdf")})
     assert "PDF není čitelný dodací list LKQ" in r.text
+
+
+def test_vyber_souboru_je_v_levem_sloupci_pod_tlacitky():
+    """Výběr souboru je v levém sloupci (akce) jako tlačítko Vybrat soubor…, ne v panelu vpravo."""
+    okno = client.get("/cenik/import", params={"okno": "1"}).text
+    akce = okno.split('class="akce"', 1)[1]
+    assert akce.index("Zrušit") < akce.index("Vybrat soubor…") < akce.index('type="file" name="soubor"')
+    assert "<legend>Soubor</legend>" not in okno
+    assert 'hx-post="/cenik/import/nahled"' in akce and "requestSubmit()" in akce
