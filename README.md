@@ -172,9 +172,12 @@ tests/
   „Běžná cena/ks bez DPH“, DPH 21 %. Díly se spárují s ceníkem podle kódu, nové se založí, v zakázce se vloží zaškrtnuté.
 - **API LKQ** (#246, *Nastavení → LKQ*: klíč a tajemství aplikace z vývojářského portálu LKQ, číslo zákazníka a pobočka;
   klíč a tajemství se po uložení nezobrazují, **Ověřit spojení** je vyzkouší). Z LKQ se jen čte:
-  - okno **Import dodacího listu LKQ** má panel **Z LKQ** s dodacími listy za 30 dní; **Načíst** ukáže stejný náhled
-    jako soubor (cena za kus = cena řádku / množství, prodej = doporučená cena LKQ, když ji LKQ uvádí – jinak zůstane
-    cena z ceníku). Importovaný list je v seznamu označený **už načteno**.
+  - okno **Import dodacího listu LKQ** má panel **Z LKQ** s položkami posledních 30 dodacích listů uloženými
+    v Autoservisu (okno se otevře hned, LKQ se neptá). Tlačítko **Zkontrolovat nové** stáhne jen listy, které ještě
+    uložené nejsou (poprvé posledních 30). Hledání podle kódu (i bez mezer a teček) a názvu, nic není předem
+    zaškrtnuté, **Importovat vybrané** uloží zaškrtnuté do ceníku, ze zakázky i do zakázky (s číslem listu).
+    Cena za kus = cena řádku / množství, prodej = doporučená cena LKQ v době stažení (když ji LKQ neuvádí, zůstane
+    cena z ceníku). Vrácené zboží a řádky bez kódu se nenabízejí. Importovaná položka je šedě **už načteno**.
   - karta materiálu má tlačítko **Cena LKQ**: aktuální nákupní cena, doporučená prodejní cena a sklad (pobočka
     i celkem) podle přesného kódu LKQ (např. `UFI 25.011.00`). **Převzít** jen vyplní pole, uloží se až *Uložit*.
   - podle originálního čísla ani náhrad LKQ nehledá; výpadek se zapíše do Záznamu událostí.

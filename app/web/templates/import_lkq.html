@@ -31,14 +31,56 @@
 
 {% if not dodaci_list %}
 {% if nast.lkq_nastaveno %}
-<section class="formular prijem siroky">
+{# #246: uložené položky dodacích listů LKQ – nové listy jen tlačítkem Zkontrolovat nové #}
+<form id="import-lkq-api" method="post" action="/cenik/import/lkq" class="formular prijem siroky import-lkq"
+      {% if okno %}hx-post="/cenik/import/lkq" hx-target="#okno-formular-obsah"{% endif %}>
+  {% if okno %}<input type="hidden" name="okno" value="1">{% endif %}
+  {% if zakazka %}<input type="hidden" name="zakazka_id" value="{{ zakazka.id }}">{% endif %}
+  <input type="hidden" name="katalog_id" value="{{ katalog.id }}">
   <fieldset class="panel">
     <legend>Z LKQ</legend>
-    <p class="tlumene napoveda">Dodací listy za posledních 30 dní přímo od LKQ. <strong>Načíst</strong> ukáže stejný náhled jako soubor.</p>
-    <div id="lkq-listy" hx-get="/cenik/import/lkq?katalog_id={{ katalog.id }}{% if okno %}&okno=1{% endif %}{% if zakazka %}&zakazka_id={{ zakazka.id }}{% endif %}"
-         hx-trigger="load" hx-swap="outerHTML"><p class="tlumene">Načítám dodací listy z LKQ…</p></div>
+    {% if lkq_zprava %}<p class="uspech" role="status">{{ lkq_zprava }}</p>{% endif %}
+    <div class="vyber-dilu lkq-lista">
+      <button type="submit" class="secondary outline maly" formaction="/cenik/import/lkq/nove" formnovalidate
+              {% if okno %}hx-post="/cenik/import/lkq/nove" hx-target="#okno-formular-obsah"{% endif %}
+              title="Stáhne z LKQ dodací listy, které tu ještě nejsou (poprvé posledních 30)">Zkontrolovat nové</button>
+      {% if lkq_radky %}
+      <input type="search" class="lkq-hledat" placeholder="Hledat kód nebo název…" aria-label="Hledat v položkách z LKQ"
+             data-filtr-lkq autocomplete="off">
+      <button type="submit" class="maly">{{ 'Importovat vybrané do zakázky' if zakazka else 'Importovat vybrané do ceníku' }}</button>
+      {% endif %}
+      <span class="tlumene">{% if lkq_stav.listu %}{{ lkq_radky|length }} položek z posledních {{ [lkq_stav.listu, 30]|min }} listů{% if lkq_stav.kontrola %} · kontrola {{ lkq_stav.kontrola.strftime('%d.%m.%Y %H:%M') }}{% endif %}{% else %}Zatím nic nestaženo – Zkontrolovat nové stáhne posledních 30 dodacích listů.{% endif %}</span>
+    </div>
+    {% if lkq_radky %}
+    <div class="overflow-auto seznam-lkq">
+    <table class="striped tabulka-importu">
+      <thead><tr><th class="sl-vyber"></th><th>Dodací list</th><th>Kód</th><th>Název</th><th class="cislo">Množství</th>
+        <th class="cislo">Nákup/ks bez DPH</th><th class="cislo">Prodej (MOC) bez DPH</th><th>Stav</th></tr></thead>
+      <tbody>
+      {% for r in lkq_radky %}
+        {% set d = r.p %}{% set p = r.polozka %}
+        <tr{% if r.nacteno %} class="lkq-nacteno"{% endif %}>
+          <td class="sl-vyber"><input type="checkbox" name="lkq_vybrano" value="{{ d.id }}" id="lkq-{{ d.id }}" aria-label="Importovat {{ d.kod }}"></td>
+          <td class="lkq-list">{{ r.list_.cas.strftime('%d.%m.%Y') if r.list_.cas else '' }}<br><small class="tlumene">{{ d.cislo_listu }}</small></td>
+          <td class="hlavni" data-hledat><label for="lkq-{{ d.id }}">{{ d.kod }}</label></td>
+          <td data-hledat>{{ d.nazev }}</td>
+          <td class="cislo">{{ d.mnozstvi|mnozstvi }}</td>
+          <td class="cislo">{% if p and p.nakupni_cena is not none and p.nakupni_cena != d.nakup %}<span class="stara-cena">{{ p.nakupni_cena|penize }}</span> → {% endif %}{{ d.nakup|penize }}</td>
+          <td class="cislo">{% if d.moc is none %}<span class="tlumene" title="LKQ doporučenou cenu neuvádí – prodejní cena v ceníku se nezmění">{{ p.cena|penize if p else '—' }}</span>
+            {% else %}{% if p and p.cena != d.moc %}<span class="stara-cena">{{ p.cena|penize }}</span> → {% endif %}{{ d.moc|penize }}{% endif %}</td>
+          <td class="sl-stav">{% if r.nacteno %}<span class="tlumene" title="Položka z tohoto listu už byla importována">už načteno</span>
+            {% elif r.je_novy %}<span class="stav-db mimo-db">Nová položka</span>
+            {% else %}<span class="stav-db v-db">V ceníku</span>{% if r.zmena_cen %}<br><span class="tlumene maly-text">změna ceny</span>{% endif %}{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="tlumene napoveda">Uloží se jen zaškrtnuté položky: nákupní cena za kus, prodejní podle doporučené ceny LKQ.
+      {% if zakazka %}Do zakázky se vloží v množství z dodacího listu.{% endif %}</p>
+    {% endif %}
   </fieldset>
-</section>
+</form>
 {% endif %}
 <form id="import-lkq-soubor" method="post" action="/cenik/import/nahled" enctype="multipart/form-data" class="formular prijem stredni"
       {% if okno %}hx-post="/cenik/import/nahled" hx-target="#okno-formular-obsah" hx-encoding="multipart/form-data"{% endif %}>

@@ -1343,3 +1343,10 @@ tr.konec-skupiny > td { border-bottom: 2px solid var(--pico-muted-border-color, 
 .lkq-cena p { margin: .25rem 0; }
 .lkq-cena .lkq-prevzit { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .seznam-lkq { max-height: 22rem; overflow-y: auto; }
+/* #246: uložené položky z LKQ v okně importu */
+.lkq-lista { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.lkq-lista .lkq-hledat { width: 18rem; margin: 0; }
+.seznam-lkq tr.lkq-nacteno td { opacity: .6; }
+.seznam-lkq td.lkq-list { white-space: nowrap; }
+.seznam-lkq td.hlavni { white-space: nowrap; }
+#import-lkq-api fieldset { min-width: 0; }

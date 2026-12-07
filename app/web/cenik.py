@@ -5,7 +5,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app.models import TypPolozky
-from app.services import import_lkq, lkq_api
+from app.services import import_lkq, lkq_api, lkq_polozky
 from app.services import (
     ChybaValidace, cenik, cisty_text, katalogy, nastaveni, polozky, zakazky,
 )
@@ -59,14 +59,19 @@ def prace_seznam(request: Request, db: DB, q: str = "", neaktivni: str = "",
 
 # ---------------------------------------------------------------- import dodacího listu LKQ (#8)
 
-def _okno_importu(request, db, okno=False, zakazka_id=None, dodaci_list=None, chyba=None, katalog_id=None):
-    """Okno importu: bez `dodaci_list` výběr souboru, s ním náhled spárovaný s katalogem.
-    Importuje se do katalogu vybraného při otevření okna (`katalog_id` jde dál ve formuláři, #62)."""
+def _okno_importu(request, db, okno=False, zakazka_id=None, dodaci_list=None, chyba=None, katalog_id=None,
+                  lkq_zprava=None):
+    """Okno importu: bez `dodaci_list` uložené položky z LKQ (#246) a výběr souboru, s ním náhled spárovaný
+    s katalogem. Importuje se do katalogu vybraného při otevření okna (`katalog_id` jde dál ve formuláři, #62)."""
     zakazka = zakazky.ziskej(db, zakazka_id) if zakazka_id else None
     katalog = katalogy.podle_id(db, katalog_id) if katalog_id else _katalog(request, db)
+    nast = nastaveni.nacti(db)
+    lkq = nast.lkq_nastaveno and not dodaci_list
     return _stranka(request, "import_lkq.html", _status_formulare(okno, chyba), aktivni="zakazky" if zakazka else "cenik",
-                    okno=okno, zakazka=zakazka, dodaci_list=dodaci_list, chyba=chyba, nast=nastaveni.nacti(db),
-                    katalog=katalog,
+                    okno=okno, zakazka=zakazka, dodaci_list=dodaci_list, chyba=chyba, nast=nast,
+                    katalog=katalog, lkq_zprava=lkq_zprava,
+                    lkq_radky=lkq_polozky.radky(db, katalog.id) if lkq else [],
+                    lkq_stav=lkq_polozky.stav(db) if lkq else {},
                     radky=import_lkq.nahled(db, dodaci_list, katalog.id) if dodaci_list else [],
                     data_listu=import_lkq.do_json(dodaci_list) if dodaci_list else "")
 
@@ -114,29 +119,31 @@ async def import_lkq_uloz(request: Request, db: DB):
 
 # ---- #246: dodací listy a ceny přímo z API LKQ
 
-@router.get("/cenik/import/lkq", response_class=HTMLResponse)
-def import_lkq_seznam(request: Request, db: DB, okno: str = "", zakazka_id: str = "", katalog_id: str = ""):
-    """HTMX: dodací listy z LKQ za 30 dní do okna importu."""
-    listy, chyba = [], None
-    try:
-        listy = lkq_api.dodaci_listy(lkq_api.Pristup.z_nastaveni(nastaveni.nacti(db)))
-    except ChybaValidace as e:
-        chyba = e
-    return _stranka(request, "_lkq_listy.html", listy=listy, chyba=chyba, okno=bool(okno),
-                    zakazka_id=_id_zakazky(zakazka_id), katalog_id=cisty_text(katalog_id) or "",
-                    nactene=import_lkq.nactene_listy(db, [l.cislo for l in listy]))
-
-
-@router.post("/cenik/import/lkq", response_class=HTMLResponse)
-async def import_lkq_z_api(request: Request, db: DB):
-    """Dodací list z LKQ → stejný náhled jako u souboru."""
+@router.post("/cenik/import/lkq/nove", response_class=HTMLResponse)
+async def import_lkq_nove(request: Request, db: DB):
+    """Tlačítko Zkontrolovat nové: stáhne z LKQ jen dodací listy, které ještě nejsou uložené."""
     form = await request.form()
     okno, zakazka_id, katalog_id = bool(form.get("okno")), _id_zakazky(form.get("zakazka_id")), form.get("katalog_id")
     try:
-        dodaci_list = lkq_api.dodaci_list(lkq_api.Pristup.z_nastaveni(nastaveni.nacti(db)), str(form.get("cislo") or ""))
+        vysledek = lkq_polozky.zkontroluj_nove(db, lkq_api.Pristup.z_nastaveni(nastaveni.nacti(db)))
     except ChybaValidace as e:
         return _okno_importu(request, db, okno, zakazka_id, chyba=e, katalog_id=katalog_id)
-    return _okno_importu(request, db, okno, zakazka_id, dodaci_list, katalog_id=katalog_id)
+    return _okno_importu(request, db, okno, zakazka_id, katalog_id=katalog_id, lkq_zprava=vysledek.text)
+
+
+@router.post("/cenik/import/lkq", response_class=HTMLResponse)
+async def import_lkq_polozky(request: Request, db: DB):
+    """Import zaškrtnutých uložených položek z LKQ do ceníku, případně do zakázky."""
+    form = await request.form()
+    okno, zakazka_id = bool(form.get("okno")), _id_zakazky(form.get("zakazka_id"))
+    katalog = katalogy.podle_id(db, form.get("katalog_id")) if form.get("katalog_id") else _katalog(request, db)
+    ids = [int(v) for v in form.getlist("lkq_vybrano") if str(v).isdigit()]
+    try:
+        souhrn = lkq_polozky.importuj(db, ids, zakazka_id, katalog_id=katalog.id)
+    except ChybaValidace as e:
+        db.rollback()
+        return _okno_importu(request, db, okno, zakazka_id, chyba=e, katalog_id=katalog.id)
+    return _po_ulozeni(okno, f"/zakazky/{zakazka_id}" if zakazka_id else "/cenik", None, zprava=souhrn.text)
 
 
 @router.get("/lkq/cena", response_class=HTMLResponse)

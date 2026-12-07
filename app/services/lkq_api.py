@@ -167,12 +167,26 @@ def _sazba(bez: Decimal | None, s: Decimal | None) -> Decimal:
 
 # ---------------------------------------------------------------- dodací listy
 
+def _cas(text: str | None) -> datetime | None:
+    """'2026-12-04T10:39:23Z' → místní čas bez časové zóny (jak ho ukládá databáze)."""
+    if not text:
+        return None
+    try:
+        cas = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if cas.tzinfo is None:
+        cas = cas.replace(tzinfo=timezone.utc)
+    return cas.astimezone(ZONA).replace(tzinfo=None)
+
+
 @dataclass
 class ListLkq:
     cislo: str
     datum: str
     bez_dph: Decimal | None
     s_dph: Decimal | None
+    cas: datetime | None = None
 
 
 def dodaci_listy(pristup: Pristup, dni: int = 30, ted: datetime | None = None) -> list[ListLkq]:
@@ -186,35 +200,53 @@ def dodaci_listy(pristup: Pristup, dni: int = 30, ted: datetime | None = None) -
         data = odpoved.get("data") or []
         for z in data:
             vysledek.append(ListLkq(str(z.get("number") or ""), _datum(z.get("createDate")),
-                                    _desetinne(z.get("totalAmount")), _desetinne(z.get("totalAmountInclVat"))))
+                                    _desetinne(z.get("totalAmount")), _desetinne(z.get("totalAmountInclVat")),
+                                    _cas(z.get("createDate"))))
         posun += len(data)
         if not data or posun >= int(odpoved.get("total") or 0) or posun >= 1000:
             break
-    vysledek.sort(key=lambda x: (x.datum[6:], x.datum[3:5], x.datum[:2], x.cislo), reverse=True)
+    vysledek.sort(key=lambda x: (x.cas or datetime.min, x.cislo), reverse=True)
     return vysledek
+
+
+def dily_detailu(radky: list[dict]) -> list:
+    """Řádky detailu listu → `DilListu` bez MOC. Vynechá řádky bez kódu (např. olověná přirážka)
+    a vrácené zboží (záporné množství) – do ceníku ani do zakázky nepatří."""
+    from app.services.import_lkq import DilListu
+    dily = []
+    for r in radky:
+        kod = str((r.get("productId") or {}).get("id") or "").strip()
+        mnozstvi = _desetinne(r.get("quantity")) or Decimal("1")
+        if not kod or mnozstvi <= 0:
+            continue
+        # netPrice / grossPrice jsou ceny za celý řádek (ověřeno proti PDF a součtu listu) – na kus se dělí množstvím
+        radek_bez, radek_s = _desetinne(r.get("netPrice")), _desetinne(r.get("grossPrice"))
+        nakup = (radek_bez / mnozstvi).quantize(Decimal("0.0001")) if radek_bez is not None else Decimal("0")
+        dily.append(DilListu(kod=kod, nazev=" ".join(str(r.get("description") or r.get("productDescription") or kod).split()),
+                             mnozstvi=mnozstvi, nakup=nakup, moc=None, dph=_sazba(radek_bez, radek_s)))
+    return dily
+
+
+def detail_listu(pristup: Pristup, cislo: str) -> dict:
+    cislo = (cislo or "").strip()
+    if not cislo.isdigit():
+        raise ChybaLkq("Neplatné číslo dodacího listu.")
+    return _post(pristup, f"/delivery-notes/{cislo}", {})
 
 
 def dodaci_list(pristup: Pristup, cislo: str):
     """Detail dodacího listu jako `import_lkq.DodaciList` – pro stejný náhled a import jako u souboru.
     Doporučená prodejní cena (MOC) se doplní z aktuálních cen LKQ; když ji LKQ nemá, cena v ceníku zůstane."""
-    from app.services.import_lkq import DilListu, DodaciList
+    from app.services.import_lkq import DodaciList
     cislo = (cislo or "").strip()
     if not cislo.isdigit():
         raise ChybaLkq("Neplatné číslo dodacího listu.")
     odpoved = _post(pristup, f"/delivery-notes/{cislo}", {})
     radky = odpoved.get("lines") or []
-    kody = [str((r.get("productId") or {}).get("id") or "").strip() for r in radky]
-    moc = {k: c.moc for k, c in ceny(pristup, [k for k in kody if k]).items()} if any(kody) else {}
-    dily = []
-    for kod, r in zip(kody, radky):
-        if not kod:  # řádek bez kódu (např. olověná přirážka) do ceníku nepatří, v součtu listu zůstává
-            continue
-        # netPrice / grossPrice jsou ceny za celý řádek (ověřeno proti PDF a součtu listu) – na kus se dělí množstvím
-        mnozstvi = _desetinne(r.get("quantity")) or Decimal("1")
-        radek_bez, radek_s = _desetinne(r.get("netPrice")), _desetinne(r.get("grossPrice"))
-        nakup = (radek_bez / mnozstvi).quantize(Decimal("0.0001")) if radek_bez is not None else Decimal("0")
-        dily.append(DilListu(kod=kod, nazev=" ".join(str(r.get("description") or r.get("productDescription") or kod).split()),
-                             mnozstvi=mnozstvi, nakup=nakup, moc=moc.get(kod), dph=_sazba(radek_bez, radek_s)))
+    dily = dily_detailu(radky)
+    moc = {k: c.moc for k, c in ceny(pristup, [d.kod for d in dily]).items()} if dily else {}
+    for d in dily:
+        d.moc = moc.get(d.kod)
     if not dily:
         raise ChybaLkq(f"Dodací list {cislo} nemá u LKQ žádné díly.")
     bez = sum((_desetinne(r.get("netPrice")) or Decimal("0") for r in radky), Decimal("0"))
