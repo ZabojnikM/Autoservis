@@ -433,6 +433,7 @@ používané moduly starého systému (zakázky, sklad, faktury + vyúčtování
 | 2026-11-30 | Přepínač světlého a tmavého režimu v horní liště. Volba se pamatuje v prohlížeči a tisk zůstává světlý (#236). |
 | 2026-12-07 | Napojení na API LKQ (#246): dodací listy za 30 dní v okně importu, tlačítko Cena LKQ v kartě materiálu, Nastavení → LKQ s ověřením spojení. Jen čtení. |
 | 2026-12-07 | Import LKQ ukazuje uložené položky posledních 30 dodacích listů; nové listy se stahují tlačítkem Zkontrolovat nové (#248). |
+| 2026-12-07 | Restart po aktualizaci se nezasekne na otevřeném spojení MCP klienta: po 5 s se ukončení vynutí, po dalších 10 s natvrdo (#252). |
 
 ## Zdroje průzkumu
 

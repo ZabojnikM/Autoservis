@@ -20,6 +20,7 @@ import signal
 import subprocess
 import sys
 import threading
+import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -227,6 +228,28 @@ def restart_mozny() -> bool:
     return bool(os.environ.get("INVOCATION_ID")) or os.environ.get("AUTOSERVIS_RESTART") == "1"
 
 
-def naplanuj_restart(za: float = 1.5) -> None:
-    """Za chvíli ukončí aplikaci (odpověď prohlížeči ještě odejde); správce služeb ji spustí znovu."""
-    threading.Timer(za, lambda: os.kill(os.getpid(), signal.SIGTERM)).start()
+# #252: uvicorn po SIGTERM čeká, až se zavřou otevřená spojení. Dlouhé spojení MCP klienta se ale samo
+# nezavře a proces by nikdy neskončil. Druhý signál SIGINT bere uvicorn jako vynucené ukončení
+# (přestane na spojení čekat); kdyby ani to nepomohlo, proces se ukončí natvrdo.
+VYNUTIT_PO = 5.0
+NATVRDO_PO = 10.0
+
+
+def naplanuj_restart(za: float = 1.5, vynutit_po: float | None = None, natvrdo_po: float | None = None) -> None:
+    """Za chvíli ukončí aplikaci (odpověď prohlížeči ještě odejde); správce služeb ji spustí znovu.
+    Když proces kvůli otevřeným spojením neskončí, ukončení se postupně vynutí."""
+    vynutit_po = VYNUTIT_PO if vynutit_po is None else vynutit_po
+    natvrdo_po = NATVRDO_PO if natvrdo_po is None else natvrdo_po
+
+    def ukonci() -> None:
+        time.sleep(za)
+        os.kill(os.getpid(), signal.SIGTERM)
+        time.sleep(vynutit_po)
+        log.warning("Restart: aplikace po %s s neskončila (otevřená spojení), vynucuji ukončení", vynutit_po)
+        os.kill(os.getpid(), signal.SIGINT)
+        time.sleep(natvrdo_po)
+        log.error("Restart: aplikace neskončila ani po vynuceném ukončení, ukončuji natvrdo")
+        os._exit(1)
+
+    # vlákno na pozadí (daemon) nebrání ukončení procesu – když aplikace skončí včas, zanikne s ní
+    threading.Thread(target=ukonci, name="restart", daemon=True).start()
