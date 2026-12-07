@@ -1,0 +1,35 @@
+{# #246: dodací listy z API LKQ za posledních 30 dní v okně importu – klik načte stejný náhled jako soubor #}
+<div id="lkq-listy">
+{% if chyba %}
+  <p class="chyba" role="alert">{{ chyba }}</p>
+{% elif not listy %}
+  <p class="tlumene">Za posledních 30 dní u LKQ žádný dodací list není.</p>
+{% else %}
+  <div class="overflow-auto seznam-lkq">
+  <table class="striped tabulka-importu">
+    <thead><tr><th>Dodací list</th><th>Datum</th><th class="cislo">Bez DPH</th><th class="cislo">S DPH</th><th>Stav</th><th></th></tr></thead>
+    <tbody>
+    {% for l in listy %}
+      <tr>
+        <td class="hlavni">{{ l.cislo }}</td>
+        <td>{{ l.datum }}</td>
+        <td class="cislo">{{ l.bez_dph|penize if l.bez_dph is not none else '—' }}</td>
+        <td class="cislo tlumene">{{ l.s_dph|penize if l.s_dph is not none else '—' }}</td>
+        <td>{% if l.cislo in nactene %}<span class="stav-db v-db" title="Tento dodací list už byl importován">už načteno</span>{% endif %}</td>
+        <td>
+          <form method="post" action="/cenik/import/lkq"
+                {% if okno %}hx-post="/cenik/import/lkq" hx-target="#okno-formular-obsah"{% endif %}>
+            {% if okno %}<input type="hidden" name="okno" value="1">{% endif %}
+            {% if zakazka_id %}<input type="hidden" name="zakazka_id" value="{{ zakazka_id }}">{% endif %}
+            <input type="hidden" name="katalog_id" value="{{ katalog_id }}">
+            <input type="hidden" name="cislo" value="{{ l.cislo }}">
+            <button type="submit" class="secondary outline maly">Načíst</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+{% endif %}
+</div>

@@ -5,7 +5,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app.models import TypPolozky
-from app.services import import_lkq
+from app.services import import_lkq, lkq_api
 from app.services import (
     ChybaValidace, cenik, cisty_text, katalogy, nastaveni, polozky, zakazky,
 )
@@ -110,6 +110,43 @@ async def import_lkq_uloz(request: Request, db: DB):
     cil = f"/zakazky/{zakazka_id}" if zakazka_id else "/cenik"
     # z okna: obnovit stránku pod oknem (zakázka / ceník) a ukázat souhrn
     return _po_ulozeni(okno, cil, None, zprava=souhrn.text)
+
+
+# ---- #246: dodací listy a ceny přímo z API LKQ
+
+@router.get("/cenik/import/lkq", response_class=HTMLResponse)
+def import_lkq_seznam(request: Request, db: DB, okno: str = "", zakazka_id: str = "", katalog_id: str = ""):
+    """HTMX: dodací listy z LKQ za 30 dní do okna importu."""
+    listy, chyba = [], None
+    try:
+        listy = lkq_api.dodaci_listy(lkq_api.Pristup.z_nastaveni(nastaveni.nacti(db)))
+    except ChybaValidace as e:
+        chyba = e
+    return _stranka(request, "_lkq_listy.html", listy=listy, chyba=chyba, okno=bool(okno),
+                    zakazka_id=_id_zakazky(zakazka_id), katalog_id=cisty_text(katalog_id) or "",
+                    nactene=import_lkq.nactene_listy(db, [l.cislo for l in listy]))
+
+
+@router.post("/cenik/import/lkq", response_class=HTMLResponse)
+async def import_lkq_z_api(request: Request, db: DB):
+    """Dodací list z LKQ → stejný náhled jako u souboru."""
+    form = await request.form()
+    okno, zakazka_id, katalog_id = bool(form.get("okno")), _id_zakazky(form.get("zakazka_id")), form.get("katalog_id")
+    try:
+        dodaci_list = lkq_api.dodaci_list(lkq_api.Pristup.z_nastaveni(nastaveni.nacti(db)), str(form.get("cislo") or ""))
+    except ChybaValidace as e:
+        return _okno_importu(request, db, okno, zakazka_id, chyba=e, katalog_id=katalog_id)
+    return _okno_importu(request, db, okno, zakazka_id, dodaci_list, katalog_id=katalog_id)
+
+
+@router.get("/lkq/cena", response_class=HTMLResponse)
+def lkq_cena(request: Request, db: DB, kod: str = ""):
+    """HTMX: aktuální cena a sklad dílu u LKQ v kartě materiálu."""
+    try:
+        c = lkq_api.cena(lkq_api.Pristup.z_nastaveni(nastaveni.nacti(db)), cisty_text(kod) or "")
+    except ChybaValidace as e:
+        return _stranka(request, "_lkq_cena.html", chyba=e)
+    return _stranka(request, "_lkq_cena.html", c=c, chyba=None)
 
 
 @router.get("/cenik/vyber", response_class=HTMLResponse)

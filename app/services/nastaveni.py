@@ -10,8 +10,10 @@ from app.services import ChybaValidace, cislo_nebo_none, desetinne_nebo_none
 TEXTOVA_POLE = [
     "mena", "nazev_servisu", "ulice", "mesto", "psc", "ico", "dic", "telefon", "email", "web",
     "cislo_uctu", "iban", "ucet_vyuctovani", "vystavil", "rada_faktura", "rada_vyuctovani", "text_pod_fakturou",
-    "api_klic_registr", "nazev_v_liste",
+    "api_klic_registr", "nazev_v_liste", "lkq_zakaznik", "lkq_pobocka",
 ]
+# #246: přístup k API LKQ – uložený klíč a tajemství se ve formuláři nezobrazují; prázdné pole je ponechá
+TAJNA_POLE = ["lkq_klic", "lkq_tajemstvi"]
 RADY = ["rada_faktura", "rada_vyuctovani"]
 ANO_NE_POLE = ["platce_dph", "zaokrouhlit_hotovost", "sprava_dat", "statistiky"]
 
@@ -47,6 +49,11 @@ class NastaveniServisu:
     text_pod_fakturou: str = ""
     # Registr silničních vozidel (dataovozidlech.cz) – načtení údajů vozidla podle VIN
     api_klic_registr: str = ""
+    # #246: API LKQ (dodací listy, aktuální ceny) – přístup z vývojářského portálu LKQ, číslo zákazníka a pobočka
+    lkq_klic: str = ""
+    lkq_tajemstvi: str = ""
+    lkq_zakaznik: str = ""
+    lkq_pobocka: str = ""
     # horní lišta aplikace: název firmy uprostřed (prázdné = název servisu) a logo (data URI, uložené v DB)
     nazev_v_liste: str = ""
     logo: str = ""
@@ -54,6 +61,10 @@ class NastaveniServisu:
     sprava_dat: bool = False
     # záložka Statistiky (#160) – výkon servisu po měsících a za rok, běžně skrytá
     statistiky: bool = False
+
+    @property
+    def lkq_nastaveno(self) -> bool:
+        return bool(self.lkq_klic and self.lkq_tajemstvi and self.lkq_zakaznik)
 
     @property
     def nazev_do_listy(self) -> str:
@@ -128,6 +139,11 @@ def uloz(session: Session, data: dict) -> NastaveniServisu:
     for pole in TEXTOVA_POLE:
         if pole in data:
             nove[pole] = (data[pole] or "").strip()
+    for pole in TAJNA_POLE:
+        if _ano(data.get("lkq_smazat")):
+            nove[pole] = ""
+        elif (data.get(pole) or "").strip():
+            nove[pole] = data[pole].strip()
     if "mena" in nove and not nove["mena"]:
         nove["mena"] = "Kč"
     for pole in RADY:

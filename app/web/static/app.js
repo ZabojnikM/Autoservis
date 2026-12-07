@@ -839,3 +839,14 @@ document.addEventListener("DOMContentLoaded", () => {
   tr.classList.add("vybrany"); vybranyRadek = tr; obnovTlacitkaRadku();
   tr.scrollIntoView({block: "center"});
 });
+
+// ---- #246: „Převzít“ cenu od LKQ v kartě materiálu – jen vyplní pole bez DPH a přepočte s DPH; uloží až Uložit.
+document.addEventListener("click", (e) => {
+  const tlacitko = e.target.closest?.("[data-lkq-prevzit]");
+  if (!tlacitko) return;
+  const pole = tlacitko.closest("form")?.querySelector(`[name="${tlacitko.dataset.lkqPrevzit}"]`);
+  if (!pole) return;
+  pole.value = naPole(cisloZPole(tlacitko.dataset.hodnota));
+  pole.dispatchEvent(new Event("input", {bubbles: true}));
+  pole.focus();
+});

@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
-from app.services import zastupce
+from app.services import lkq_api, zastupce
 from app.services import (
     ChybaValidace, cisty_text, katalogy, nastaveni, registr_hromadne,
 )
@@ -51,6 +51,17 @@ async def registr_beh_spust(request: Request, db: DB):
 def registr_beh_zastav(request: Request):
     registr_hromadne.zastav()
     return _beh_registru(request)
+
+
+@router.post("/nastaveni/lkq/overit", response_class=HTMLResponse)
+def nastaveni_lkq_overit(db: DB):
+    """#246: zkouška přihlášení a čtení dodacích listů z LKQ (HTMX)."""
+    from html import escape
+    try:
+        zprava = lkq_api.over_spojeni(lkq_api.Pristup.z_nastaveni(nastaveni.nacti(db)))
+    except ChybaValidace as e:
+        return HTMLResponse(f'<span class="chyba-text">{escape(str(e))}</span>')
+    return HTMLResponse(f'<span class="uspech-text">{escape(zprava)}</span>')
 
 
 @router.get("/nastaveni/zastupce")
@@ -123,7 +134,7 @@ async def nastaveni_uloz(request: Request, db: DB):
     form = await request.form()
     soubor = form.get("logo_soubor")
     data = {k: str(v) for k, v in form.items() if k != "logo_soubor"}
-    for zaskrtavatko in ("platce_dph", "zaokrouhlit_hotovost", "sprava_dat", "statistiky"):
+    for zaskrtavatko in ("platce_dph", "zaokrouhlit_hotovost", "sprava_dat", "statistiky", "lkq_smazat"):
         data.setdefault(zaskrtavatko, "")
     try:
         nastaveni.uloz(db, data)

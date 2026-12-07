@@ -1,0 +1,15 @@
+{# #246: aktuální cena dílu u LKQ v kartě materiálu – „Převzít“ jen vyplní pole, uloží se až tlačítkem Uložit #}
+<div id="lkq-cena" class="lkq-cena" role="status">
+{% if chyba %}
+  <p class="chyba">{{ chyba }}</p>
+{% else %}
+  <p><strong>LKQ {{ c.kod }}</strong>:
+    nákup {{ c.nakup|penize if c.nakup is not none else '—' }} bez DPH{% if c.nakup_s_dph is not none %} ({{ c.nakup_s_dph|penize }} s DPH){% endif %}
+    · doporučená prodejní (MOC) {{ c.moc|penize if c.moc is not none else '—' }} bez DPH
+    · skladem {% if c.sklad_pobocka is not none %}na pobočce {{ c.sklad_pobocka }} ks, {% endif %}celkem {{ c.sklad_celkem }} ks</p>
+  <p class="lkq-prevzit">
+    {% if c.nakup is not none %}<button type="button" class="secondary outline maly" data-lkq-prevzit="nakupni_cena" data-hodnota="{{ c.nakup }}">Převzít nákupní cenu</button>{% endif %}
+    {% if c.moc is not none %}<button type="button" class="secondary outline maly" data-lkq-prevzit="cena" data-hodnota="{{ c.moc }}">Převzít prodejní (MOC)</button>{% endif %}
+    <span class="tlumene">Uloží se až tlačítkem Uložit.</span></p>
+{% endif %}
+</div>

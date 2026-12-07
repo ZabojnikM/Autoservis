@@ -1,0 +1,228 @@
+"""API LKQ (#246): dodací listy a aktuální ceny – síť se v testech nevolá, `_otevri` je nahrazené
+smyšleným LKQ se smyšlenými čísly zákazníka, listů a cen."""
+import html
+import json
+import re
+import urllib.error
+from decimal import Decimal
+
+import pytest
+
+from app.services import import_lkq, lkq_api, nastaveni
+from tests.web_pomucky import _prijem, client
+
+PRISTUP = {"lkq_klic": "testovaci-klic", "lkq_tajemstvi": "testovaci-tajemstvi",
+           "lkq_zakaznik": "1234", "lkq_pobocka": "77"}
+
+LISTY = [{"number": "9000000001", "createDate": "2026-12-04T10:39:23Z", "currency": "CZK",
+          "totalAmount": 2000.5, "totalAmountInclVat": 2420.61},
+         {"number": "9000000002", "createDate": "2026-12-06T23:30:00Z", "currency": "CZK",
+          "totalAmount": 100, "totalAmountInclVat": 121}]
+DETAIL = {"number": "9000000001", "createDate": "2026-12-04T10:39:23Z", "lines": [
+    # ceny v řádku jsou za celý řádek (2 ks), ne za kus
+    {"productId": {"type": "ISAK", "id": "UFI 25.011.00"}, "quantity": 2, "netPrice": 262.68, "grossPrice": 317.84,
+     "description": "Olejový  filtr UFI"},
+    {"productId": {"type": "ISAK", "id": ""}, "quantity": 1, "netPrice": 230, "grossPrice": 278.3,
+     "description": "Olověná přirážka"},
+    {"productId": {"type": "ISAK", "id": "TST 1"}, "quantity": 1, "netPrice": 100, "grossPrice": 121,
+     "description": "Testovací díl bez MOC"}]}
+PRODUKTY = {"UFI 25.011.00": {"productId": {"type": "ISAK", "id": "UFI 25.011.00"},
+                              "prices": [{"type": "Net", "value": 131.34}, {"type": "Gross", "value": 158.92},
+                                         {"type": "NetRetail", "value": 199}],
+                              "stocks": [{"warehouseId": "77", "quantity": 2}, {"warehouseId": "12", "quantity": 30}],
+                              "totalStock": 32},
+            "TST 1": {"productId": {"type": "ISAK", "id": "TST 1"}, "prices": [{"type": "Net", "value": 100}],
+                      "stocks": [], "totalStock": 0}}
+
+
+class FalesneLkq:
+    """Odpovídá jako LKQ a pamatuje si dotazy (bez tajných údajů v testovaných výstupech)."""
+
+    def __init__(self):
+        self.dotazy, self.tokeny, self.odmitnout_token = [], 0, False
+
+    def __call__(self, pozadavek):
+        url = pozadavek.full_url
+        if url == lkq_api.TOKEN_URL:
+            self.tokeny += 1
+            if self.odmitnout_token:
+                raise urllib.error.HTTPError(url, 401, "Unauthorized", {}, None)
+            return json.dumps({"access_token": f"token-{self.tokeny}", "expires_in": 3599}).encode()
+        telo = json.loads(pozadavek.data)
+        self.dotazy.append((url.removeprefix(lkq_api.API_URL), telo, pozadavek.get_header("Authorization")))
+        cesta = url.removeprefix(lkq_api.API_URL)
+        if cesta == "/delivery-notes":
+            data = LISTY[telo["offset"]:telo["offset"] + telo["limit"]]
+            return json.dumps({"response": {"total": len(LISTY), "data": data}, "metadata": {"errors": []}}).encode()
+        if cesta == "/delivery-notes/9000000001":
+            return json.dumps({"response": DETAIL, "metadata": {"errors": []}}).encode()
+        if cesta == "/products":
+            data = [PRODUKTY[i["id"]] for i in telo["ids"] if i["id"] in PRODUKTY]
+            return json.dumps({"response": {"data": data}, "metadata": {"errors": []}}).encode()
+        raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
+
+
+@pytest.fixture
+def lkq(monkeypatch):
+    falesne = FalesneLkq()
+    monkeypatch.setattr(lkq_api, "_otevri", falesne)
+    lkq_api._tokeny.clear()
+    yield falesne
+    lkq_api._tokeny.clear()
+
+
+@pytest.fixture
+def napojeno(session):
+    nastaveni.uloz(session, dict(PRISTUP))
+
+
+def _pristup():
+    return lkq_api.Pristup("k", "t", "1234", "77")
+
+
+def test_dotazy_nesou_zakaznika_pobocku_a_token_se_pouzije_znovu(lkq):
+    listy = lkq_api.dodaci_listy(_pristup())
+    lkq_api.ceny(_pristup(), ["UFI 25.011.00"])
+    assert lkq.tokeny == 1
+    for _, telo, autorizace in lkq.dotazy:
+        assert telo["credentials"] == {"userId": "1234", "systemName": "ISAK",
+                                       "additionalParams": [{"type": "branch", "value": "77"}]}
+        assert autorizace == "Bearer token-1"
+    # nejnovější nahoře, datum v místním čase (23:30 UTC 6. 12. je v Praze už 7. 12.)
+    assert [(l.cislo, l.datum) for l in listy] == [("9000000002", "07.12.2026"), ("9000000001", "04.12.2026")]
+    assert listy[1].bez_dph == Decimal("2000.5")
+
+
+def test_cena_dilu_nakup_moc_a_sklad_na_pobocce(lkq):
+    c = lkq_api.cena(_pristup(), " ufi 25.011.00 ".upper())
+    assert (c.nakup, c.nakup_s_dph, c.moc, c.sklad_pobocka, c.sklad_celkem) == (
+        Decimal("131.34"), Decimal("158.92"), Decimal("199"), 2, 32)
+    with pytest.raises(lkq_api.ChybaLkq, match="LKQ nezná"):
+        lkq_api.cena(_pristup(), "UFI 99.999.99")
+
+
+def test_ceny_po_davkach_nejvys_sto_kodu(lkq):
+    kody = [f"UFI 25.{i:03d}.00" for i in range(250)]
+    vysledek = lkq_api.ceny(_pristup(), kody)
+    assert [len(t["ids"]) for c, t, _ in lkq.dotazy if c == "/products"] == [100, 100, 50]
+    assert list(vysledek) == ["UFI 25.011.00"]
+
+
+def test_detail_listu_cena_za_kus_z_ceny_radku(lkq):
+    dl = lkq_api.dodaci_list(_pristup(), "9000000001")
+    assert (dl.cislo, dl.datum, dl.dodavatel) == ("9000000001", "04.12.2026", "LKQ")
+    ufi, tst = dl.dily
+    assert (ufi.kod, ufi.nazev, ufi.mnozstvi, ufi.nakup, ufi.moc, ufi.dph) == (
+        "UFI 25.011.00", "Olejový filtr UFI", Decimal("2"), Decimal("131.34"), Decimal("199"), Decimal("21"))
+    assert tst.moc is None
+    # součet jako u LKQ – i s řádkem bez kódu, který se do ceníku nenabízí
+    assert (len(dl.dily), dl.bez_dph, dl.s_dph) == (2, Decimal("592.68"), Decimal("717.14"))
+    with pytest.raises(lkq_api.ChybaLkq, match="Neplatné"):
+        lkq_api.dodaci_list(_pristup(), "../invoices")
+
+
+def test_odmitnute_prihlaseni_srozumitelna_chyba_bez_tajnych_udaju(lkq, caplog):
+    lkq.odmitnout_token = True
+    with pytest.raises(lkq_api.ChybaLkq, match="odmítlo přihlášení"):
+        lkq_api.dodaci_listy(lkq_api.Pristup("tajny-klic", "tajne-heslo", "1234"))
+    assert "tajn" not in caplog.text
+
+
+def test_vypadek_spojeni(lkq, monkeypatch):
+    def vypadek(pozadavek):
+        raise urllib.error.URLError("dns")
+    monkeypatch.setattr(lkq_api, "_otevri", vypadek)
+    with pytest.raises(lkq_api.ChybaLkq, match="neodpovídá"):
+        lkq_api.cena(_pristup(), "UFI 25.011.00")
+
+
+def test_bez_nastaveni_hlaska(session):
+    with pytest.raises(lkq_api.ChybaLkq, match="Nastavení → LKQ"):
+        lkq_api.Pristup.z_nastaveni(nastaveni.nacti(session))
+
+
+def test_import_listu_bez_moc_necha_prodejni_cenu_a_zapamatuje_cislo(session, lkq):
+    from app.models import PolozkaCeniku, TypPolozky
+    from app.services import katalogy
+    session.add(PolozkaCeniku(kod="TST 1", nazev="Díl", typ=TypPolozky.MATERIAL, cena=Decimal("250"),
+                              katalog_id=katalogy.vychozi(session).id))
+    session.commit()
+    dl = lkq_api.dodaci_list(_pristup(), "9000000001")
+    assert import_lkq.nactene_listy(session, ["9000000001"]) == set()
+    import_lkq.importuj(session, import_lkq.z_json(import_lkq.do_json(dl)), [0, 1])
+    tst = import_lkq.najdi_v_ceniku(session, "TST 1")
+    assert (tst.cena, tst.nakupni_cena) == (Decimal("250"), Decimal("100"))
+    assert import_lkq.najdi_v_ceniku(session, "UFI 25.011.00").cena == Decimal("199")
+    assert import_lkq.nactene_listy(session, ["9000000001", "9000000002"]) == {"9000000001"}
+
+
+# ---------------------------------------------------------------- web
+
+def test_nastaveni_lkq_tajne_udaje_se_nezobrazuji_a_prazdne_pole_je_ponecha(session):
+    r = client.post("/nastaveni", data=dict(PRISTUP), follow_redirects=False)
+    assert r.status_code == 303
+    stranka = client.get("/nastaveni").text
+    assert "testovaci-klic" not in stranka and "testovaci-tajemstvi" not in stranka
+    assert 'value="1234"' in stranka and "Ověřit spojení" in stranka
+    client.post("/nastaveni", data={"lkq_klic": "", "lkq_tajemstvi": "", "lkq_zakaznik": "1234"})
+    session.expire_all()
+    assert nastaveni.nacti(session).lkq_tajemstvi == "testovaci-tajemstvi"
+    client.post("/nastaveni", data={"lkq_smazat": "1", "lkq_zakaznik": "1234"})
+    session.expire_all()
+    n = nastaveni.nacti(session)
+    assert (n.lkq_klic, n.lkq_tajemstvi, n.lkq_nastaveno) == ("", "", False)
+
+
+def test_overeni_spojeni_v_nastaveni(napojeno, lkq):
+    r = client.post("/nastaveni/lkq/overit")
+    assert "Spojení s LKQ funguje" in r.text and "30 dní: 2" in r.text
+    lkq_api._tokeny.clear()
+    lkq.odmitnout_token = True
+    assert "odmítlo přihlášení" in client.post("/nastaveni/lkq/overit").text
+
+
+def test_bez_nastaveni_se_lkq_v_aplikaci_neukazuje():
+    assert "Z LKQ" not in client.get("/cenik/import", params={"okno": "1"}).text
+    assert "Cena LKQ" not in client.get("/cenik/nova", params={"okno": "1"}).text
+
+
+def test_okno_importu_seznam_z_lkq_nahled_a_import(napojeno, lkq):
+    okno = client.get("/cenik/import", params={"okno": "1"}).text
+    assert "Z LKQ" in okno and 'hx-get="/cenik/import/lkq?' in okno
+    seznam = client.get("/cenik/import/lkq", params={"okno": "1"}).text
+    assert "9000000001" in seznam and "už načteno" not in seznam
+    nahled = client.post("/cenik/import/lkq", data={"okno": "1", "cislo": "9000000001"}).text
+    assert "UFI 25.011.00" in nahled and "Olejový filtr UFI" in nahled and "Importovat do ceníku" in nahled
+    data = html.unescape(re.search(r'name="data_listu" value="([^"]*)"', nahled).group(1))
+    r = client.post("/cenik/import", data={"okno": "1", "data_listu": data, "vybrano": ["0"]})
+    assert r.status_code == 204  # okno se zavře a stránka pod ním obnoví
+    assert "už načteno" in client.get("/cenik/import/lkq", params={"okno": "1"}).text
+
+
+def test_okno_importu_lkq_chyba_srozumitelne(napojeno, lkq):
+    lkq.odmitnout_token = True
+    assert "odmítlo přihlášení" in client.get("/cenik/import/lkq", params={"okno": "1"}).text
+    lkq.odmitnout_token = False
+    r = client.post("/cenik/import/lkq", data={"okno": "1", "cislo": "9000000099"})
+    assert "nenašlo" in r.text
+
+
+def test_list_v_zakazce_je_oznaceny_jako_nacteny(napojeno, lkq, session):
+    zid = _prijem().headers["location"].rsplit("/", 1)[1]
+    nahled = client.post("/cenik/import/lkq", data={"okno": "1", "cislo": "9000000001", "zakazka_id": zid}).text
+    assert "Importovat do zakázky" in nahled
+    data = html.unescape(re.search(r'name="data_listu" value="([^"]*)"', nahled).group(1))
+    client.post("/cenik/import", data={"okno": "1", "zakazka_id": zid, "data_listu": data, "vybrano": ["0"]})
+    assert "Dodací list <strong>9000000001</strong>" in client.get(f"/zakazky/{zid}").text
+    assert "už načteno" in client.get("/cenik/import/lkq", params={"okno": "1", "zakazka_id": zid}).text
+
+
+def test_cena_lkq_v_karte_materialu(napojeno, lkq):
+    karta = client.get("/cenik/nova", params={"okno": "1"}).text
+    assert "Cena LKQ" in karta and 'hx-get="/lkq/cena"' in karta
+    r = client.get("/lkq/cena", params={"kod": "UFI 25.011.00"}).text
+    assert "131,34" in r and "199" in r and "na pobočce 2 ks" in r and "celkem 32 ks" in r
+    assert 'data-lkq-prevzit="nakupni_cena" data-hodnota="131.34"' in r
+    assert 'data-lkq-prevzit="cena" data-hodnota="199"' in r
+    assert "Nejdřív vyplňte kód" in client.get("/lkq/cena", params={"kod": ""}).text
+    assert "data-lkq-prevzit" in client.get("/static/app.js").text

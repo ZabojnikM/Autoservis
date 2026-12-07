@@ -13,7 +13,7 @@ from decimal import Decimal, InvalidOperation
 from sqlmodel import Session, func, select
 
 from app.zaznam import log
-from app.models import PolozkaCeniku, TypPolozky, zaokrouhli
+from app.models import Nastaveni, PolozkaCeniku, PolozkaZakazky, TypPolozky, zaokrouhli
 from app.services import ChybaValidace
 from app.services import katalogy
 from app.services import polozky as polozky_sluzba
@@ -33,7 +33,7 @@ class DilListu:
     nazev: str
     mnozstvi: Decimal
     nakup: Decimal   # Cena/ks – nákupní cena bez DPH po slevě
-    moc: Decimal     # MOC bez DPH/ks – doporučená prodejní cena
+    moc: Decimal | None  # MOC bez DPH/ks – doporučená prodejní cena (z API LKQ může chybět, #246)
     dph: Decimal
 
 
@@ -236,7 +236,8 @@ class RadekNahledu:
     @property
     def zmena_cen(self) -> bool:
         p = self.polozka
-        return p is not None and (p.nakupni_cena != self.dil.nakup or p.cena != self.dil.moc or p.sazba_dph != self.dil.dph)
+        return p is not None and (p.nakupni_cena != self.dil.nakup or (self.dil.moc is not None and p.cena != self.dil.moc)
+                                  or p.sazba_dph != self.dil.dph)
 
 
 def nahled(session: Session, dodaci_list: DodaciList, katalog_id: int | None = None) -> list[RadekNahledu]:
@@ -253,7 +254,8 @@ def do_json(dodaci_list: DodaciList) -> str:
 def z_json(text: str) -> DodaciList:
     try:
         data = json.loads(text or "")
-        dily = [DilListu(**{k: (Decimal(v) if k in ("mnozstvi", "nakup", "moc", "dph") else v) for k, v in d.items()})
+        dily = [DilListu(**{k: (Decimal(v) if k in ("mnozstvi", "nakup", "moc", "dph") and v is not None else v)
+                            for k, v in d.items()})
                 for d in data.pop("dily")]
         return DodaciList(**{k: (Decimal(v) if k in ("bez_dph", "s_dph") and v is not None else v)
                              for k, v in data.items()}, dily=dily)
@@ -297,7 +299,8 @@ def importuj(session: Session, dodaci_list: DodaciList, vybrane: list[int], zaka
             else:
                 souhrn.aktualizovano += 1
             polozka.nakupni_cena = zaokrouhli(dil.nakup)
-            polozka.cena = zaokrouhli(dil.moc)
+            if dil.moc is not None:  # bez MOC (API LKQ ji u dílu nemá) zůstane prodejní cena z ceníku
+                polozka.cena = zaokrouhli(dil.moc)
             polozka.sazba_dph = dil.dph
             session.add(polozka)
             session.flush()
@@ -307,8 +310,43 @@ def importuj(session: Session, dodaci_list: DodaciList, vybrane: list[int], zaka
                 )
                 radek.cislo_dodaciho_listu = dodaci_list.cislo or None
                 souhrn.vlozeno += 1
+        if dodaci_list.cislo:
+            _zapis_nacteny(session, dodaci_list.cislo)
         session.commit()
     except Exception:
         session.rollback()
         raise
     return souhrn
+
+
+# ---------------------------------------------------------------- načtené dodací listy (#246)
+
+NACTENE_KLIC = "lkq_nactene_listy"
+NACTENE_MAX = 500
+
+
+def _nactene(session: Session) -> list[str]:
+    zaznam = session.get(Nastaveni, NACTENE_KLIC)
+    try:
+        return [str(c) for c in json.loads(zaznam.hodnota)] if zaznam and zaznam.hodnota else []
+    except ValueError:
+        return []
+
+
+def _zapis_nacteny(session: Session, cislo: str) -> None:
+    """Číslo importovaného listu do nastavení (posledních 500) – seznam z LKQ ho pak označí jako načtený."""
+    cisla = [c for c in _nactene(session) if c != cislo] + [cislo]
+    zaznam = session.get(Nastaveni, NACTENE_KLIC) or Nastaveni(klic=NACTENE_KLIC)
+    zaznam.hodnota = json.dumps(cisla[-NACTENE_MAX:])
+    session.add(zaznam)
+
+
+def nactene_listy(session: Session, cisla: list[str]) -> set[str]:
+    """Která z `cisla` už byla importována (do ceníku i do zakázky, i dřív ze souboru do zakázky)."""
+    cisla = [c for c in cisla if c]
+    if not cisla:
+        return set()
+    hotove = set(_nactene(session)) & set(cisla)
+    hotove |= set(session.exec(select(PolozkaZakazky.cislo_dodaciho_listu)
+                               .where(PolozkaZakazky.cislo_dodaciho_listu.in_(cisla))).all())
+    return hotove
