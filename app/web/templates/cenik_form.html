@@ -23,7 +23,7 @@
   <h1>{% if polozka %}Upravit materiál <span class="oznaceni">{{ polozka.nazev }}{% if katalog %} · {{ katalog.nadpis }}{% endif %}</span>{% else %}Nový materiál{% if katalog and katalogy|length <= 1 %} <span class="oznaceni">{{ katalog.nadpis }}</span>{% endif %}{% endif %}</h1>
 </div>
 
-{{ zacatek_formulare(akce_url, 'cenik-form', okno, 'uzky') }}
+{{ zacatek_formulare(akce_url, 'cenik-form', okno, 'stredni s-kartou-materialu') }}
   <input type="hidden" name="typ" value="material">
   {% if not polozka and katalog and katalogy|length <= 1 %}<input type="hidden" name="katalog_id" value="{{ katalog.id }}">{% endif %}
   {{ skryta_pole_z_ceniku(z_ceniku, q_ceniku) }}

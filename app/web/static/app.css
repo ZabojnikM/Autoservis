@@ -1339,9 +1339,6 @@ tr.konec-skupiny > td { border-bottom: 2px solid var(--pico-muted-border-color, 
 
 /* #246: LKQ – výsledek ověření spojení a cena dílu v kartě materiálu */
 .uspech-text { color: var(--c-hotovo); }
-.lkq-tlacitko { margin: .25rem 0 .5rem; }
-.lkq-cena p { margin: .25rem 0; }
-.lkq-cena .lkq-prevzit { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .seznam-lkq { max-height: 22rem; overflow-y: auto; }
 /* #246: uložené položky z LKQ v okně importu */
 .lkq-lista { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
@@ -1357,3 +1354,32 @@ tr.konec-skupiny > td { border-bottom: 2px solid var(--pico-muted-border-color, 
 /* skutečné pole souboru zůstává pro klávesnici (Tab, Mezerník), jen není vidět */
 .akce .vybrat-soubor input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 .akce .soubor-v-akcich .poznamka { font-size: .8rem; text-align: center; }
+
+/* #254: karta materiálu – dva stejně široké bloky Díl | Ceny (+ LKQ v tabulce cen), Poznámka přes celou šířku */
+.karta-materialu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; }
+.prijem .karta-materialu > .panel { margin: 0; }
+.prijem .panel + .karta-materialu { margin-top: 12px; }  /* ruční položka: odstup pod blokem Do zakázky */
+.karta-materialu .karta-poznamka { grid-column: 1 / -1; }
+.karta-materialu .karta-poznamka textarea { margin: 0; }
+.karta-materialu .radek-dil { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 0 10px; }
+.karta-materialu .radek-dil-katalog { grid-column: span 2; }
+.karta-materialu .volba .tlumene { font-size: .78rem; }
+.tabulka-cen { display: flex; flex-direction: column; gap: 6px; }
+.tabulka-cen .radek-cen { display: grid; grid-template-columns: 4.5rem 1fr 1fr; gap: 10px; align-items: center; }
+.tabulka-cen.bez-dph .radek-cen { grid-template-columns: 4.5rem 1fr; }
+.tabulka-cen .hlavicka-cen span { font-size: .8rem; font-weight: 600; color: var(--text-popisku); text-align: right; padding-right: .6rem; }
+.tabulka-cen .nazev-ceny { font-weight: 600; color: var(--text); }
+.prijem .panel .tabulka-cen input { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.lkq-cena { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--ram); }
+.lkq-cena .lkq-nadpis { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .85rem; }
+.lkq-cena .lkq-nadpis strong { color: var(--akcent-tmavy); }
+.lkq-cena .lkq-nadpis .tlumene { font-size: .78rem; text-align: right; }
+.lkq-cena .lkq-radek .nazev-ceny { color: var(--akcent-tmavy); }
+.lkq-cena .lkq-hodnota { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; padding: .35rem .6rem;
+  border: 1px dashed var(--akcent); border-radius: var(--pico-border-radius, 8px); background: var(--akcent-svetly); color: var(--text-vyrazny); }
+.lkq-cena .lkq-chyba { grid-column: 2 / -1; margin: 0; font-size: .85rem; }
+.lkq-cena .lkq-tlacitka button { width: 100%; margin: 0; }
+/* Smazat z ceníku úplně dole sloupce akcí, daleko od Uložit */
+.okno-formular .rozvrzeni:has(.s-kartou-materialu) { align-items: stretch; }
+.okno-formular .rozvrzeni:has(.s-kartou-materialu) .akce { margin-bottom: 20px; }
+.okno-formular .rozvrzeni:has(.s-kartou-materialu) .akce .smazat { margin-top: auto; }

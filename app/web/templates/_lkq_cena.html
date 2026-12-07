@@ -1,15 +1,30 @@
-{# #246: aktuální cena dílu u LKQ v kartě materiálu – „Převzít“ jen vyplní pole, uloží se až tlačítkem Uložit #}
+{# #246/#254: ceny dílu u LKQ v tabulce cen karty materiálu – jen ke čtení.
+   Bez c a chyby = ještě nenačteno (pomlčky). „Převzít“ jen vyplní pole Nákup a Prodej, uloží se až tlačítkem Uložit. #}
 <div id="lkq-cena" class="lkq-cena" role="status">
-{% if chyba %}
-  <p class="chyba">{{ chyba }}</p>
-{% else %}
-  <p><strong>LKQ {{ c.kod }}</strong>:
-    nákup {{ c.nakup|penize if c.nakup is not none else '—' }} bez DPH{% if c.nakup_s_dph is not none %} ({{ c.nakup_s_dph|penize }} s DPH){% endif %}
-    · doporučená prodejní (MOC) {{ c.moc|penize if c.moc is not none else '—' }} bez DPH
-    · skladem {% if c.sklad_pobocka is not none %}na pobočce {{ c.sklad_pobocka }} ks, {% endif %}celkem {{ c.sklad_celkem }} ks</p>
-  <p class="lkq-prevzit">
-    {% if c.nakup is not none %}<button type="button" class="secondary outline maly" data-lkq-prevzit="nakupni_cena" data-hodnota="{{ c.nakup }}">Převzít nákupní cenu</button>{% endif %}
-    {% if c.moc is not none %}<button type="button" class="secondary outline maly" data-lkq-prevzit="cena" data-hodnota="{{ c.moc }}">Převzít prodejní (MOC)</button>{% endif %}
-    <span class="tlumene">Uloží se až tlačítkem Uložit.</span></p>
-{% endif %}
+  <div class="lkq-nadpis"><strong>LKQ</strong>
+    <span class="tlumene">jen ke čtení{% if c %} · skladem {% if c.sklad_pobocka is not none %}na pobočce {{ c.sklad_pobocka }} ks, {% endif %}celkem {{ c.sklad_celkem }} ks{% endif %}{% if cas %} · načteno {{ cas }}{% endif %}</span>
+  </div>
+  {% if chyba %}
+  <div class="radek-cen"><span class="nazev-ceny">—</span><p class="chyba lkq-chyba">{{ chyba }}</p></div>
+  {% else %}
+  {% for nazev, bez, s in [('Nákup', c.nakup if c else none, c.nakup_s_dph if c else none),
+                           ('Prodej', c.moc if c else none, moc_s_dph if c else none)] %}
+  <div class="radek-cen lkq-radek">
+    <span class="nazev-ceny">{{ nazev }}</span>
+    <span class="lkq-hodnota">{{ bez|penize if bez is not none else '—' }}</span>
+    <span class="lkq-hodnota lkq-s-dph">{{ s|penize if s is not none else '—' }}</span>
+  </div>
+  {% endfor %}
+  {% endif %}
+  <div class="radek-cen lkq-tlacitka">
+    <span></span>
+    <button type="button" class="secondary outline maly" hx-get="/lkq/cena" hx-include="closest form"
+            hx-params="kod,sazba_dph" hx-target="#lkq-cena" hx-swap="outerHTML"
+            title="Aktuální nákupní cena, doporučená prodejní cena a sklad u LKQ podle kódu dílu">{{ 'Načíst znovu' if c or chyba else 'Načíst' }}</button>
+    {% set prevzit = [] %}
+    {% if c and c.nakup is not none %}{% set _ = prevzit.append('nakupni_cena:' ~ c.nakup) %}{% endif %}
+    {% if c and c.moc is not none %}{% set _ = prevzit.append('cena:' ~ c.moc) %}{% endif %}
+    <button type="button" class="maly lkq-prevzit-tlacitko" {% if prevzit %}data-lkq-prevzit="{{ prevzit|join(' ') }}"{% else %}disabled{% endif %}
+            title="Vepíše ceny LKQ do Nákupu a Prodeje – uloží se až tlačítkem Uložit">Převzít</button>
+  </div>
 </div>
