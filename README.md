@@ -401,5 +401,7 @@ Vydání nové verze (ve vývojovém klonu, testy musí procházet):
 4. GitHub Release ze značky se seznamem změn (uzavřená issues od minulé verze a změněné knihovny):
    `gh release create vX.Y.Z --title "Verze X.Y.Z" --notes-file poznamky.md`,
 5. na serveru Nastavení → Aktualizace aplikace → Zkontrolovat aktualizace → Nainstalovat.
+   Aplikace se pak sama ukončí a správce služeb ji spustí s novým kódem. Když ukončení blokuje otevřené spojení
+   (např. MCP klient), aplikace ho po 5 s vynutí a po dalších 10 s se ukončí natvrdo (#252).
 
 Seznam vydání: https://github.com/ZabojnikM/Autoservis/releases
