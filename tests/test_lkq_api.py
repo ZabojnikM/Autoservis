@@ -26,6 +26,9 @@ DETAIL = {"number": "9000000001", "createDate": "2026-12-04T10:39:23Z", "lines":
      "description": "Olověná přirážka"},
     {"productId": {"type": "ISAK", "id": "TST 1"}, "quantity": 1, "netPrice": 100, "grossPrice": 121,
      "description": "Testovací díl bez MOC"}]}
+DETAIL_2 = {"number": "9000000002", "lines": [
+    {"productId": {"type": "ISAK", "id": "TST 2"}, "quantity": 1, "netPrice": 100, "grossPrice": 121, "description": "Druhý díl"},
+    {"productId": {"type": "ISAK", "id": "TST 9"}, "quantity": -1, "netPrice": -50, "grossPrice": -60.5, "description": "Vráceno"}]}
 PRODUKTY = {"UFI 25.011.00": {"productId": {"type": "ISAK", "id": "UFI 25.011.00"},
                               "prices": [{"type": "Net", "value": 131.34}, {"type": "Gross", "value": 158.92},
                                          {"type": "NetRetail", "value": 199}],
@@ -56,6 +59,8 @@ class FalesneLkq:
             return json.dumps({"response": {"total": len(LISTY), "data": data}, "metadata": {"errors": []}}).encode()
         if cesta == "/delivery-notes/9000000001":
             return json.dumps({"response": DETAIL, "metadata": {"errors": []}}).encode()
+        if cesta == "/delivery-notes/9000000002":  # vrácené zboží: záporné množství se nenabízí
+            return json.dumps({"response": DETAIL_2, "metadata": {"errors": []}}).encode()
         if cesta == "/products":
             data = [PRODUKTY[i["id"]] for i in telo["ids"] if i["id"] in PRODUKTY]
             return json.dumps({"response": {"data": data}, "metadata": {"errors": []}}).encode()
@@ -186,37 +191,6 @@ def test_bez_nastaveni_se_lkq_v_aplikaci_neukazuje():
     assert "Cena LKQ" not in client.get("/cenik/nova", params={"okno": "1"}).text
 
 
-def test_okno_importu_seznam_z_lkq_nahled_a_import(napojeno, lkq):
-    okno = client.get("/cenik/import", params={"okno": "1"}).text
-    assert "Z LKQ" in okno and 'hx-get="/cenik/import/lkq?' in okno
-    seznam = client.get("/cenik/import/lkq", params={"okno": "1"}).text
-    assert "9000000001" in seznam and "už načteno" not in seznam
-    nahled = client.post("/cenik/import/lkq", data={"okno": "1", "cislo": "9000000001"}).text
-    assert "UFI 25.011.00" in nahled and "Olejový filtr UFI" in nahled and "Importovat do ceníku" in nahled
-    data = html.unescape(re.search(r'name="data_listu" value="([^"]*)"', nahled).group(1))
-    r = client.post("/cenik/import", data={"okno": "1", "data_listu": data, "vybrano": ["0"]})
-    assert r.status_code == 204  # okno se zavře a stránka pod ním obnoví
-    assert "už načteno" in client.get("/cenik/import/lkq", params={"okno": "1"}).text
-
-
-def test_okno_importu_lkq_chyba_srozumitelne(napojeno, lkq):
-    lkq.odmitnout_token = True
-    assert "odmítlo přihlášení" in client.get("/cenik/import/lkq", params={"okno": "1"}).text
-    lkq.odmitnout_token = False
-    r = client.post("/cenik/import/lkq", data={"okno": "1", "cislo": "9000000099"})
-    assert "nenašlo" in r.text
-
-
-def test_list_v_zakazce_je_oznaceny_jako_nacteny(napojeno, lkq, session):
-    zid = _prijem().headers["location"].rsplit("/", 1)[1]
-    nahled = client.post("/cenik/import/lkq", data={"okno": "1", "cislo": "9000000001", "zakazka_id": zid}).text
-    assert "Importovat do zakázky" in nahled
-    data = html.unescape(re.search(r'name="data_listu" value="([^"]*)"', nahled).group(1))
-    client.post("/cenik/import", data={"okno": "1", "zakazka_id": zid, "data_listu": data, "vybrano": ["0"]})
-    assert "Dodací list <strong>9000000001</strong>" in client.get(f"/zakazky/{zid}").text
-    assert "už načteno" in client.get("/cenik/import/lkq", params={"okno": "1", "zakazka_id": zid}).text
-
-
 def test_cena_lkq_v_karte_materialu(napojeno, lkq):
     karta = client.get("/cenik/nova", params={"okno": "1"}).text
     assert "Cena LKQ" in karta and 'hx-get="/lkq/cena"' in karta
@@ -226,3 +200,81 @@ def test_cena_lkq_v_karte_materialu(napojeno, lkq):
     assert 'data-lkq-prevzit="cena" data-hodnota="199"' in r
     assert "Nejdřív vyplňte kód" in client.get("/lkq/cena", params={"kod": ""}).text
     assert "data-lkq-prevzit" in client.get("/static/app.js").text
+
+
+# ---------------------------------------------------------------- uložené položky (#246)
+
+def test_zkontroluj_nove_poprve_stahne_listy_podruhe_jen_nove(session, lkq):
+    from datetime import datetime, timezone
+    from app.services import lkq_polozky
+    ted = datetime(2026, 12, 7, 12, tzinfo=timezone.utc)
+    prvni = lkq_polozky.zkontroluj_nove(session, _pristup(), ted)
+    assert (prvni.listu, prvni.polozek) == (2, 3)  # TST 9 (vráceno) se neuloží
+    detaily = [c for c, _, _ in lkq.dotazy if c.startswith("/delivery-notes/")]
+    assert sorted(detaily) == ["/delivery-notes/9000000001", "/delivery-notes/9000000002"]
+    lkq.dotazy.clear()
+    druha = lkq_polozky.zkontroluj_nove(session, _pristup(), ted)
+    assert (druha.listu, druha.text) == (0, "U LKQ nejsou žádné nové dodací listy.")
+    assert [c for c, _, _ in lkq.dotazy] == ["/delivery-notes"]  # jen seznam, žádné detaily ani ceny
+    radky = lkq_polozky.radky(session)
+    assert [(r.p.kod, r.p.cislo_listu, r.je_novy) for r in radky] == [
+        ("TST 2", "9000000002", True), ("UFI 25.011.00", "9000000001", True), ("TST 1", "9000000001", True)]
+    ufi = radky[1].p
+    assert (ufi.nakup, ufi.moc, ufi.mnozstvi) == (Decimal("131.34"), Decimal("199"), Decimal("2"))
+
+
+def test_poprve_jen_poslednich_30_listu(session, lkq, monkeypatch):
+    from datetime import datetime, timezone
+    from app.services import lkq_polozky
+    monkeypatch.setattr(lkq_polozky, "PRVNI_POCET", 1)
+    vysledek = lkq_polozky.zkontroluj_nove(session, _pristup(), datetime(2026, 12, 7, 12, tzinfo=timezone.utc))
+    assert vysledek.listu == 1 and [r.p.cislo_listu for r in lkq_polozky.radky(session)] == ["9000000002"]
+
+
+def test_import_vybranych_polozek_do_zakazky_s_cislem_listu(session, lkq):
+    from datetime import datetime, timezone
+    from app.services import lkq_polozky
+    lkq_polozky.zkontroluj_nove(session, _pristup(), datetime(2026, 12, 7, 12, tzinfo=timezone.utc))
+    zid = int(_prijem().headers["location"].rsplit("/", 1)[1])
+    ufi = next(r.p for r in lkq_polozky.radky(session) if r.p.kod == "UFI 25.011.00")
+    souhrn = lkq_polozky.importuj(session, [ufi.id], zid)
+    assert (souhrn.zalozeno, souhrn.vlozeno) == (1, 1)
+    radky = {r.p.kod: r for r in lkq_polozky.radky(session)}
+    assert radky["UFI 25.011.00"].nacteno and not radky["UFI 25.011.00"].je_novy
+    assert not radky["TST 1"].nacteno  # ze stejného listu, ale neimportovaná – značka jen u importované položky
+    assert not radky["TST 2"].nacteno
+    # list importovaný dřív ze souboru (PDF) označí všechny své položky
+    import_lkq._zapis_nacteny(session, "9000000002")
+    session.commit()
+    assert {r.p.kod: r.nacteno for r in lkq_polozky.radky(session)}["TST 2"]
+    with pytest.raises(Exception, match="Není vybraná"):
+        lkq_polozky.importuj(session, [])
+
+
+def test_okno_importu_ulozene_polozky_kontrola_a_import(napojeno, lkq):
+    okno = client.get("/cenik/import", params={"okno": "1"}).text
+    assert "Z LKQ" in okno and "Zkontrolovat nové" in okno and "Zatím nic nestaženo" in okno
+    assert lkq.tokeny == 0  # otevření okna se na LKQ neptá
+    r = client.post("/cenik/import/lkq/nove", data={"okno": "1"}).text
+    assert "Staženo nových dodacích listů: 2, položek: 3." in r
+    assert "UFI 25.011.00" in r and "Olejový filtr UFI" in r and "data-filtr-lkq" in r and "Nová položka" in r
+    assert "TST 9" not in r and "checked" not in r.split("Z LKQ", 1)[1].split("</table>", 1)[0]
+    pocet = len(lkq.dotazy)
+    okno = client.get("/cenik/import", params={"okno": "1"}).text
+    assert "UFI 25.011.00" in okno and len(lkq.dotazy) == pocet  # podruhé z uložených, bez LKQ
+    ident = re.search(r'name="lkq_vybrano" value="(\d+)" id="lkq-\d+" aria-label="Importovat UFI 25.011.00"', okno).group(1)
+    r = client.post("/cenik/import/lkq", data={"okno": "1", "lkq_vybrano": [ident]})
+    assert r.status_code == 204
+    assert "už načteno" in client.get("/cenik/import", params={"okno": "1"}).text
+    assert "Není vybraná" in client.post("/cenik/import/lkq", data={"okno": "1"}).text
+    assert "U LKQ nejsou žádné nové" in client.post("/cenik/import/lkq/nove", data={"okno": "1"}).text
+
+
+def test_kontrola_novych_chyba_srozumitelne(napojeno, lkq):
+    lkq.odmitnout_token = True
+    assert "odmítlo přihlášení" in client.post("/cenik/import/lkq/nove", data={"okno": "1"}).text
+
+
+def test_hledani_v_polozkach_lkq_ve_skriptu():
+    js = client.get("/static/app.js").text
+    assert "[data-filtr-lkq]" in js and 'e.key === "Enter" && e.target.matches?.("[data-filtr-lkq]")' in js

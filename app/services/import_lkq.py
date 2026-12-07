@@ -35,6 +35,7 @@ class DilListu:
     nakup: Decimal   # Cena/ks – nákupní cena bez DPH po slevě
     moc: Decimal | None  # MOC bez DPH/ks – doporučená prodejní cena (z API LKQ může chybět, #246)
     dph: Decimal
+    cislo_listu: str = ""  # #246: díl z uložených položek LKQ nese číslo svého listu (import z více listů)
 
 
 @dataclass
@@ -308,10 +309,11 @@ def importuj(session: Session, dodaci_list: DodaciList, vybrane: list[int], zaka
                 radek = polozky_sluzba.pridej_z_ceniku(
                     session, zakazka_id, polozka.id, mnozstvi=dil.mnozstvi, commit=False
                 )
-                radek.cislo_dodaciho_listu = dodaci_list.cislo or None
+                radek.cislo_dodaciho_listu = dil.cislo_listu or dodaci_list.cislo or None
                 souhrn.vlozeno += 1
-        if dodaci_list.cislo:
-            _zapis_nacteny(session, dodaci_list.cislo)
+        for cislo in dict.fromkeys([d.cislo_listu for d in dily if d.cislo_listu] + [dodaci_list.cislo]):
+            if cislo:
+                _zapis_nacteny(session, cislo)
         session.commit()
     except Exception:
         session.rollback()

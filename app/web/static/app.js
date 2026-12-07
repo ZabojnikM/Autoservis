@@ -850,3 +850,17 @@ document.addEventListener("click", (e) => {
   pole.dispatchEvent(new Event("input", {bubbles: true}));
   pole.focus();
 });
+
+// ---- #246: hledání v uložených položkách z LKQ (kód i bez mezer a teček, název); Enter nic neodesílá.
+const bezOddelovacu = (t) => String(t).toLowerCase().replace(/[\s.\-\/]/g, "");
+document.addEventListener("input", (e) => {
+  if (!e.target.matches?.("[data-filtr-lkq]")) return;
+  const hledane = bezOddelovacu(e.target.value), slova = e.target.value.toLowerCase().split(/\s+/).filter(Boolean);
+  e.target.closest("form").querySelectorAll(".seznam-lkq tbody tr").forEach((tr) => {
+    const text = [...tr.querySelectorAll("[data-hledat]")].map((td) => td.textContent).join(" ").toLowerCase();
+    tr.hidden = !(bezOddelovacu(text).includes(hledane) || slova.every((s) => text.includes(s)));
+  });
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && e.target.matches?.("[data-filtr-lkq]")) e.preventDefault();
+});

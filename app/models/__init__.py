@@ -476,3 +476,28 @@ class PrijemVozidla(SQLModel, table=True):
     nejiste: str = "[]"
     stav: str = ""      # vyhodnocení při uložení (#216): hotovo, nove_auto, chybi_vin, vin_nenalezen…
     zprava: str = ""    # vysvětlení stavu pro uživatele
+
+
+class LkqDodaciList(SQLModel, table=True):
+    """#246: dodací list stažený z API LKQ – podle čísla se při kontrole stahují jen nové."""
+
+    cislo: str = Field(primary_key=True)
+    cas: Optional[NaiveDatetime] = Field(default=None, index=True, description="Vystavení listu (místní čas)")
+    bez_dph: Optional[Decimal] = Field(default=None, sa_type=DesetinneCislo)
+    s_dph: Optional[Decimal] = Field(default=None, sa_type=DesetinneCislo)
+    stazeno: NaiveDatetime = Field(default_factory=datetime.now)
+
+
+class LkqPolozka(SQLModel, table=True):
+    """#246: položka staženého dodacího listu LKQ (cena za kus bez DPH) – nabídka k importu do ceníku / zakázky."""
+
+    id: Optional[int] = Field(default=None, primary_key=True)
+    cislo_listu: str = Field(index=True)
+    poradi: int = 0
+    kod: str
+    nazev: str = ""
+    mnozstvi: Decimal = Field(default=Decimal("1"), sa_type=DesetinneCislo)
+    nakup: Decimal = Field(default=Decimal("0"), sa_type=DesetinneCislo)
+    moc: Optional[Decimal] = Field(default=None, sa_type=DesetinneCislo, description="Doporučená prodejní cena LKQ")
+    sazba_dph: Decimal = Field(default=Decimal("21"), sa_type=DesetinneCislo)
+    importovano: Optional[NaiveDatetime] = None
