@@ -155,3 +155,4 @@ templates.env.globals["STAVY_PALIVA"] = STAVY_PALIVA
 templates.env.globals["APP_VERSION"] = config.APP_VERSION
 # při změně CSS se změní adresa → prohlížeč nepoužije starou verzi z cache
 templates.env.globals["css_verze"] = lambda: int((config.STATIC_DIR / "app.css").stat().st_mtime)
+templates.env.globals["js_verze"] = lambda: int((config.STATIC_DIR / "app.js").stat().st_mtime)

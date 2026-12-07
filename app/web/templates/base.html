@@ -74,7 +74,7 @@
   </div>
 
   {# Okno databáze vozidel / zákazníků pro výběr do formuláře (obsah načítá HTMX) #}
-  <script src="/static/app.js?v={{ APP_VERSION }}" defer></script>
+  <script src="/static/app.js?v={{ js_verze() }}" defer></script>
   {# Okno databáze vozidel / zákazníků pro výběr do formuláře (obsah načítá HTMX) #}
   <dialog id="okno-databaze" onclick="if (event.target === this) this.close()">
     <article>

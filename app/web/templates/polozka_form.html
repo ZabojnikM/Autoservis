@@ -35,7 +35,7 @@
 </form>
 {% endif %}
 
-{{ zacatek_formulare(akce_url, id_formulare, okno, 'uzky polozka-rucni') }}
+{{ zacatek_formulare(akce_url, id_formulare, okno, ('uzky' if prace else 'stredni s-kartou-materialu') ~ ' polozka-rucni') }}
   <input type="hidden" name="typ" value="{{ typ }}">
   <fieldset class="panel">
     <legend>Do zakázky</legend>

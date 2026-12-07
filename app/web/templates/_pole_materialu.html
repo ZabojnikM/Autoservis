@@ -1,56 +1,32 @@
 {# Pole karty Materiál – sdílí okno ceníku (cenik_form.html) a ruční položka zakázky (polozka_form.html).
    data-jen-cenik = údaje jen pro ceník (u ruční položky skryté, když se neukládá do ceníku).
+   #254: dva stejně široké bloky Díl | Ceny (+ LKQ v tabulce cen), Poznámka přes celou šířku.
    Potřebuje: hodnoty, nast, polozka (jen karta ceníku). #}
 {% from "_makra.html" import pole, textove_pole %}
-  <fieldset class="panel">
-    <legend>Materiál</legend>
-    {% if katalogy is defined and katalogy|length > 1 %}
-    {# #70: nový materiál se ukládá do hlavního katalogu, jiný jde zvolit výslovně;
-       #124: u úpravy předvybraný současný katalog dílu, změna díl při uložení přesune #}
-    {% set zvoleny = (hodnoty.get('katalog_id') or (polozka.katalog_id if polozka else '') or '')|string %}
-    <div data-jen-cenik>
-      <label>{{ 'Katalog' if polozka else 'Uložit do katalogu' }}
-        <select name="katalog_id">
-          {% for k in katalogy %}
-          <option value="{{ k.id }}" {% if (zvoleny and zvoleny == k.id|string) or (not zvoleny and k.vychozi) %}selected{% endif %}>{{ k.nazev }}</option>
-          {% endfor %}
-        </select>
-      </label>
-    </div>
-    {% endif %}
+{% set jednotka = hodnoty.get('jednotka') or 'ks' %}
+{% set jednotky = ['ks', 'l', 'm', 'cm', 'g', 'kg', 'sada'] %}
+<div class="karta-materialu">
+  <fieldset class="panel karta-dil">
+    <legend>Díl</legend>
     {# kód (číslo dílu) je první – podle něj se díl hledá; zůstává nepovinný #}
-    <div class="mrizka">
-      {{ pole('kod', 'Kód / číslo dílu', hodnoty, placeholder='např. GAT 6PK1018', extra='autofocus') }}
-      <div data-jen-cenik>{{ pole('zamenitelny_dil', 'Zaměnitelný díl', hodnoty, placeholder='kód náhradního dílu') }}</div>
-    </div>
+    {{ pole('kod', 'Kód / číslo dílu', hodnoty, placeholder='např. GAT 6PK1018', extra='autofocus') }}
     {{ pole('nazev', 'Název', hodnoty, povinne=True) }}
-  </fieldset>
-
-  <fieldset class="panel">
-    <legend>Ceny za jednotku</legend>
-    {# bez DPH a s DPH – psát jde do kteréhokoli pole, druhé se přepočítá (viz base.html „dvojice cen“) #}
-    {% for klic, nazev in [('cena', 'Prodejní cena'), ('nakupni_cena', 'Nákupní cena')] %}
-    <div class="mrizka dvojice-cen" data-dvojice="{{ klic }}" {% if klic == 'nakupni_cena' %}data-jen-cenik{% endif %}>
-      {% if nast.platce_dph %}
-        {{ pole(klic, nazev ~ ' bez DPH', hodnoty, extra='inputmode="decimal" data-cena="bez"') }}
-        {{ pole(klic ~ '_s', nazev ~ ' s DPH', hodnoty, extra='inputmode="decimal" data-cena="s"') }}
-        <input type="hidden" name="{{ klic }}_zdroj" value="{{ hodnoty.get(klic ~ '_zdroj') or '' }}" data-cena="zdroj">
-      {% else %}
-        {{ pole(klic, nazev, hodnoty, extra='inputmode="decimal"') }}
+    <div data-jen-cenik>{{ pole('zamenitelny_dil', 'Zaměnitelný díl', hodnoty, placeholder='kód náhradního dílu') }}</div>
+    <div class="radek-dil">
+      {% if katalogy is defined and katalogy|length > 1 %}
+      {# #70: nový materiál se ukládá do hlavního katalogu, jiný jde zvolit výslovně;
+         #124: u úpravy předvybraný současný katalog dílu, změna díl při uložení přesune #}
+      {% set zvoleny = (hodnoty.get('katalog_id') or (polozka.katalog_id if polozka else '') or '')|string %}
+      <div data-jen-cenik class="radek-dil-katalog">
+        <label>{{ 'Katalog' if polozka else 'Uložit do katalogu' }}
+          <select name="katalog_id">
+            {% for k in katalogy %}
+            <option value="{{ k.id }}" {% if (zvoleny and zvoleny == k.id|string) or (not zvoleny and k.vychozi) %}selected{% endif %}>{{ k.nazev }}</option>
+            {% endfor %}
+          </select>
+        </label>
+      </div>
       {% endif %}
-    </div>
-    {% endfor %}
-    {% if nast.lkq_nastaveno %}
-    {# #246: aktuální cena u LKQ podle kódu dílu #}
-    <p class="lkq-tlacitko"><button type="button" class="secondary outline maly" hx-get="/lkq/cena" hx-include="closest form"
-        hx-params="kod" hx-target="#lkq-cena" hx-swap="outerHTML" title="Aktuální nákupní cena, doporučená cena a sklad u LKQ podle kódu dílu">Cena LKQ</button></p>
-    <div id="lkq-cena"></div>
-    {% endif %}
-    <p class="upozorneni-text" data-pod-nakupem data-jen-cenik hidden>Pozor: prodejní cena je nižší než nákupní.</p>
-    {# jednotka a sazba DPH pod nákupními cenami (#43) #}
-    {% set jednotka = hodnoty.get('jednotka') or 'ks' %}
-    {% set jednotky = ['ks', 'l', 'm', 'cm', 'g', 'kg', 'sada'] %}
-    <div class="mrizka">
       <label>Jednotka
         <select name="jednotka">
           {% for j in jednotky %}<option {% if jednotka == j %}selected{% endif %}>{{ j }}</option>{% endfor %}
@@ -58,17 +34,47 @@
         </select>
       </label>
       {% if nast.platce_dph %}
-        {{ pole('sazba_dph', 'Sazba DPH %', hodnoty, extra='inputmode="decimal" list="sazby" data-sazba-dph') }}
+        {{ pole('sazba_dph', 'DPH %', hodnoty, extra='inputmode="decimal" list="sazby" data-sazba-dph') }}
       {% endif %}
     </div>
-  </fieldset>
-
-  <fieldset class="panel" data-jen-cenik>
-    <legend>Ostatní</legend>
-    {{ textove_pole('poznamka', 'Poznámka', hodnoty, radky=2) }}
     {% if polozka %}
-    <label class="volba"><input type="checkbox" name="aktivni" value="1" {% if hodnoty.get('aktivni') %}checked{% endif %}>
-      aktivní (vyřazený materiál se nenabízí do zakázek)</label>
+    <label class="volba" data-jen-cenik><input type="checkbox" name="aktivni" value="1" {% if hodnoty.get('aktivni') %}checked{% endif %}>
+      aktivní <span class="tlumene">(vyřazený materiál se nenabízí do zakázek)</span></label>
     {% endif %}
   </fieldset>
 
+  <fieldset class="panel karta-ceny">
+    <legend>Ceny za 1 {{ jednotka }}</legend>
+    {# bez DPH a s DPH – psát jde do kteréhokoli pole, druhé se přepočítá (viz app.js „dvojice cen“) #}
+    <div class="tabulka-cen{% if not nast.platce_dph %} bez-dph{% endif %}">
+      {% if nast.platce_dph %}
+      <div class="radek-cen hlavicka-cen" aria-hidden="true"><span></span><span>bez DPH</span><span>s DPH</span></div>
+      {% endif %}
+      {% for klic, nazev, popis in [('nakupni_cena', 'Nákup', 'Nákupní cena'), ('cena', 'Prodej', 'Prodejní cena')] %}
+      <div class="radek-cen dvojice-cen" data-dvojice="{{ klic }}" {% if klic == 'nakupni_cena' %}data-jen-cenik{% endif %}>
+        <span class="nazev-ceny">{{ nazev }}</span>
+        {% if nast.platce_dph %}
+          <input type="text" name="{{ klic }}" value="{{ hodnoty.get(klic) if hodnoty.get(klic) is not none else '' }}"
+                 inputmode="decimal" data-cena="bez" aria-label="{{ popis }} bez DPH">
+          <input type="text" name="{{ klic }}_s" value="{{ hodnoty.get(klic ~ '_s') if hodnoty.get(klic ~ '_s') is not none else '' }}"
+                 inputmode="decimal" data-cena="s" aria-label="{{ popis }} s DPH">
+          <input type="hidden" name="{{ klic }}_zdroj" value="{{ hodnoty.get(klic ~ '_zdroj') or '' }}" data-cena="zdroj">
+        {% else %}
+          <input type="text" name="{{ klic }}" value="{{ hodnoty.get(klic) if hodnoty.get(klic) is not none else '' }}"
+                 inputmode="decimal" aria-label="{{ popis }}">
+        {% endif %}
+      </div>
+      {% endfor %}
+      {% if nast.lkq_nastaveno %}
+      {# #246/#254: aktuální ceny u LKQ podle kódu dílu – jen ke čtení, načtou se až tlačítkem Načíst #}
+      <div data-jen-cenik>{% with c=None, chyba=None, cas=None %}{% include "_lkq_cena.html" %}{% endwith %}</div>
+      {% endif %}
+    </div>
+    <p class="upozorneni-text" data-pod-nakupem data-jen-cenik hidden>Pozor: prodejní cena je nižší než nákupní.</p>
+  </fieldset>
+
+  <fieldset class="panel karta-poznamka" data-jen-cenik>
+    <legend>Poznámka</legend>
+    <textarea name="poznamka" rows="3" aria-label="Poznámka">{{ hodnoty.get('poznamka') or '' }}</textarea>
+  </fieldset>
+</div>

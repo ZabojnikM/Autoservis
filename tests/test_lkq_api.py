@@ -188,18 +188,31 @@ def test_overeni_spojeni_v_nastaveni(napojeno, lkq):
 
 def test_bez_nastaveni_se_lkq_v_aplikaci_neukazuje():
     assert "Z LKQ" not in client.get("/cenik/import", params={"okno": "1"}).text
-    assert "Cena LKQ" not in client.get("/cenik/nova", params={"okno": "1"}).text
+    assert 'id="lkq-cena"' not in client.get("/cenik/nova", params={"okno": "1"}).text
 
 
 def test_cena_lkq_v_karte_materialu(napojeno, lkq):
+    """#254: LKQ je řádky Nákup a Prodej v tabulce cen; do načtení pomlčky a Převzít je vypnuté."""
     karta = client.get("/cenik/nova", params={"okno": "1"}).text
-    assert "Cena LKQ" in karta and 'hx-get="/lkq/cena"' in karta
-    r = client.get("/lkq/cena", params={"kod": "UFI 25.011.00"}).text
+    assert 'id="lkq-cena"' in karta and 'hx-get="/lkq/cena"' in karta and 'hx-params="kod,sazba_dph"' in karta
+    tabulka = karta[karta.index('class="tabulka-cen'):karta.index("data-pod-nakupem")]
+    assert tabulka.index('name="nakupni_cena"') < tabulka.index('name="cena"') < tabulka.index('id="lkq-cena"')
+    lkq = karta[karta.index('id="lkq-cena"'):]
+    assert ">Načíst</button>" in lkq and "disabled" in lkq[:lkq.index(">Převzít<")]
+    r = client.get("/lkq/cena", params={"kod": "UFI 25.011.00", "sazba_dph": "21"}).text
     assert "131,34" in r and "199" in r and "na pobočce 2 ks" in r and "celkem 32 ks" in r
-    assert 'data-lkq-prevzit="nakupni_cena" data-hodnota="131.34"' in r
-    assert 'data-lkq-prevzit="cena" data-hodnota="199"' in r
-    assert "Nejdřív vyplňte kód" in client.get("/lkq/cena", params={"kod": ""}).text
+    assert "240,79" in r  # doporučená prodejní 199 + 21 % DPH
+    assert "načteno " in r and ">Načíst znovu</button>" in r
+    assert 'data-lkq-prevzit="nakupni_cena:131.34 cena:199' in r
+    chyba = client.get("/lkq/cena", params={"kod": ""}).text
+    assert "Nejdřív vyplňte kód" in chyba and "disabled" in chyba and ">Načíst znovu</button>" in chyba
     assert "data-lkq-prevzit" in client.get("/static/app.js").text
+
+
+def test_cena_lkq_s_dph_podle_sazby_karty(napojeno, lkq):
+    """#254: prodejní cena LKQ s DPH se počítá podle sazby z karty, neplatná sazba = 21 %."""
+    assert "218,90" in client.get("/lkq/cena", params={"kod": "UFI 25.011.00", "sazba_dph": "10"}).text
+    assert "240,79" in client.get("/lkq/cena", params={"kod": "UFI 25.011.00", "sazba_dph": "x"}).text
 
 
 # ---------------------------------------------------------------- uložené položky (#246)
@@ -278,3 +291,17 @@ def test_kontrola_novych_chyba_srozumitelne(napojeno, lkq):
 def test_hledani_v_polozkach_lkq_ve_skriptu():
     js = client.get("/static/app.js").text
     assert "[data-filtr-lkq]" in js and 'e.key === "Enter" && e.target.matches?.("[data-filtr-lkq]")' in js
+
+
+def test_rucni_polozka_ma_kartu_materialu_s_lkq_jen_pro_cenik(napojeno, lkq):
+    """#254: ruční položka zakázky má stejnou kartu; Nákup a LKQ jsou jen pro ceník (data-jen-cenik)."""
+    loc = _prijem().headers["location"].split("?")[0]
+    okno = client.get(f"{loc}/polozky/nova", params={"okno": "1"}).text
+    assert "s-kartou-materialu polozka-rucni" in okno
+    assert 'data-dvojice="nakupni_cena" data-jen-cenik' in okno
+    assert '<div data-jen-cenik><div id="lkq-cena"' in okno.replace("\n", "").replace("  ", "")
+
+
+def test_skript_aplikace_ma_adresu_podle_zmeny_souboru():
+    """#254: app.js má v adrese čas změny souboru, prohlížeč po aktualizaci nepoužije starý skript z cache."""
+    assert re.search(r'/static/app\.js\?v=\d{9,}"', client.get("/cenik").text)

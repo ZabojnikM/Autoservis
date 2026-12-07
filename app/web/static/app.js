@@ -840,15 +840,19 @@ document.addEventListener("DOMContentLoaded", () => {
   tr.scrollIntoView({block: "center"});
 });
 
-// ---- #246: „Převzít“ cenu od LKQ v kartě materiálu – jen vyplní pole bez DPH a přepočte s DPH; uloží až Uložit.
+// ---- #246/#254: „Převzít“ ceny od LKQ v kartě materiálu – vyplní Nákup a Prodej bez DPH a přepočte s DPH;
+// uloží až Uložit. data-lkq-prevzit = "nakupni_cena:131.34 cena:199" (pole:hodnota oddělené mezerou).
 document.addEventListener("click", (e) => {
   const tlacitko = e.target.closest?.("[data-lkq-prevzit]");
   if (!tlacitko) return;
-  const pole = tlacitko.closest("form")?.querySelector(`[name="${tlacitko.dataset.lkqPrevzit}"]`);
-  if (!pole) return;
-  pole.value = naPole(cisloZPole(tlacitko.dataset.hodnota));
-  pole.dispatchEvent(new Event("input", {bubbles: true}));
-  pole.focus();
+  const form = tlacitko.closest("form");
+  tlacitko.dataset.lkqPrevzit.split(" ").forEach((dvojice) => {
+    const [jmeno, hodnota] = dvojice.split(":");
+    const pole = form?.querySelector(`[name="${jmeno}"]`);
+    if (!pole) return;
+    pole.value = naPole(cisloZPole(hodnota));
+    pole.dispatchEvent(new Event("input", {bubbles: true}));
+  });
 });
 
 // ---- #246: hledání v uložených položkách z LKQ (kód i bez mezer a teček, název); Enter nic neodesílá.

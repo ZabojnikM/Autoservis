@@ -178,8 +178,11 @@ tests/
     zaškrtnuté, **Importovat vybrané** uloží zaškrtnuté do ceníku, ze zakázky i do zakázky (s číslem listu).
     Cena za kus = cena řádku / množství, prodej = doporučená cena LKQ v době stažení (když ji LKQ neuvádí, zůstane
     cena z ceníku). Vrácené zboží a řádky bez kódu se nenabízejí. Importovaná položka je šedě **už načteno**.
-  - karta materiálu má tlačítko **Cena LKQ**: aktuální nákupní cena, doporučená prodejní cena a sklad (pobočka
-    i celkem) podle přesného kódu LKQ (např. `UFI 25.011.00`). **Převzít** jen vyplní pole, uloží se až *Uložit*.
+  - karta materiálu (#254) má dva stejně široké bloky **Díl** (kód, název, zaměnitelný díl, katalog, jednotka, DPH)
+    a **Ceny** (Nákup nad Prodejem, bez i s DPH), pod nimi **Poznámku** přes celou šířku. V tabulce cen jsou řádky
+    **LKQ** Nákup a Prodej (jen ke čtení) se skladem (pobočka i celkem) a časem načtení. **Načíst** se zeptá LKQ podle
+    přesného kódu (např. `UFI 25.011.00`), **Převzít** vyplní Nákup i Prodej, uloží se až *Uložit*. Ruční položka
+    zakázky má stejnou kartu; při „jen do zakázky“ ukazuje jen Prodej.
   - podle originálního čísla ani náhrad LKQ nehledá; výpadek se zapíše do Záznamu událostí.
 - **Množství a cena za kus bez DPH** se mění přímo v řádku zakázky (Enter nebo opuštění pole uloží, #163).
   Ručně změněná cena platí jen pro tento řádek, ceník se nemění; když se liší od ceníku, je pod ní šedě

@@ -1,4 +1,6 @@
 """Webové stránky – cenik (rozděleno z routes.py, #233)."""
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
 from urllib.parse import quote
 
 from fastapi import APIRouter, Request
@@ -147,13 +149,20 @@ async def import_lkq_polozky(request: Request, db: DB):
 
 
 @router.get("/lkq/cena", response_class=HTMLResponse)
-def lkq_cena(request: Request, db: DB, kod: str = ""):
-    """HTMX: aktuální cena a sklad dílu u LKQ v kartě materiálu."""
+def lkq_cena(request: Request, db: DB, kod: str = "", sazba_dph: str = ""):
+    """HTMX: aktuální ceny a sklad dílu u LKQ v tabulce cen karty materiálu (#246, #254).
+    Doporučená prodejní cena s DPH se dopočítá podle sazby DPH z karty (bez sazby 21 %)."""
+    cas = datetime.now(lkq_api.ZONA).strftime("%H:%M")
     try:
         c = lkq_api.cena(lkq_api.Pristup.z_nastaveni(nastaveni.nacti(db)), cisty_text(kod) or "")
     except ChybaValidace as e:
-        return _stranka(request, "_lkq_cena.html", chyba=e)
-    return _stranka(request, "_lkq_cena.html", c=c, chyba=None)
+        return _stranka(request, "_lkq_cena.html", c=None, chyba=e, cas=cas)
+    try:
+        sazba = Decimal(str(sazba_dph).replace(",", ".").replace(" ", "")) if str(sazba_dph).strip() else Decimal("21")
+    except InvalidOperation:
+        sazba = Decimal("21")
+    moc_s_dph = (c.moc * (1 + sazba / 100)).quantize(Decimal("0.01")) if c.moc is not None else None
+    return _stranka(request, "_lkq_cena.html", c=c, chyba=None, cas=cas, moc_s_dph=moc_s_dph)
 
 
 @router.get("/cenik/vyber", response_class=HTMLResponse)

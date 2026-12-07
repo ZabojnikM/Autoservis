@@ -300,15 +300,23 @@ def test_okno_ceniku_razeni_podle_kodu():
 
 
 def test_formulare_ceniku_dph_pod_cenami():
-    """#42 a #43: sazba DPH (u materiálu i jednotka) je až pod cenami."""
+    """#42: u práce je sazba DPH až pod cenami (materiál má od #254 DPH v bloku Díl vedle cen)."""
     prace = client.get("/prace/nova").text
-    material = client.get("/cenik/nova").text
     if 'name="sazba_dph"' in prace:  # plátce DPH
         assert prace.index('name="cena_s"') < prace.index('name="sazba_dph"')
-        assert material.index('name="nakupni_cena_s"') < material.index('name="sazba_dph"')
-    assert material.index('name="nakupni_cena') < material.index('name="jednotka"')
-    assert material.index('name="nazev"') < material.index("<legend>Ceny za jednotku</legend>") \
-        < material.index('name="jednotka"')
+
+
+def test_karta_materialu_bloky_dil_ceny_poznamka():
+    """#254: blok Díl (kód, název, zaměnitelný díl, jednotka a DPH), vedle blok Ceny (Nákup nad Prodejem),
+    Poznámka přes celou šířku; okno je střední s kartou materiálu."""
+    material = client.get("/cenik/nova", params={"okno": "1"}).text
+    poradi = [material.index(t) for t in ('class="panel karta-dil"', 'name="kod"', 'name="nazev"',
+                                          'name="zamenitelny_dil"', 'name="jednotka"', 'class="panel karta-ceny"',
+                                          'name="nakupni_cena"', 'name="cena"', 'class="panel karta-poznamka"',
+                                          'name="poznamka"')]
+    assert poradi == sorted(poradi)
+    assert "<legend>Ceny za 1 ks</legend>" in material and "s-kartou-materialu" in material
+    assert "<legend>Ostatní</legend>" not in material
 
 
 def test_okno_materialu_enter_podle_kodu_a_tlacitka():
