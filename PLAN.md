@@ -435,6 +435,7 @@ používané moduly starého systému (zakázky, sklad, faktury + vyúčtování
 | 2026-12-07 | Import LKQ ukazuje uložené položky posledních 30 dodacích listů; nové listy se stahují tlačítkem Zkontrolovat nové (#248). |
 | 2026-12-07 | Restart po aktualizaci se nezasekne na otevřeném spojení MCP klienta: po 5 s se ukončení vynutí, po dalších 10 s natvrdo (#252). |
 | 2026-12-07 | Nové rozložení karty materiálu: bloky Díl a Ceny vedle sebe, ceny LKQ (nákup a prodej, bez i s DPH) v tabulce cen s tlačítky Načíst a Převzít, Poznámka přes celou šířku (#254). |
+| 2026-12-09 | Vyúčtování jde vystavit i bez účtu pro QR platbu – vystaví se bez QR kódu, okno na chybějící účet neupozorňuje (#256). |
 
 ## Zdroje průzkumu
 
