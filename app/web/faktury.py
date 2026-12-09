@@ -39,7 +39,7 @@ def _formular_vystaveni(request, db, zakazka, hodnoty, okno=False, chyba=None):
                     zakazka=zakazka, hodnoty=hodnoty, nast=nast,
                     rek=polozky.rekapitulace(zakazka), FormaUhrady=FormaUhrady, TypDokladu=TypDokladu,
                     okno=okno, chyba=chyba, predpona=predpona, volna=volna, predpona_volnych=len(predpona),
-                    typ=typ, ucet_vyuctovani_ok=bool(faktury.iban_vyuctovani(nast)),
+                    typ=typ,
                     vzor_rady=nast.rada_faktura if typ == TypDokladu.FAKTURA else nast.rada_vyuctovani)
 
 

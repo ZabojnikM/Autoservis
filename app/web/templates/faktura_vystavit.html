@@ -5,11 +5,9 @@
 {% set url = '/zakazky/%d/vystavit' % zakazka.id %}
 {% block title %}Vystavit doklad{% endblock %}
 {% set chybi_udaje = typ == 'faktura' and not nast.udaje_vyplneny %}
-{% set chybi_ucet_vyuctovani = typ == 'vyuctovani' and not ucet_vyuctovani_ok %}
 {% block akce %}
   {{ tlacitka_formulare('formular-dokladu', okno, '/zakazky/%d' % zakazka.id, ok='Vystavit ' ~ nazev,
                         zakazano='Nejdřív doplňte údaje servisu v Nastavení.' if chybi_udaje
-                                 else 'Nejdřív doplňte v Nastavení účet pro QR platbu na vyúčtování.' if chybi_ucet_vyuctovani
                                  else '') }}
 {% endblock %}
 {% block content %}
@@ -27,11 +25,6 @@
 {% elif not nast.udaje_vyplneny %}
 <p class="upozorneni-ram">Chybí údaje servisu: {{ nast.chybejici_udaje_text }}. Na vyúčtování budou chybět –
   <a href="/nastaveni" target="_blank">doplnit v Nastavení</a>.</p>
-{% endif %}
-{% if chybi_ucet_vyuctovani %}
-<p class="chyba">Vyúčtování nejde vystavit – v Nastavení chybí platný <strong>účet pro QR platbu na vyúčtování</strong>
-  (na vyúčtování se tiskne QR platba). <a href="/nastaveni" target="_blank">Doplnit v Nastavení</a> (otevře se v nové kartě),
-  pak okno zavřete a otevřete znovu.</p>
 {% endif %}
 {% if typ == 'faktura' and not (nast.cislo_uctu or nast.iban) %}
 <p class="upozorneni-ram">V Nastavení není číslo účtu – fakturu jde vystavit jen s platbou hotově.

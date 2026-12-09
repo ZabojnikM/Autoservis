@@ -175,11 +175,11 @@ def test_vyuctovani_bez_prepinace_stav_a_qr():
     faktura = client.get(f"{loc}/vystavit?typ=faktura").text
     assert 'type="radio" name="typ"' not in faktura and 'name="typ" value="faktura"' in faktura
     assert 'name="forma_uhrady"' in faktura
-    # bez účtu pro vyúčtování: výzva a vystavení neprojde (účet pro faktury se nepoužije)
+    # #256: bez účtu pro vyúčtování formulář na účet neupozorňuje a tlačítko Vystavit není zakázané
     formular = client.get(f"{loc}/vystavit?typ=vyuctovani").text
     assert "Vystavit vyúčtování" in formular and 'type="radio" name="typ"' not in formular
-    assert 'name="forma_uhrady"' not in formular and "účet pro QR platbu na vyúčtování" in formular
-    assert client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "uhrazeno_ihned": "1"}).status_code == 422
+    assert 'name="forma_uhrady"' not in formular and "QR platbu" not in formular
+    assert "nejde vystavit" not in formular and "Nejdřív doplňte" not in formular
     r = client.post("/nastaveni", data={"ucet_vyuctovani": "nesmysl", "platce_dph": "1", "zaokrouhlit_hotovost": "1",
                                         "rada_faktura": "FV{RRRR}", "rada_vyuctovani": "VY{RRRR}"})
     assert r.status_code == 422 and "Účet pro QR platbu" in r.text
@@ -215,6 +215,24 @@ def test_vyuctovani_bez_prepinace_stav_a_qr():
         assert "CZ4720100000002001234567" in tisk and "2001234567/2010" in tisk and "<svg" in tisk
         assert "19-2000145399/0800" not in tisk and "CZ6508000000192000145399" not in tisk
         assert "Forma úhrady" not in tisk and "neplaťte" not in tisk and "Hotově" not in tisk
+
+
+def test_vyuctovani_bez_uctu_vystavi_bez_qr():
+    """#256: bez účtu pro QR platbu se vyúčtování vystaví – v detailu ani tisku není QR ani účet pro faktury."""
+    client.post("/nastaveni", data={"nazev_servisu": "Autoservis Test", "ico": "12345678", "dic": "CZ12345678", "mesto": "Brno",
+                                    "cislo_uctu": "19-2000145399/0800", "ucet_vyuctovani": "", "platce_dph": "1",
+                                    "zaokrouhlit_hotovost": "1", "vychozi_dph": "21",
+                                    "rada_faktura": "FV{RRRR}", "rada_vyuctovani": "VY{RRRR}"})
+    loc = _zakazka_s_polozkou()
+    r = client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "odb_nazev": "Jana Dvořáková", "uhrazeno_ihned": "1"},
+                    follow_redirects=False)
+    assert r.status_code == 303 and "/faktury/" in r.headers["location"]
+    doklad = r.headers["location"].split("?")[0]
+    for adresa in (doklad, f"{doklad}/tisk"):
+        text = client.get(adresa).text
+        assert "Vyúčtování" in text, adresa
+        assert "QR platba" not in text and 'class="qr"' not in text, adresa
+        assert "19-2000145399/0800" not in text and "CZ6508000000192000145399" not in text, adresa
 
 
 def test_faktura_hotove_tisk_bez_qr():

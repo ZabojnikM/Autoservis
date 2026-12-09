@@ -202,9 +202,7 @@ def vystav(session: Session, zakazka_id: int, data: dict) -> Faktura:
     je_vyuctovani = typ == TypDokladu.VYUCTOVANI
     if je_vyuctovani:
         forma = ""  # #55: vyúčtování formu úhrady nemá – sleduje se jen stav
-        if not iban_vyuctovani(nast):
-            raise ChybaValidace("Vyúčtování nejde vystavit – v Nastavení chybí platný účet pro QR platbu na vyúčtování. "
-                                "Doplňte ho v Nastavení (Bankovní účet).")
+        # #256: bez účtu pro QR platbu se vyúčtování vystaví bez QR kódu (spayd vrátí None)
     else:
         forma = data.get("forma_uhrady") or FormaUhrady.PREVOD
         if forma not in FormaUhrady.VSECHNY:

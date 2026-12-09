@@ -105,11 +105,15 @@ def test_prepnuti_stavu_jen_u_vyuctovani(session, zakazka):
         faktury.nastav_uhrazeno(session, f.id, True)
 
 
-def test_vyuctovani_vyzaduje_vlastni_ucet(session, zakazka):
-    """#55: bez účtu pro vyúčtování nejde vystavit – účet pro faktury se nepoužije."""
+def test_vyuctovani_bez_uctu_se_vystavi_bez_qr(session, zakazka):
+    """#256: bez účtu pro vyúčtování se vyúčtování vystaví bez QR – účet pro faktury se nepoužije (#55)."""
     nastaveni.uloz(session, {"ucet_vyuctovani": ""})
-    with pytest.raises(ChybaValidace, match="účet pro QR platbu na vyúčtování"):
-        _vystav(session, zakazka, typ=TypDokladu.VYUCTOVANI)
+    v = _vystav(session, zakazka, typ=TypDokladu.VYUCTOVANI)
+    assert v.typ == TypDokladu.VYUCTOVANI and v.celkem > 0
+    assert faktury.spayd(v, nastaveni.nacti(session)) is None
+
+
+def test_chybny_ucet_pro_vyuctovani_nastaveni_odmitne(session):
     with pytest.raises(ChybaValidace, match="Účet pro QR platbu"):
         nastaveni.uloz(session, {"ucet_vyuctovani": "nesmysl"})
     with pytest.raises(ChybaValidace):
