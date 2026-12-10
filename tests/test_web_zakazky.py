@@ -263,15 +263,14 @@ def test_radek_polozky_upravit_vlevo_smazat_vpravo():
     assert hlavicka[0].startswith("sl-upravit") and hlavicka[-1].startswith("sl-smazat")
 
 
-def test_detail_zakazky_tlacitko_nova_zakazka_nahore():
-    """Detail zakázky: v levém sloupci akcí je nahoře Zpět a hned pod ním Nová zakázka
-    (prázdná, otevře se v okně; Návrh 11 #261)."""
+def test_detail_prazdne_zakazky_poradi_akci():
+    """V prázdné zakázce je nahoře Zpět a Nová zakázka se dál otevírá v okně (#261)."""
     loc = _prijem(spz="9NZ0001").headers["location"].split("?")[0]
     detail = client.get(loc).text
-    akce = detail.split('<aside class="akce')[1]
+    akce = detail.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
     tlacitka = re.findall(r'<a [^>]*role="button"[^>]*>([^<]+)</a>', akce)
-    assert tlacitka[:2] == ["Zpět", "Nová zakázka"]
-    assert re.search(r'<a href="/zakazky/nova" [^>]*>Nová zakázka</a>', akce)
+    assert tlacitka == ["Zpět", "Upravit zakázku", "Tisk / PDF", "Nová zakázka"]
+    assert re.search(r'<a href="/zakazky/nova" [^>]*data-okno>Nová zakázka</a>', akce)
 
 
 def test_detail_zakazky_celkem_s_dph_a_smazani_v_uprave():

@@ -13,7 +13,12 @@ def test_faktura_cely_tok():
                                     "rada_faktura": "FV{RRRR}", "rada_vyuctovani": "VY{RRRR}"})
     loc = _zakazka_s_polozkou(spz="1FV6060", v_vin="TMBJJ7NE8J0606060")
     detail_zakazky = client.get(loc).text
-    assert "Vystavit fakturu" in detail_zakazky
+    akce = detail_zakazky.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
+    tlacitka = re.findall(r'<a [^>]*role="button"[^>]*>([^<]+)</a>', akce)
+    assert tlacitka == [
+        "Zpět", "Vystavit fakturu", "Vyúčtování",
+        "Upravit zakázku", "Tisk / PDF", "Nová zakázka",
+    ]
     # #61: přepínač stavu vlevo, bez popisku „Stav:“
     assert 'class="zmena-stavu neni-tisk" role="group" aria-label="Stav zakázky"' in detail_zakazky
     assert '<span class="tlumene">Stav:</span>' not in detail_zakazky
