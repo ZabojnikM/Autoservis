@@ -4,8 +4,9 @@
 {# Detail příjmu (#51) – jen čtení; nejisté hodnoty označené, chybějící „Neuvedeno“. #}
 {% block title %}Příjem {{ navsteva.spz if navsteva and navsteva.spz else 'vozidla' }}{% endblock %}
 {% block akce %}
-  {% if shoda %}{{ hlavni_akce(shoda) }}{% endif %}
   <a href="/prijem" role="button" class="zpet">Zpět</a>
+  {% if shoda %}<hr>
+  {{ hlavni_akce(shoda) }}{% endif %}
 {% endblock %}
 {% macro hodnota(text, nejiste=False) -%}
 {% if text %}{{ text }}{% if nejiste %} <span class="nejiste" title="Hodnota není potvrzená – ověřte ji">nejisté</span>{% endif %}{% else %}<span class="tlumene">Neuvedeno</span>{% endif %}

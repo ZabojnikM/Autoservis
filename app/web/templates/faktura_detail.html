@@ -2,6 +2,19 @@
 {% from "_makra.html" import spz, adresa, tlacitko_smazat, stav_tisku %}
 {% block title %}{{ f.nazev_typu }} {{ f.cislo }}{% endblock %}
 {% block akce %}
+  <a href="/faktury" role="button" class="zpet">Zpět</a>
+  <hr>
+  {% if f.typ == 'vyuctovani' %}
+  {# #55: vyúčtování má jen stav Uhrazeno / Neuhrazeno – přepíná se oběma směry #}
+  <form method="post" action="/faktury/{{ f.id }}/uhrazeno">
+    <input type="hidden" name="uhrazeno" value="{{ '0' if f.je_uhrazena else '1' }}">
+    <button type="submit" class="{{ 'secondary outline' if f.je_uhrazena else '' }}">{{ 'Označit jako neuhrazené' if f.je_uhrazena else 'Označit jako uhrazené' }}</button>
+  </form>
+  <hr>
+  {% elif f.zbyva != 0 %}
+  <a href="/faktury/{{ f.id }}/uhrady/nova" role="button" data-okno>Zapsat úhradu</a>
+  <hr>
+  {% endif %}
   <a href="/faktury/{{ f.id }}/tisk?tisk=1" target="_blank" role="button" class="secondary outline tlacitko-tisk">Tisk / PDF</a>
   {# #189: PDF rovnou ze serveru, soubor podle čísla dokladu; #193: otevře se v nové záložce (Chrome přes http stažení blokuje) #}
   <a href="/faktury/{{ f.id }}/pdf" role="button" class="secondary outline" target="_blank" rel="noopener"
@@ -11,16 +24,8 @@
     <input type="hidden" name="vytisteno" value="{{ '0' if f.vytisteno else '1' }}">
     <button type="submit" class="secondary outline">{{ 'Zrušit označení tisku' if f.vytisteno else 'Označit jako vytištěné' }}</button>
   </form>
-  {% if f.zakazka_id %}<a href="/zakazky/{{ f.zakazka_id }}" role="button" class="secondary">Zakázka</a>{% endif %}
-  {% if f.typ == 'vyuctovani' %}
-  {# #55: vyúčtování má jen stav Uhrazeno / Neuhrazeno – přepíná se oběma směry #}
-  <form method="post" action="/faktury/{{ f.id }}/uhrazeno">
-    <input type="hidden" name="uhrazeno" value="{{ '0' if f.je_uhrazena else '1' }}">
-    <button type="submit" class="{{ 'secondary outline' if f.je_uhrazena else '' }}">{{ 'Označit jako neuhrazené' if f.je_uhrazena else 'Označit jako uhrazené' }}</button>
-  </form>
-  {% elif f.zbyva != 0 %}
-  <a href="/faktury/{{ f.id }}/uhrady/nova" role="button" data-okno>Zapsat úhradu</a>
-  {% endif %}
+  {% if f.zakazka_id %}<hr>
+  <a href="/zakazky/{{ f.zakazka_id }}" role="button" class="secondary">Zakázka</a>{% endif %}
   {# #15: chybný doklad se smaže – číslo zůstane v přehledu jako „Volné po smazání“ #}
   {% set co = 'fakturu' if f.typ == 'faktura' else 'vyúčtování' %}
   <hr>
@@ -29,8 +34,6 @@
   {% set potvrzeni = potvrzeni ~ '\n\nČíslo zůstane v přehledu jako volné, zakázka se znovu otevře k úpravám.' %}
   {{ tlacitko_smazat('/faktury/%d/smazat' % f.id, 'Smazat ' ~ co, potvrzeni) }}
   <p class="tlumene poznamka">Při chybě: smazat, opravit zakázku a vystavit znovu (i se stejným číslem).</p>
-  <hr>
-  <a href="/faktury" role="button" class="zpet">Zpět</a>
 {% endblock %}
 {% block content %}
 <div class="nadpis-radek">

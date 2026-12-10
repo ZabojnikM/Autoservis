@@ -1,106 +1,84 @@
-# Vzhled aplikace – styl „Moderní“
+# Vzhled aplikace – „Návrh 11“
 
-Platí od 18. 11. 2026. Vybráno ze vzorníku stylů [UI/index.html](UI/index.html) (styl č. 3 „Moderní SaaS“).
-Předtím byl krátce nasazený styl 7 „Material Dílna“ (černo-žlutý); nahrazen tímto.
+Platí od 10. 12. 2026 (#260, etapa 1 #261). Nahrazuje styl „Moderní“ (fialovo-modrý, oblé rohy, 18. 11. 2026).
+Mění se jen vzhled a umístění ovládacích prvků. Funkce, texty tlačítek, stavy zakázek a klávesové zkratky zůstávají.
 
 ## Kde to je
 
 | Soubor | Co |
 |---|---|
-| `app/web/static/app.css` | oddíl **VZHLED „MODERNÍ“** úplně na konci souboru – musí zůstat poslední, přepisuje vše nad ním |
-| `app/web/templates/base.html` | načítá písmo Inter z Google Fonts (bez internetu se použije systémové písmo) |
-| `UI/index.html` | vzorník 10 stylů, samostatná stránka bez vazby na aplikaci (přepínání šipkami ←/→ nebo 1–9, 0) |
-
-Rozložení obrazovek (sloupec akcí vlevo, panely formuláře vedle sebe) zůstává z oddílu „DESKTOPOVÝ VZHLED“.
-Vrstva „Moderní“ mění barvy, písmo, tvary, stíny **i rozměry** (pododdíl „ROZMĚRY stylu Moderní“ na úplném konci `app.css`).
-Obrazovky jsou proto vzdušnější než dřív – formulář příjmu se na menší monitor nemusí vejít celý bez posouvání.
+| `app/web/static/app.css` | oddíl **VZHLED „NÁVRH 11“** úplně na konci souboru. Musí zůstat poslední, přepisuje vše nad ním (i starší vrstvu „Moderní“, která zůstává kvůli rozměrům). |
+| `app/web/templates/_makra.html` | pořadí tlačítek formulářů (`tlacitka_formulare`, `tlacitka_karty_z_ceniku`) a `tlacitko_smazat` |
+| `app/web/templates/base.html` | bez webového písma, používá se systémové písmo (funguje i bez internetu) |
+| `app/web/static/tisk.css` | tisk zůstává světlý a beze změny |
 
 ## Charakter
 
-- Bílé karty na světle šedém pozadí, jemné rámečky a měkké stíny.
-- Jeden akcent: fialovo-modrá. Ostatní barvy jen pro stavy.
-- Zaoblené rohy: karty 12 px, tlačítka a pole 8 px, stavové štítky jako „pilulky“.
-- Hlavičky tabulek malými šedými velkými písmeny, data normálním písmem.
-- Tmavý režim používá stejné rozložení a vlastní barvy ploch, textu a stavů. Volba prohlížeče mění `data-vzhled`; paleta je v `@media screen`, aby tisk používal světlé barvy.
+- Papírová plocha v teplé šedi, karty v barvě papíru, tenké rámečky, žádné měkké stíny.
+- Tmavě petrolejová horní lišta a levý sloupec akcí. Petrolejová je i barva odkazů a výběru.
+- **Jedna oranžová hlavní akce** na obrazovce. Ostatní akce jsou průsvitná tlačítka v levém sloupci.
+- Ostré rohy: karty a tabulky 2 px, tlačítka a pole 4 px, štítky (SPZ) 3 px.
+- Kódy, SPZ a VIN neproporcionálním písmem (DejaVu Sans Mono).
+- Tmavý režim používá stejné rozložení. Paleta je v `@media screen`, takže tisk zůstává světlý.
+
+## Levý sloupec akcí
+
+Stejné pořadí na každé obrazovce, shora dolů:
+
+1. **Zpět** / **Zrušit** – bez rámečku, tučně, se šipkou ‹ (šipka se nečte čtečkou obrazovky). Esc dělá totéž.
+2. čára, pak **jedna oranžová hlavní akce** (Uložit, Zapsat úhradu, Nová zakázka …).
+3. Skupiny dalších akcí (Tisk/PDF, odkazy na související doklady …), oddělené čarou, případně s nadpisem `.nadpis-akci`.
+4. **Smazat** úplně dole, za čárkovanou čarou, červeným textem. Když smazat nejde, tlačítko je zakázané
+   (čárkovaný rámeček) a pod ním je důvod.
+5. Klávesové zkratky (`.klavesy`), vždy poslední.
+
+Sloupec je široký 170 px, drží se pod lištou (`position: sticky`, `top: 58px`) a na plnou výšku okna.
+Když se akce nevejdou, sloupec se posouvá sám. V okně nad stránkou (`.okno-formular`) je sloupec bez pevné výšky.
+
+Hlavní akce = tlačítko v `.akce` bez třídy `secondary`, `outline`, `zpet`, `smazat-akce`, `kopirovat` a bez `disabled`.
+Na obrazovce má být jen jedno takové tlačítko.
 
 ## Barvy (proměnné v `:root[data-theme="light"]`)
 
-| Proměnná | Hodnota | Použití |
-|---|---|---|
-| `--akcent` | `#5b5bd6` | hlavní tlačítka, aktivní pole, proužek vybraného řádku |
-| `--akcent-tmavy` | `#4646b8` | hover tlačítek, odkazy v tabulkách, text aktivní záložky |
-| `--akcent-svetly` | `#eeeefd` | podklad aktivní položky menu / filtru, vybraný řádek |
-| `--text` | `#111827` | běžný text a nadpisy |
-| `--text-tlumeny` | `#5b6472` | poznámky, stavový řádek |
-| `--plocha` | `#f4f4f8` | pozadí stránky |
-| `--ram` | `#e5e7eb` | rámečky karet, tabulek, polí |
-| `--titulek` | `#fafafa` | hlavičky tabulek a panelů |
-| `--stin` | měkký dvojitý stín | karty, panely, tabulky |
+| Proměnná | Světlý | Tmavý | Použití |
+|---|---|---|---|
+| `--akcent` | `#0e5e6f` | `#7fc4d2` | odkazy, aktivní pole, proužek vybraného řádku |
+| `--akcent-tmavy` | `#0e3d48` | `#a9dbe5` | hover, aktivní filtr |
+| `--akcent-svetly` | `#e1efef` | `#1f3d45` | vybraný řádek, podklad zvýraznění |
+| `--hlavni-akce` | `#f0a020` | stejná | oranžová hlavní akce, text na ní `#1f2328` |
+| `--lista` | `#0e3d48` | `#0b2d35` | horní lišta a levý sloupec |
+| `--lista-text` | `#d3e6e9` | | text tlačítek v liště a sloupci |
+| `--lista-smazat` | `#ffc2b8` | | text Smazat v levém sloupci |
+| `--plocha` | `#e7e3da` | `#15191b` | pozadí stránky |
+| `--povrch` | `#fffdf8` | `#1e2427` | karty, tabulky, pole |
+| `--titulek` | `#f4f0e6` | `#263034` | hlavičky tabulek a panelů |
+| `--ram` | `#cfc8b8` | | rámečky karet a tabulek |
+| `--ramecek-pole` | `#b9b1a0` | | rámečky polí |
+| `--text` | `#1f2328` | `#eef2f2` | běžný text |
+| `--text-tlumeny` | `#575b62` | `#b4c2c4` | poznámky, stavový řádek |
 
-### Stavy zakázek
-
-Štítek = text v barvě stavu na světlém podkladu té barvy (12 %), s tečkou před textem.
-
-| Stav | Barva |
-|---|---|
-| Přijato | `#475569` (šedomodrá) |
-| V opravě | `#b45309` (tmavě oranžová) |
-| Hotovo | `#15803d` (zelená) |
-| Předáno | `#1d4ed8` (modrá) |
-| Chyba / storno | `#b91c1c` (červená) |
+Barvy stavů zakázek se nemění (viz oddíl „Moderní“ v `app.css`).
 
 ## Rozměry
 
-Základ písma 14 px (1 rem = 14 px), řádkování 1,45.
+Rozměry zůstávají z vrstvy „Moderní“ (písmo 14 px, řádky tabulek, pole). Mění se jen:
 
 | Prvek | Rozměr |
 |---|---|
-| Nadpis stránky (h1) | 1,6 rem (≈ 22 px), tučný |
-| Text v tabulce | 0,95 rem (≈ 13,3 px) |
-| Hlavička tabulky | 0,72 rem, velká písmena, proložení 0,05 em |
-| Buňka tabulky – seznam zakázek | odsazení 12 px / 16 px → řádek ≈ 46 px (třída `seznam-zakazek`, jen stránka Zakázky) |
-| Buňka tabulky – všechny ostatní | odsazení 5 px / 12 px (`--radek`) → řádek ≈ 30 px; vozidla, zákazníci, ceník, faktury, položky, okna výběru – víc řádků na obrazovku |
-| Popisek pole | 0,85 rem, polotučný; mezera pod polem 12 px |
-| Pole formuláře | odsazení 9–10 px / 12 px → výška ≈ 40 px |
-| Tlačítko | odsazení 9 px / 16 px |
-| Stavový štítek | 0,8 rem, odsazení 2 px / 9 px |
-| Horní lišta | výška 58 px, odsazení 10 px / 20 px |
-| Menu | položky 7 px / 12 px, mezera 4 px |
-| Obsah stránky | odsazení 20 px |
-| Mezery mezi kartami | 16 px (`--mezera`) |
-| Sloupec akcí | šířka 170 px, vnitřní odsazení 12 px, mezera mezi tlačítky 8 px |
-| Karta seznamu | nadpis 18 px / 20 px, filtry a hledání odsazené 20 px zleva |
-| Panely detailu | odsazení 16 px, titulek panelu 8 px / 16 px |
-| Formulář příjmu | sloupce Zákazník : Zakázka : Vozidlo = 1 : 1 : 1,2 |
-| Zaoblení | karty 12 px, tlačítka a pole 8 px, okna 14 px, štítky úplně oblé |
-
-Hustotu celé aplikace jde změnit na jednom místě: `--radek` (výška řádků tabulek; seznam zakázek má vlastní hodnotu
-v pravidle `table.seznam-zakazek`), `--mezera` (mezery mezi kartami)
-a `--pico-form-element-spacing-vertical` (výška polí).
-
-## Prvky
-
-- **Horní lišta** – bílá s čarou dole; hledání v šedém poli, které se při psaní zbělí a dostane fialový prstenec; „+ Nová zakázka“ fialové.
-- **Menu** – bílé, položky jako pilulky; aktivní = světle fialový podklad + tmavě fialový tučný text; hover = světle šedý podklad.
-- **Tlačítka** – hlavní fialová s bílým textem; vedlejší bílá s šedým rámečkem a tmavým textem; obrysová s fialovým rámečkem; neaktivní šedá.
-- **Tabulky** – bílá karta se stínem, jen vodorovné čáry; hover = velmi světle fialová; vybraný řádek = světle fialový + 3 px fialový proužek vlevo; čísla zakázek (odkazy) tmavě fialová tučně.
-- **Filtry stavů** – pilulky jako menu.
-- **Formuláře** – bílá pole s šedým rámečkem 8 px; aktivní pole fialový rámeček + prstenec; panely (fieldset) jako bílé karty.
-- **SPZ** – všude jako světle šedý štítek (`#f1f2f5`, rámeček `#d1d5db`, zaoblení 6 px) s černým tučným písmem Inter 1,05 em.
-  Víc SPZ v jedné buňce (vozidla zákazníka) je tak jasně oddělených; štítek-odkaz při najetí zfialoví.
-  V poli pro zadání SPZ jen tučné písmo (bez štítku). Při tisku bez podkladu, jen tenký rámeček.
-- **Okna (dialogy)** – zaoblení 14 px, bez rámečku.
+| Horní lišta | výška ≈ 58 px |
+| Sloupec akcí | šířka 170 px, odsazení 18 px / 12 px, mezera 6 px, tlačítko aspoň 38 px vysoké, text vlevo |
+| Čára před Smazat | čárkovaná, odsazení 22 px nahoře, 10 px dole |
+| Zaoblení | karty a tabulky 2 px, tlačítka a pole 4 px, SPZ 3 px |
 
 ## Pravidla čitelnosti
 
-- Barevný text jen v tmavém odstínu (kontrast aspoň 4,5 : 1 na bílé). Světlé barvy jen jako podklad.
-- Tlumený text nesvětlejší než `#5b6472`.
-- Vybraný řádek musí být poznat i bez barvy – proto proužek vlevo.
-- Při tisku se stíny a barevné podklady štítků vypínají.
+- Text na oranžové je vždy tmavý (`#1f2328`), ne bílý.
+- Barevný text jen v tmavém odstínu na papíru, světlé barvy jen jako podklad.
+- Vybraný řádek musí být poznat i bez barvy: proto proužek vlevo.
+- Ověřuj světlý i tmavý režim. Tmavé barvy patří do `@media screen`.
 
 ## Jak změnit
 
-- Barvy: upravit proměnné na začátku oddílu „VZHLED MODERNÍ“ v `app.css`.
-- Vrátit dřívější vzhled: smazat celý oddíl „VZHLED MODERNÍ“ (zůstane modrý desktopový vzhled).
-- Vyzkoušet jiný styl: otevřít `UI/index.html`, vybrat, a podle něj přepsat oddíl na konci `app.css`.
+- Barvy: proměnné na začátku oddílu „VZHLED „NÁVRH 11““ v `app.css`.
+- Vrátit styl „Moderní“: smazat celý oddíl „NÁVRH 11“. Pořadí tlačítek v makrech a šablonách ale zůstane nové.
 - Server po změně CSS restartovat není potřeba (soubor má verzi podle času změny), stačí F5.

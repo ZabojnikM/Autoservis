@@ -4,6 +4,8 @@
 {% set doklad = zakazka.platna_faktura %}
 {% set lze_menit = zakazka.je_otevrena and not doklad %}
 {% block akce %}
+  <a href="/zakazky" role="button" class="zpet">Zpět</a>
+  <hr>
   {# rychlé založení další zakázky přímo z detailu (prázdná, jako v seznamu zakázek) #}
   <a href="/zakazky/nova" role="button" class="secondary outline" data-okno>Nová zakázka</a>
   <hr>
@@ -24,8 +26,6 @@
     <hr>
     {{ tlacitko_smazat('/zakazky/%d/smazat' % zakazka.id, 'Smazat zakázku', '', nelze_smazat) }}
   {% endif %}
-  <hr>
-  <a href="/zakazky" role="button" class="zpet">Zpět</a>
 {% endblock %}
 {% block content %}
 

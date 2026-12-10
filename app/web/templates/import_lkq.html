@@ -4,6 +4,12 @@
 {% set zpet = '/zakazky/%d' % zakazka.id if zakazka else '/cenik' %}
 {% block title %}Import dodacího listu LKQ{% endblock %}
 {% block akce %}
+  {% if okno %}
+  <button type="button" class="zpet" data-zavrit-okno>Zrušit</button>
+  {% else %}
+  <a href="{{ zpet }}" class="zpet" role="button">Zpět</a>
+  {% endif %}
+  <hr>
   {% if dodaci_list %}
   <button type="submit" form="import-lkq">{{ 'Importovat do zakázky' if zakazka else 'Importovat do ceníku' }}</button>
   <button type="button" class="secondary outline" title="Načíst jiný soubor"
@@ -11,11 +17,6 @@
           {% else %}onclick="location.href='/cenik/import{% if zakazka %}?zakazka_id={{ zakazka.id }}{% endif %}'"{% endif %}>Jiný soubor</button>
   {% else %}
   <button type="submit" form="import-lkq-soubor">Načíst</button>
-  {% endif %}
-  {% if okno %}
-  <button type="button" class="zpet" data-zavrit-okno>Zrušit</button>
-  {% else %}
-  <a href="{{ zpet }}" class="zpet" role="button">Zpět</a>
   {% endif %}
   {% if not dodaci_list %}
   {# výběr souboru vlevo pod tlačítky; vybraný soubor se hned načte do náhledu #}

@@ -437,6 +437,7 @@ používané moduly starého systému (zakázky, sklad, faktury + vyúčtování
 | 2026-12-07 | Nové rozložení karty materiálu: bloky Díl a Ceny vedle sebe, ceny LKQ (nákup a prodej, bez i s DPH) v tabulce cen s tlačítky Načíst a Převzít, Poznámka přes celou šířku (#254). |
 | 2026-12-09 | Vyúčtování jde vystavit i bez účtu pro QR platbu – vystaví se bez QR kódu, okno na chybějící účet neupozorňuje (#256). |
 | 2026-12-10 | Nástroje LKQ pro boty přes MCP: ceny dílů a položky dodacích listů s hledáním (jen čtení, oprávnění Příjem vozidel nebo Sklad) (#258). |
+| 2026-12-10 | Návrh 11, etapa 1 (větev `navrh-11`, #261): nový vzhled místo „Moderní“ – papírová plocha, petrolejová lišta a levý sloupec, jedna oranžová hlavní akce, ostré rohy, i v tmavém režimu. Levý sloupec všude ve stejném pořadí: Zpět/Zrušit, hlavní akce, další akce, Smazat dole za čárkovanou čarou, zkratky. Funkce a texty beze změny; popis ve `VZHLED.md`. |
 
 ## Zdroje průzkumu
 

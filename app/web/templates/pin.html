@@ -3,9 +3,10 @@
    Enter = potvrdit (formulář bez enter-dalsi), Esc = zavřít okno. #}
 {% block title %}PIN – Nastavení{% endblock %}
 {% block akce %}
-  <button type="submit" form="formular-pin" {% if blokace %}disabled{% endif %}>{{ 'Odemknout' if nastaven else 'Nastavit PIN' }}</button>
   {% if okno %}<button type="button" class="zpet" data-zavrit-okno>Zrušit</button>
   {% else %}<a href="/zakazky" class="zpet" role="button">Zpět</a>{% endif %}
+  <hr>
+  <button type="submit" form="formular-pin" {% if blokace %}disabled{% endif %}>{{ 'Odemknout' if nastaven else 'Nastavit PIN' }}</button>
   <p class="tlumene poznamka">Enter = potvrdit · Esc = zavřít</p>
 {% endblock %}
 {% block content %}

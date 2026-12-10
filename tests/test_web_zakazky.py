@@ -264,12 +264,14 @@ def test_radek_polozky_upravit_vlevo_smazat_vpravo():
 
 
 def test_detail_zakazky_tlacitko_nova_zakazka_nahore():
-    """Detail zakázky: v levém sloupci akcí je úplně nahoře Nová zakázka (prázdná, otevře se v okně)."""
+    """Detail zakázky: v levém sloupci akcí je nahoře Zpět a hned pod ním Nová zakázka
+    (prázdná, otevře se v okně; Návrh 11 #261)."""
     loc = _prijem(spz="9NZ0001").headers["location"].split("?")[0]
     detail = client.get(loc).text
     akce = detail.split('<aside class="akce')[1]
-    prvni = re.search(r'<a [^>]*role="button"[^>]*>([^<]+)</a>', akce)
-    assert prvni.group(1) == "Nová zakázka" and 'href="/zakazky/nova"' in prvni.group(0)
+    tlacitka = re.findall(r'<a [^>]*role="button"[^>]*>([^<]+)</a>', akce)
+    assert tlacitka[:2] == ["Zpět", "Nová zakázka"]
+    assert re.search(r'<a href="/zakazky/nova" [^>]*>Nová zakázka</a>', akce)
 
 
 def test_detail_zakazky_celkem_s_dph_a_smazani_v_uprave():
@@ -293,5 +295,5 @@ def test_detail_zakazky_celkem_s_dph_a_smazani_v_uprave():
     # s dokladem: v detailu zašedlé tlačítko s důvodem, úprava přejde na doklad
     client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "uhrazeno_ihned": "1"})
     detail = client.get(loc).text
-    assert re.search(r'<button type="button" class="secondary outline" disabled[^>]*>Smazat zakázku</button>', detail)
+    assert re.search(r'<button type="button" class="secondary outline smazat-zakazano" disabled[^>]*>Smazat zakázku</button>', detail)
     assert f'action="{loc}/smazat"' not in detail

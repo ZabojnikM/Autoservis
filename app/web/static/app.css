@@ -1383,3 +1383,225 @@ tr.konec-skupiny > td { border-bottom: 2px solid var(--pico-muted-border-color, 
 .okno-formular .rozvrzeni:has(.s-kartou-materialu) { align-items: stretch; }
 .okno-formular .rozvrzeni:has(.s-kartou-materialu) .akce { margin-bottom: 20px; }
 .okno-formular .rozvrzeni:has(.s-kartou-materialu) .akce .smazat { margin-top: auto; }
+
+/* =====================================================================
+   VZHLED „NÁVRH 11“ (#260, etapa 1 #261) – popis viz VZHLED.md
+   Papírové plochy na teplém šedém pozadí, tmavě petrolejová horní lišta
+   a levý sloupec akcí, jedna oranžová hlavní akce, ostré rohy (2–4 px).
+   Vrstva přepisuje vzhled „Moderní“ výše. Musí zůstat úplně na konci souboru.
+   ===================================================================== */
+:root[data-theme="light"] {
+  --akcent: #0e5e6f;
+  --akcent-tmavy: #0e3d48;
+  --akcent-svetly: #e1efef;
+  --hlavni-akce: #f0a020;          /* jediná oranžová akce v levém sloupci */
+  --hlavni-akce-hover: #e09010;
+  --hlavni-akce-text: #1f2328;
+  --lista: #0e3d48;                /* horní lišta a levý sloupec */
+  --lista-text: #d3e6e9;
+  --lista-nadpis: #cfe3e6;
+  --lista-pozn: #e6eef0;
+  --lista-tlacitko: rgba(255,255,255,.08);
+  --lista-tlacitko-hover: rgba(255,255,255,.16);
+  --lista-ram: rgba(255,255,255,.24);
+  --lista-smazat: #ffc2b8;
+  --text: #1f2328;
+  --text-tlumeny: #575b62;
+  --text-vedlejsi: #3a3d42;
+  --text-popisku: #3a3d42;
+  --text-poznamky: #575b62;
+  --text-vyrazny: #1f2328;
+  --text-popisu: #1f2328;
+  --plocha: #e7e3da;
+  --povrch: #fffdf8;
+  --povrch-zvyrazneny: #f4f0e6;
+  --titulek: #f4f0e6;
+  --lichy-radek: #fffdf8;
+  --radek-pod-kurzorem: #f1eee6;
+  --pouzivany-radek: #eef4f2;
+  --vybrany-radek: var(--akcent-svetly);
+  --ram: #cfc8b8;
+  --oddelovac: #e4dfd2;
+  --ramecek-pole: #b9b1a0;
+  --pozadi-spz: #f4f0e6;
+  --stin: none;
+  --c-prijato: #475569;
+  --c-v_oprave: #92400e;
+  --c-hotovo: #166534;
+  --c-predano: #1d4ed8;
+  --c-chyba: #b91c1c;
+  --pico-font-family: "Segoe UI", system-ui, "Liberation Sans", "DejaVu Sans", sans-serif;
+  --pico-font-family-monospace: "DejaVu Sans Mono", ui-monospace, monospace;
+  --pico-border-radius: 4px;
+  --pico-muted-border-color: var(--ram);
+  --pico-primary: var(--akcent);
+  --pico-primary-hover: var(--akcent-tmavy);
+  --pico-primary-underline: rgba(14,94,111,.35);
+  --pico-primary-background: var(--hlavni-akce);
+  --pico-primary-border: #d68a0c;
+  --pico-primary-hover-background: var(--hlavni-akce-hover);
+  --pico-primary-hover-border: #c27c08;
+  --pico-primary-inverse: var(--hlavni-akce-text);
+  --pico-primary-focus: rgba(14,94,111,.3);
+  --pico-secondary-border: var(--ramecek-pole);
+  --pico-secondary-hover-border: var(--text-tlumeny);
+  --pico-secondary-focus: rgba(31,35,40,.15);
+  --pico-form-element-border-color: var(--ramecek-pole);
+  --pico-form-element-active-border-color: var(--akcent);
+  --pico-form-element-focus-color: rgba(14,94,111,.25);
+  --pico-card-box-shadow: none;
+}
+
+/* společné tvary: ostré rohy, bez měkkých stínů */
+button, [role=button], input[type=submit],
+input:not([type=checkbox],[type=radio],[type=range],[type=file]), select, textarea { border-radius: 4px; }
+button:not(.secondary):not(.outline):not(.nebezpecne):not(.odkaz):not(.zpet):not(:disabled),
+[role=button]:not(.secondary):not(.outline):not(.zpet), input[type=submit] { box-shadow: none; }
+article, fieldset, .prijem .panel, .hlavicka-zakazky .panel, #okno-formular-obsah, dialog.potvrzeni article,
+dialog.napoveda-klaves article, .nahled-loga, .panel { border-radius: 2px; box-shadow: none; }
+article > header { border-radius: 2px 2px 0 0; }
+.obsah > .nadpis-radek, .obsah > .nadpis-radek:not(:has(+ .filtr-stavu, + .filtr)),
+.lista-filtru-seznamu { border-radius: 2px 2px 0 0; box-shadow: none; }
+.obsah > .nadpis-radek:not(:has(+ .filtr-stavu, + .filtr)) { border-radius: 2px; }
+.stavovy-radek, .soucty { border-radius: 0 0 2px 2px; }
+.titulek-mrizky { border-radius: 2px 2px 0 0; }
+.overflow-auto:has(> table), .prazdna-mrizka { box-shadow: none; border-radius: 2px; }
+.zprava { border-radius: 2px; }
+.filtr-stavu a, .menu a, .jedna-lista .ozubene-kolo { border-radius: 4px; }
+input:not([type=checkbox],[type=radio],[type=range],[type=file]):focus, select:focus, textarea:focus,
+.horni-lista .hledani input:focus { border-color: var(--akcent); box-shadow: 0 0 0 3px rgba(14,94,111,.2); }
+h1, .obsah > .nadpis-radek h1 { font-size: 1.45rem; letter-spacing: 0; }
+/* zbylé karty a štítky starého vzhledu: 2 px karty, 4 px pole, 3 px štítky */
+:root[data-theme="light"] :is(.panel, .karta-vozidla-panely .panel, fieldset.panel, .prijem .panel, .hlavicka-zakazky .panel,
+  #polozky .soucty, .soucty, .srovnani-roku, .akce-spravy, .chybejici-v-souboru, .prehled-panel, .novy-klic,
+  .skupina-slouceni, .funkce-spravy, .filtr-spravy, .overflow-auto, .chyba, .uspech, .upozorneni-ram, .qr,
+  .interni-poznamka, .zprava) { border-radius: 2px; box-shadow: none; }
+:root[data-theme="light"] :is(.cislo-dokladu-pole) { border-radius: 4px; }
+:root[data-theme="light"] :is(.spz, .firma-varovani) { border-radius: 3px; }
+
+/* horní lišta: tmavě petrolejová, světlé menu, papírové pole hledání */
+.horni-lista, .horni-lista.jedna-lista { background: var(--lista); border-bottom: 1px solid var(--akcent-tmavy); }
+.jedna-lista .menu a, .menu a { color: var(--lista-text); }
+.jedna-lista .menu a:hover, .menu a:hover { background: var(--lista-tlacitko-hover); color: #fff; }
+.jedna-lista .menu a[aria-current="page"], .menu a[aria-current="page"] { background: rgba(255,255,255,.14); color: #fff; font-weight: 600; }
+.jedna-lista .firma { color: #fff; }
+.jedna-lista .ozubene-kolo { color: var(--lista-text); }
+.jedna-lista .ozubene-kolo:hover, .jedna-lista .ozubene-kolo.aktivni { background: var(--lista-tlacitko-hover); color: #fff; }
+#prepinac-vzhledu:focus-visible, .jedna-lista .ozubene-kolo:focus-visible, .jedna-lista .menu a:focus-visible {
+  outline: 2px solid var(--hlavni-akce); outline-offset: 2px; }
+.horni-lista .hledani input { background-color: var(--povrch); color: var(--text); border: 1px solid var(--akcent-tmavy); border-radius: 4px; }
+.horni-lista .hledani input:focus { background-color: var(--povrch); }
+.horni-lista .prijem { background: var(--hlavni-akce); color: var(--hlavni-akce-text); border-color: var(--hlavni-akce); border-radius: 4px; box-shadow: none; }
+
+/* levý sloupec akcí: plná výška pod lištou, pořadí Zpět → hlavní akce → skupiny → Smazat → zkratky */
+.s-akcemi { gap: 0; }
+.s-akcemi .obsah { padding-left: 24px; }
+.akce { width: 170px; margin: 0; padding: 18px 12px; gap: 6px; top: 58px; align-self: flex-start;
+  height: calc(100vh - 58px); max-height: calc(100vh - 58px); overflow-y: auto;
+  background: var(--lista); color: #fff; border: 0; border-right: 1px solid var(--akcent-tmavy); border-radius: 0; box-shadow: none; }
+.akce a[role=button], .akce button, .akce .vybrat-soubor {
+  display: flex; align-items: center; justify-content: flex-start; text-align: left; min-height: 38px;
+  padding: 6px 8px; font-size: .9rem; font-weight: 500; line-height: 1.25; white-space: normal;
+  background: var(--lista-tlacitko); color: #fff; border: 1px solid var(--lista-ram); border-radius: 4px; box-shadow: none; }
+.akce a[role=button]:hover, .akce button:not(:disabled):hover, .akce .vybrat-soubor:hover,
+.akce a[role=button]:focus-visible, .akce button:focus-visible {
+  background: var(--lista-tlacitko-hover); color: #fff; border-color: rgba(255,255,255,.45); }
+.akce a[role=button]:focus-visible, .akce button:focus-visible { outline: 2px solid var(--hlavni-akce); outline-offset: 1px; }
+/* hlavní akce = tlačítko bez třídy secondary/outline (Uložit, Nová zakázka, Zapsat úhradu, Vystavit fakturu …) */
+.akce :is(a[role=button], button):not(.secondary, .outline, .zpet, .smazat-akce, .kopirovat, :disabled) {
+  background: var(--hlavni-akce); color: var(--hlavni-akce-text); border-color: var(--hlavni-akce); font-weight: 600; }
+.akce :is(a[role=button], button):not(.secondary, .outline, .zpet, .smazat-akce, .kopirovat, :disabled):hover {
+  background: var(--hlavni-akce-hover); color: var(--hlavni-akce-text); border-color: var(--hlavni-akce-hover); }
+/* Tisk / PDF: tisk.css se načítá až po app.css, proto vyšší specifičnost */
+.rozvrzeni .akce :is(a[role=button], button).tlacitko-tisk { padding: 6px 8px; font: inherit; font-size: .9rem; font-weight: 500; text-align: left; white-space: normal; background: var(--lista-tlacitko); color: #fff;
+  border: 1px solid var(--lista-ram); border-radius: 4px; }
+.rozvrzeni .akce :is(a[role=button], button).tlacitko-tisk:hover { background: var(--lista-tlacitko-hover); }
+.rozvrzeni .akce :is(a[role=button], button).tlacitko-tisk:focus-visible { outline: 2px solid var(--hlavni-akce); }
+/* Zpět / Zrušit: nahoře, bez rámečku, tučně se šipkou */
+.akce :is(a, button).zpet { background: transparent; border-color: transparent; color: #fff; font-weight: 700; }
+.akce :is(a, button).zpet::before { content: "‹"; content: "‹" / ""; font-size: 1.25rem; line-height: 1; margin-right: .45rem; }
+.akce :is(a, button).zpet:hover { background: var(--lista-tlacitko); border-color: transparent; }
+.akce .zpet.oddelene { margin-top: 0; }
+/* zakázané tlačítko: čárkovaný rámeček */
+.akce button:disabled, .akce [role=button][disabled] { opacity: 1; background: transparent !important; color: #cfd8da !important;
+  border: 1px dashed rgba(255,255,255,.35) !important; }
+.akce hr { margin: 6px 0; border: 0; border-top: 1px solid rgba(255,255,255,.18); }
+/* Smazat dole, za čárkovanou čárou, červeným textem */
+.akce hr:has(+ :is(.smazat-formular, form.smazat, .smazat-zakazano)) { margin: 22px 0 10px; border-top: 1px dashed rgba(255,255,255,.3); }
+.akce button.smazat-akce, .akce form.smazat button { background: transparent; color: var(--lista-smazat); border-color: var(--lista-ram); font-weight: 600; }
+.akce button.smazat-akce:hover, .akce form.smazat button:hover { background: rgba(255,120,100,.16); color: #ffd9d2; border-color: var(--lista-smazat); }
+.akce .smazat { margin-top: 22px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,.3); }
+/* poznámky, důvody a zkratky */
+.akce .poznamka, .akce .tlumene { color: var(--lista-pozn); font-size: .8rem; line-height: 1.35; }
+.akce .poznamka.chyba-text { color: var(--lista-smazat); }
+.akce .klavesy { order: 99; margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.18); color: var(--lista-nadpis); }
+.akce kbd { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.3); border-radius: 3px; }
+.akce .nadpis-akci { margin: 6px 0 0; color: var(--lista-nadpis); font-size: .73rem; font-weight: 600; text-transform: uppercase; letter-spacing: .14em; }
+.akce label, .akce legend { color: var(--lista-pozn); }
+/* sloupec akcí v okně: bez pevné výšky */
+.okno-formular .akce { position: static; height: auto; max-height: none; align-self: stretch; }
+
+/* seznamy a tabulky: papírová karta, hlavička v teplé šedi, vybraný řádek s petrolejovou čarou */
+thead th { background: var(--titulek); color: var(--text-vedlejsi); letter-spacing: .04em; }
+tbody tr.vybrany td { background: var(--vybrany-radek) !important; }
+tbody tr.vybrany td:first-child { box-shadow: inset 3px 0 0 var(--akcent); }
+tbody td a { color: var(--akcent); }
+th.razeni.serazeno { background: var(--akcent-svetly); color: var(--akcent-tmavy); }
+.filtr-stavu a[aria-current="page"] { background: var(--akcent); color: #fff; }
+.outline, [role=button].outline { --pico-color: var(--akcent); border-color: var(--akcent); }
+.stav { border-radius: 3px; }
+
+/* místa s bílým textem na pozadí hlavní akce → tmavý text na oranžové */
+.zmena-stavu .stav-tlacitko.aktivni, .zmena-stavu .stav-tlacitko.aktivni:disabled {
+  background: var(--akcent) !important; color: var(--povrch) !important; border-color: var(--akcent) !important; }
+button.vlozit-radek { background: var(--hlavni-akce) !important; border-color: var(--pico-primary-border) !important;
+  color: var(--hlavni-akce-text) !important; }
+.okno-cenik .radek-pridat button[type=submit]:hover { background: var(--akcent); color: var(--povrch); }
+/* Smazat mimo levý sloupec (okna) zůstává plné červené tlačítko */
+button.smazat-akce { border-radius: 4px; }
+
+/* kódy, SPZ a VIN neproporcionálním písmem */
+.spz, .vin, code, kbd { font-family: var(--pico-font-family-monospace); }
+
+@media screen {
+  :root[data-theme="light"][data-vzhled="dark"] {
+    --plocha: #15191b;
+    --povrch: #1e2427;
+    --povrch-zvyrazneny: #263034;
+    --titulek: #263034;
+    --lichy-radek: #212a2d;
+    --radek-pod-kurzorem: #2b373b;
+    --pouzivany-radek: #24353a;
+    --ram: #3c4a4f;
+    --ramecek-pole: #566a70;
+    --oddelovac: #303b3f;
+    --pozadi-spz: #263034;
+    --text: #eef2f2;
+    --text-vyrazny: var(--text);
+    --text-popisu: #dce4e5;
+    --text-popisku: #d0dadb;
+    --text-vedlejsi: #c6d2d4;
+    --text-tlumeny: #b4c2c4;
+    --text-poznamky: #a9b8bb;
+    --akcent: #7fc4d2;
+    --akcent-tmavy: #a9dbe5;
+    --akcent-svetly: #1f3d45;
+    --lista: #0b2d35;
+    --vybrany-radek: var(--akcent-svetly);
+    --pico-primary: var(--akcent);
+    --pico-primary-hover: var(--akcent-tmavy);
+    --pico-primary-background: var(--hlavni-akce);
+    --pico-primary-border: var(--hlavni-akce);
+    --pico-primary-hover-background: var(--hlavni-akce-hover);
+    --pico-primary-hover-border: var(--hlavni-akce-hover);
+    --pico-primary-inverse: var(--hlavni-akce-text);
+    --pico-primary-focus: rgba(127,196,210,.35);
+    --pico-form-element-background-color: #182023;
+    --pico-form-element-active-background-color: #182023;
+    --pico-form-element-focus-color: rgba(127,196,210,.35);
+  }
+  [data-vzhled="dark"] .horni-lista .hledani input { background-color: #182023; color: var(--text); border-color: #2d5560; }
+  [data-vzhled="dark"] .filtr-stavu a[aria-current="page"] { background: var(--akcent); color: #0b2d35; }
+  [data-vzhled="dark"] :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]), select, textarea):focus,
+  [data-vzhled="dark"] .horni-lista .hledani input:focus { box-shadow: 0 0 0 3px rgba(127,196,210,.3); }
+}

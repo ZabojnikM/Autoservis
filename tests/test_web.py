@@ -87,7 +87,7 @@ def test_seznamy_jeden_klik_bez_uprav_v_radku():
 
 def test_audit_49_popisky_a_tlacitka():
     """#49: přístupné popisky Ceník / Nový, Načíst podle VIN / IČO, Nové vozidlo / Nový zákazník,
-    v kartě ceníku Uložit a Uložit a další u sebe, Zpět oddělené; nápověda seznamů podle chování."""
+    v kartě ceníku Uložit a Uložit a další u sebe, Zpět nahoře (#261); nápověda seznamů podle chování."""
     loc = _prijem(spz="4A44444").headers["location"].split("?")[0]
     detail = client.get(loc).text
     assert 'aria-label="Materiál z ceníku">Ceník</a>' in detail and 'aria-label="Nová práce">Nový</a>' in detail
@@ -95,7 +95,9 @@ def test_audit_49_popisky_a_tlacitka():
     assert ">Nové vozidlo</button>" in prijem and ">Nový zákazník</button>" in prijem
     karta = client.get("/cenik/nova").text
     akce = karta.split('<aside class="akce')[1].split("</aside>")[0]
-    assert akce.index(">Uložit</button>") < akce.index(">Uložit a další</button>") < akce.index('class="zpet oddelene"')
+    # Návrh 11 (#261): Zpět nahoře, pod ním obě ukládací akce u sebe, zkratky dole
+    assert akce.index('class="zpet"') < akce.index(">Uložit</button>") < akce.index(">Uložit a další</button>") \
+        < akce.index('class="tlumene poznamka klavesy"')
     assert "dvojklik" not in client.get("/zakazky").text.split('id="stav-seznamu"')[-1][:600]
     client.post("/cenik/nova", data={"typ": "material", "nazev": "Filtr 49", "cena": "10"})
     assert "klik na řádek otevře kartu materiálu" in client.get("/cenik").text
