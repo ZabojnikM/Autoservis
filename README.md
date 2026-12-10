@@ -312,6 +312,13 @@ zrušit jde kdykoli.
   mezitím nezměnila). Před zápisem záloha, každý zápis v **Deníku úprav** s názvem klíče.
 - **MCP server** na `/mcp/` (streamable HTTP, stejný klíč v hlavičce) nabízí stejné funkce jako nástroje pro boty
   (`hledej_dily`, `nahled_hromadne_akce`, `proved_hromadnou_akci`, `hledej_radky_zakazek`, `prijem_zakazky`…).
+- **LKQ pro boty (#258):** klíč s oprávněním **Příjem vozidel** nebo **Sklad** smí přes MCP jen číst z LKQ
+  (přihlášení k LKQ zůstává v Nastavení, bot ho nevidí):
+  - `lkq_ceny` – podle přesných kódů LKQ (např. `UFI 25.011.00`, nejvýš 100) nákup a doporučený prodej bez i s DPH
+    a sklad na pobočce i celkem; neznámé kódy vrátí zvlášť,
+  - `lkq_dodaci_listy` – nejdřív stáhne nové dodací listy (jako **Zkontrolovat nové**), pak vrátí listy s položkami
+    za posledních `dni` dní (1 = dnes) a umí hledat v názvu (bez ohledu na diakritiku) i kódu; když LKQ neodpovídá,
+    vrátí dříve stažené listy s upozorněním. Do zakázek ani ceníku nic nezapisuje.
 - **Příjem vozidel (#216):** záložku Příjem vozidel plní Luigi (přijímací technik v OpenBotu) přes MCP s oprávněním
   **Příjem vozidel**. Technik posílá jen přečtené údaje (`uloz_prijem`: SPZ, VIN, km, nejistá pole; `id` při doplnění),
   zbytek udělá Autoservis:
