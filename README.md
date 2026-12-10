@@ -69,7 +69,9 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
     (Zakázky → Vozidla → Zákazníci → Materiál → Práce → Faktury → Příjem vozidel a zase Zakázky),
     **Insert** a **Ctrl+N** = nový záznam (u Faktur a Příjmu nic). **Home** / **End** první a poslední řádek,
     **Page Up** / **Page Down** o deset řádků. Psaní písmen a číslic skočí do hledání; z hledání **↓** zpět do seznamu, **Esc** ven.
-  - **Detail zakázky**: **↑/↓** projde materiál i práci, **Enter** otevře úpravu položky, **Insert** otevře ceník
+  - **Detail zakázky** má vlevo skupiny **Přidat materiál**, **Přidat práci** a **Stav zakázky**. Tlačítko
+    **Z dodacího listu LKQ** otevře import dodacího listu. V záhlaví zakázky je štítek stavu.
+    **↑/↓** projde materiál i práci, **Enter** otevře úpravu položky, **Insert** otevře ceník
     oddílu vybraného řádku (bez výběru ceník materiálu), **Ctrl+←/→** změní množství o 1 a řádek zůstane vybraný,
     takže to jde opakovat (pod 1 jen ručně),
     **Delete** položku odebere. **Home** / **End** a **Page Up** / **Page Down** platí i tady.

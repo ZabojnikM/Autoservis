@@ -86,11 +86,11 @@ def test_seznamy_jeden_klik_bez_uprav_v_radku():
 
 
 def test_audit_49_popisky_a_tlacitka():
-    """#49: přístupné popisky Ceník / Nový, Načíst podle VIN / IČO, Nové vozidlo / Nový zákazník,
+    """#49: přístupné popisky akcí materiálu a práce, Načíst podle VIN / IČO, Nové vozidlo / Nový zákazník,
     v kartě ceníku Uložit a Uložit a další u sebe, Zpět nahoře (#261); nápověda seznamů podle chování."""
     loc = _prijem(spz="4A44444").headers["location"].split("?")[0]
     detail = client.get(loc).text
-    assert 'aria-label="Materiál z ceníku">Ceník</a>' in detail and 'aria-label="Nová práce">Nový</a>' in detail
+    assert 'aria-label="Materiál z ceníku">Z ceníku</a>' in detail and '>Nová práce</a>' in detail
     prijem = client.get("/zakazky/nova").text
     assert ">Nové vozidlo</button>" in prijem and ">Nový zákazník</button>" in prijem
     karta = client.get("/cenik/nova").text
@@ -186,15 +186,19 @@ def test_seznam_zakazek_filtr_otevrene_vsechny_a_rok():
 
 
 def test_ovladani_sipkami_znacky_v_sablonach():
-    """#185: Insert má v seznamech a v detailu zakázky svůj cíl (data-insert), stavový řádek ukazuje nápovědu kláves."""
+    """#185: Insert má v seznamech i v detailu zakázky cíl a nápovědu."""
     zakazky = _se_skriptem(client.get("/zakazky").text)
     for url in ("/vozidla", "/zakaznici", "/cenik", "/prace"):
         assert "data-insert" in client.get(url).text, url
     assert "data-insert" in zakazky
     loc = _zakazka_s_polozkou(spz="1KL1850")
     detail = _se_skriptem(client.get(loc).text)
-    assert re.search(r'cenik\?typ=material" role="button" data-okno data-insert', detail)
-    assert re.search(r'cenik\?typ=prace" role="button" data-okno data-insert', detail)
+    akce = detail.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
+    for oddil in ("material", "prace"):
+        assert re.search(
+            rf'cenik\?typ={oddil}" role="button" class="secondary" data-okno data-insert-sekce="polozky-{oddil}"', akce
+        )
+    assert "<kbd>Insert</kbd> ceník oddílu" in akce
     assert "↑↓ výběr · Enter otevřít" in client.get("/vozidla").text
     assert "radkyKlavesnici" in detail  # obsluha kláves je v static/app.js (#233)
     # Nápověda v liště vlevo od ozubeného kola, okno není stránka menu.

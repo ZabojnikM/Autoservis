@@ -109,21 +109,18 @@ def test_detail_zakazky_mrizka_polozek():
     # dvě mřížky: nahoře Materiál, pod ní Práce; Diagnostika (práce) je v mřížce Práce, materiál zatím žádný
     assert detail.index('id="polozky-material"') < detail.index('id="polozky-prace"') < detail.index("Diagnostika")
     assert "Zatím žádný materiál." in detail and "Zatím žádná práce." not in detail
-    # #26: v titulku název, pak tlačítka, souhrn (počet a částka) až na konci vpravo
-    titulek = detail.split('id="polozky-prace"')[1].split("</div>")[0]
-    # #41: velký nadpis oddílu, krátká tlačítka Ceník · Nový (· Import zašedlý jen u materiálu), souhrn vpravo
-    assert '<h2 class="nadpis-oddilu">Práce</h2>' in titulek
-    assert titulek.index('<h2 class="nadpis-oddilu">Práce</h2>') < titulek.index(">Ceník</a>")         < titulek.index(">Nový</a>") < titulek.index('class="tlumene souhrn-mrizky">1 položka')
-    assert ">Import</button>" not in titulek and 'class="misto-tlacitka"' in titulek
-    material = detail.split('id="polozky-material"')[1].split('id="polozky-prace"')[0]
-    assert '<h2 class="nadpis-oddilu">Materiál</h2>' in material  # #8: Import už funguje (dodací list LKQ)
-    assert 'href="/cenik/import?zakazka_id=' in material and ">Import</a>" in material
-    # tlačítka přidání už nejsou v levém sloupci
-    assert 'role="button" data-okno>Přidat z ceníku</a>' not in detail and ">Ruční položka</a>" not in detail
+    # #262: v titulku je název, počet a součet. Přidání položky se ovládá vlevo.
+    prace = detail.split('id="polozky-prace"')[1].split("</div>")[0]
+    material = detail.split('id="polozky-material"')[1].split("</div>")[0]
+    for titulek, nazev, pocet in [(prace, "Práce", "1 položka"), (material, "Materiál", "0 položek")]:
+        assert f'<h2 class="nadpis-oddilu">{nazev}</h2>' in titulek
+        assert pocet in titulek and "bez DPH" in titulek and "data-okno" not in titulek
+    akce = detail.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
+    assert 'href="/cenik/import?zakazka_id=' in akce and ">Z dodacího listu LKQ</a>" in akce
     # Upravit / Odebrat položku už nejsou v levém sloupci (jsou přímo v řádku, Upravit vlevo od Smazat)
     assert 'data-radek="upravit" data-okno>' not in detail and 'data-radek="odebrat">' not in detail
     assert detail.index(f'href="/polozky/{pid}/upravit" role="button"') < detail.index(f'data-smazat-radek="/polozky/{pid}/smazat"')
-    # prázdná zakázka: odkazy na přidání v mřížce, bez tlačítek pro řádky
+    # Prázdná zakázka má vlevo přidání položky a v tabulce žádné akce řádků.
     prazdna = _prijem(spz="9Z99999").headers["location"].split("?")[0]
     detail = client.get(prazdna).text
     assert "Zatím žádný materiál." in detail and "Zatím žádná práce." in detail and "upravit-radek" not in detail
@@ -269,7 +266,10 @@ def test_detail_prazdne_zakazky_poradi_akci():
     detail = client.get(loc).text
     akce = detail.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
     tlacitka = re.findall(r'<a [^>]*role="button"[^>]*>([^<]+)</a>', akce)
-    assert tlacitka == ["Zpět", "Upravit zakázku", "Tisk / PDF", "Nová zakázka"]
+    assert tlacitka == [
+        "Zpět", "Z ceníku", "Z historie", "Z dodacího listu LKQ", "Nový materiál",
+        "Z ceníku", "Nová práce", "Upravit zakázku", "Tisk / PDF", "Nová zakázka",
+    ]
     assert re.search(r'<a href="/zakazky/nova" [^>]*data-okno>Nová zakázka</a>', akce)
 
 

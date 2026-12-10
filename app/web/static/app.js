@@ -428,11 +428,11 @@ document.addEventListener("htmx:afterSettle", (e) => {
 });
 function otevriInsert() {
   // Detail zakázky: ceník oddílu vybraného řádku (materiál nebo práce). Bez výběru ceník materiálu.
-  if (mrizkaPolozek()) {
+  const material = document.getElementById("polozky-material");
+  if (material) {
     const sekce = vybranyRadek && document.contains(vybranyRadek)
-      ? vybranyRadek.closest("section.sekce-polozek") : null;
-    const odkaz = (sekce || document.querySelector("#polozky-material"))?.querySelector("[data-insert]");
-    if (odkaz) odkaz.click();
+      ? vybranyRadek.closest(".sekce-polozek") : null;
+    document.querySelector(`.akce [data-insert-sekce="${(sekce || material).id}"]`)?.click();
     return;
   }
   document.querySelector(".obsah [data-insert]")?.click();
@@ -614,7 +614,7 @@ document.addEventListener("keydown", (e) => {
     const krok = e.key === "PageDown" ? 10 : -10;
     vyberRadekKlavesnici(radky[Math.min(Math.max(od + krok, 0), radky.length - 1)]);
   } else if (e.key === "Insert") {
-    if (mrizkaPolozek() || document.querySelector(".obsah [data-insert]")) {
+    if (mrizkaPolozek() || document.querySelector(".obsah [data-insert], .akce [data-insert-sekce]")) {
       e.preventDefault();
       otevriInsert();
     }

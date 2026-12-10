@@ -38,6 +38,10 @@ Když se akce nevejdou, sloupec se posouvá sám. V okně nad stránkou (`.okno-
 Hlavní akce = tlačítko v `.akce` bez třídy `secondary`, `outline`, `zpet`, `smazat-akce`, `kopirovat` a bez `disabled`.
 Na obrazovce má být jen jedno takové tlačítko.
 
+Na detailu zakázky jsou pod hlavní akcí skupiny **Přidat materiál**, **Přidat práci** a **Stav zakázky**.
+Záhlaví ukazuje stav a číslo zakázky. Nadpisy tabulek obsahují počet položek a součet bez DPH.
+Úprava, množství, cena a smazání položky zůstávají u příslušného řádku.
+
 ## Barvy (proměnné v `:root[data-theme="light"]`)
 
 | Proměnná | Světlý | Tmavý | Použití |

@@ -438,6 +438,7 @@ používané moduly starého systému (zakázky, sklad, faktury + vyúčtování
 | 2026-12-09 | Vyúčtování jde vystavit i bez účtu pro QR platbu – vystaví se bez QR kódu, okno na chybějící účet neupozorňuje (#256). |
 | 2026-12-10 | Nástroje LKQ pro boty přes MCP: ceny dílů a položky dodacích listů s hledáním (jen čtení, oprávnění Příjem vozidel nebo Sklad) (#258). |
 | 2026-12-10 | Návrh 11, etapa 1 (větev `navrh-11`, #261): nový vzhled místo „Moderní“ – papírová plocha, petrolejová lišta a levý sloupec, jedna oranžová hlavní akce, ostré rohy, i v tmavém režimu. Levý sloupec všude ve stejném pořadí: Zpět/Zrušit, hlavní akce, další akce, Smazat dole za čárkovanou čarou, zkratky. Funkce a texty beze změny; popis ve `VZHLED.md`. |
+| 2026-12-11 | Návrh 11, etapa 2 (větev `navrh-11`, #262). Detail zakázky má vlevo skupiny pro materiál, práci a stav. Záhlaví ukazuje stav a číslo zakázky, tabulky počet a součet. Insert otvírá ceník přes přemístěné tlačítko. |
 
 ## Zdroje průzkumu
 

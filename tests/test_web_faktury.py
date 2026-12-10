@@ -17,11 +17,12 @@ def test_faktura_cely_tok():
     tlacitka = re.findall(r'<a [^>]*role="button"[^>]*>([^<]+)</a>', akce)
     assert tlacitka == [
         "Zpět", "Vystavit fakturu", "Vyúčtování",
-        "Upravit zakázku", "Tisk / PDF", "Nová zakázka",
+        "Z ceníku", "Z historie", "Z dodacího listu LKQ", "Nový materiál",
+        "Z ceníku", "Nová práce", "Upravit zakázku", "Tisk / PDF", "Nová zakázka",
     ]
-    # #61: přepínač stavu vlevo, bez popisku „Stav:“
-    assert 'class="zmena-stavu neni-tisk" role="group" aria-label="Stav zakázky"' in detail_zakazky
-    assert '<span class="tlumene">Stav:</span>' not in detail_zakazky
+    assert 'class="zmena-stavu neni-tisk" role="group" aria-label="Stav zakázky"' in akce
+    assert 'data-potvrdit-ano="Uzavřít bez dokladu"' in akce
+    assert 'class="stav-zakazky-detail"' in detail_zakazky and 'class="stav-zakazky-detail"' not in akce
     formular = client.get(f"{loc}/vystavit?typ=faktura")
     assert formular.status_code == 200 and "Jana Dvořáková" in formular.text
 
@@ -48,6 +49,7 @@ def test_faktura_cely_tok():
     assert f'<td class="hlavni doklad-faktura"><a href="/faktury/{fid}">FV' in vse  # faktura fialově (#57)
     zakazka = client.get(loc).text
     assert "Vystavit fakturu" not in zakazka and "vyúčtovaná" in zakazka
+    assert "data-insert-sekce" not in zakazka and 'role="group" aria-label="Stav zakázky"' not in zakazka
 
     r = client.post(f"/faktury/{fid}/uhrady", data={"castka": "5000"})
     assert r.status_code == 422 and "vyšší" in r.text

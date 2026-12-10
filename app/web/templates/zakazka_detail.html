@@ -7,13 +7,53 @@
   <a href="/zakazky" role="button" class="zpet">Zpět</a>
   {% if doklad %}
     <a href="/faktury/{{ doklad.id }}" role="button">{{ doklad.nazev_typu }} {{ doklad.cislo }}</a>
-    <hr>
   {% elif zakazka.polozky %}
     {# #208: odběratele faktury jde vybrat i v okně vystavení – zakázka bez zákazníka už nevadí #}
     <a href="/zakazky/{{ zakazka.id }}/vystavit?typ=faktura" role="button" data-okno>Vystavit fakturu</a>
     <a href="/zakazky/{{ zakazka.id }}/vystavit?typ=vyuctovani" role="button" class="outline" data-okno>Vyúčtování</a>
-    <hr>
   {% endif %}
+  {% if lze_menit %}
+    <hr>
+    <p class="nadpis-akci">Přidat materiál</p>
+    <a href="/zakazky/{{ zakazka.id }}/cenik?typ=material" role="button" class="secondary" data-okno data-insert-sekce="polozky-material"
+       title="Materiál z ceníku (Insert ve vybraném oddílu)" aria-label="Materiál z ceníku">Z ceníku</a>
+    {# #188: materiál dříve vydaný na vozidlo – zaškrtávátka a hromadné vložení #}
+    <a href="/zakazky/{{ zakazka.id }}/historie" role="button" class="secondary" data-okno
+       title="Materiál dříve vydaný na vozidlo této zakázky" aria-label="Materiál z historie vozidla">Z historie</a>
+    <a href="/cenik/import?zakazka_id={{ zakazka.id }}" role="button" class="secondary" data-okno
+       title="Import dílů z dodacího listu LKQ (CSV nebo PDF) – do zakázky i do ceníku">Z dodacího listu LKQ</a>
+    <a href="/zakazky/{{ zakazka.id }}/polozky/nova?typ=material" role="button" class="secondary" data-okno
+       title="Nový materiál – jen do zakázky, nebo i do ceníku">Nový materiál</a>
+    <hr>
+    <p class="nadpis-akci">Přidat práci</p>
+    <a href="/zakazky/{{ zakazka.id }}/cenik?typ=prace" role="button" class="secondary" data-okno data-insert-sekce="polozky-prace"
+       title="Práce z ceníku (Insert ve vybraném oddílu)" aria-label="Práce z ceníku">Z ceníku</a>
+    <a href="/zakazky/{{ zakazka.id }}/polozky/nova?typ=prace" role="button" class="secondary" data-okno
+       title="Nová práce – jen do zakázky, nebo i do ceníku">Nová práce</a>
+  {% endif %}
+  {% if not doklad %}
+    <hr>
+    <p class="nadpis-akci">Stav zakázky</p>
+  <div class="zmena-stavu neni-tisk" role="group" aria-label="Stav zakázky">
+    <form method="post" action="/zakazky/{{ zakazka.id }}/stav" class="prepinac-stavu">
+      {% for s in StavZakazky.OTEVRENE %}
+        <button type="submit" name="stav" value="{{ s }}" class="stav-tlacitko secondary{% if s == zakazka.stav %} aktivni{% endif %}"
+                {% if s == zakazka.stav %}aria-pressed="true" disabled{% endif %}
+                {% if s == 'hotovo' %}title="Vozidlo předané zákazníkovi. Zakázka zůstává otevřená, dokud není doklad."{% endif %}>{{ StavZakazky.NAZVY[s] }}</button>
+      {% endfor %}
+    </form>
+    {# #90: jiné znění než štítek „Uzavřeno“ u zakázky s dokladem #}
+    <form method="post" action="/zakazky/{{ zakazka.id }}/stav" class="prepinac-stavu"
+          {% if not zakazka.uzavrena_bez_dokladu %}data-potvrdit="Uzavřít zakázku {{ zakazka.cislo }} bez dokladu (např. záruka)?&#10;&#10;Nebude vyúčtovaná a přesune se mezi uzavřené zakázky s označením „bez dokladu“." data-potvrdit-ano="Uzavřít bez dokladu"{% endif %}>
+      <input type="hidden" name="stav" value="predano"><input type="hidden" name="bez_dokladu" value="1">
+      <button type="submit" class="stav-tlacitko secondary{% if zakazka.uzavrena_bez_dokladu %} aktivni{% endif %}"
+              {% if zakazka.uzavrena_bez_dokladu %}aria-pressed="true" disabled{% endif %}>
+        {{ 'Uzavřeno bez dokladu' if zakazka.uzavrena_bez_dokladu else 'Uzavřít bez dokladu' }}</button>
+    </form>
+    <p class="napoveda-stavu tlumene">Zakázka zůstává otevřená, dokud není doklad.</p>
+  </div>
+  {% endif %}
+  <hr>
   {% if not doklad %}<a href="/zakazky/{{ zakazka.id }}/upravit" role="button" class="secondary" data-okno>Upravit zakázku</a>{% endif %}
   <a href="/zakazky/{{ zakazka.id }}/tisk?tisk=1" role="button" class="secondary outline tlacitko-tisk" target="_blank"
      title="Zakázkový list A4 – tisk nebo uložení do PDF">Tisk / PDF</a>
@@ -24,34 +64,20 @@
     <hr>
     {{ tlacitko_smazat('/zakazky/%d/smazat' % zakazka.id, 'Smazat zakázku', '', nelze_smazat) }}
   {% endif %}
+  {% if lze_menit %}
+  <p class="klavesy tlumene"><kbd>Insert</kbd> ceník oddílu · <kbd>↑</kbd> <kbd>↓</kbd> výběr řádku ·
+    <kbd>Enter</kbd> upravit · <kbd>Delete</kbd> odebrat po potvrzení · <kbd>Esc</kbd> zpět</p>
+  {% else %}
+  <p class="klavesy tlumene"><kbd>Esc</kbd> zpět</p>
+  {% endif %}
 {% endblock %}
 {% block content %}
 
-{# nástrojová lišta: přepínání stavu vlevo (#61), číslo uprostřed #}
 <div class="nadpis-radek nadpis-na-stred">
-  {# stav jen jednou: u vyúčtované zakázky štítek, jinak přepínač (aktuální stav zvýrazněný) #}
-  <h1>Zakázka {{ zakazka.cislo }}{% if doklad %} {{ stav(zakazka) }}{% endif %}</h1>
+  <h1>Zakázka {{ zakazka.cislo }}</h1>
+  <div class="stav-zakazky-detail"><span class="tlumene">Stav</span> {{ stav(zakazka) }}</div>
   {% if doklad %}
   <span class="tlumene neni-tisk">Zakázka je vyúčtovaná – pro změny nejdřív smažte doklad.</span>
-  {% else %}
-  <div class="zmena-stavu neni-tisk" role="group" aria-label="Stav zakázky">
-    <form method="post" action="/zakazky/{{ zakazka.id }}/stav" class="prepinac-stavu">
-      {% for s in StavZakazky.OTEVRENE %}
-        <button type="submit" name="stav" value="{{ s }}" class="stav-tlacitko{% if s == zakazka.stav %} aktivni{% endif %}"
-                {% if s == zakazka.stav %}aria-pressed="true" disabled{% endif %}
-                {% if s == 'hotovo' %}title="Vozidlo předané zákazníkovi. Zakázka zůstává otevřená, dokud není doklad."{% endif %}>{{ StavZakazky.NAZVY[s] }}</button>
-      {% endfor %}
-    </form>
-    {# #90: jiné znění než štítek „Uzavřeno“ u zakázky s dokladem #}
-    <form method="post" action="/zakazky/{{ zakazka.id }}/stav" class="prepinac-stavu"
-          {% if not zakazka.uzavrena_bez_dokladu %}data-potvrdit="Uzavřít zakázku {{ zakazka.cislo }} bez dokladu (např. záruka)?&#10;&#10;Nebude vyúčtovaná a přesune se mezi uzavřené zakázky s označením „bez dokladu“." data-potvrdit-ano="Uzavřít bez dokladu"{% endif %}>
-      <input type="hidden" name="stav" value="predano"><input type="hidden" name="bez_dokladu" value="1">
-      <button type="submit" class="stav-tlacitko{% if zakazka.uzavrena_bez_dokladu %} aktivni{% endif %}"
-              {% if zakazka.uzavrena_bez_dokladu %}aria-pressed="true" disabled{% endif %}>
-        {{ 'Uzavřeno bez dokladu' if zakazka.uzavrena_bez_dokladu else 'Uzavřít bez dokladu' }}</button>
-    </form>
-    <p class="napoveda-stavu">Zakázka zůstává otevřená, dokud není doklad.</p>
-  </div>
   {% endif %}
 </div>
 
@@ -109,35 +135,13 @@
   </section>
 </div>
 
-{# položky ve dvou mřížkách: nahoře materiál, pod ním práce; každá má vlastní tlačítka Z ceníku / Ruční.
-   Upravit je vlevo v řádku, Smazat na pravém okraji řádku (#103), obě svisle na středu; dvojklik = upravit,
-   Delete = odebrat vybraný řádek (s dotazem), Smazat maže hned. #}
+{# Upravit a Smazat patří k jednotlivým řádkům (#103). #}
 {% macro mrizka_polozek(typ, radky, nazev, prazdne) %}
 <section class="sekce-polozek" id="polozky-{{ typ }}">
-{# titulek (#41): velký nadpis oddílu (pevná šířka, aby tlačítka v obou oddílech začínala pod sebou),
-   krátká stejně široká tlačítka Ceník · Nový · Import (Import jen u materiálu, u práce je místo volné),
-   vpravo počet položek a částka (#26) #}
-<div class="titulek-mrizky tlacitka-vlevo">
+<div class="titulek-mrizky">
   <h2 class="nadpis-oddilu">{{ nazev }}</h2>
-  {% if lze_menit %}<span class="tlacitka-mrizky neni-tisk">
-    <a href="/zakazky/{{ zakazka.id }}/cenik?typ={{ typ }}" role="button" data-okno data-insert
-       title="{{ nazev }} z ceníku (klávesa Insert ve vybraném oddílu)" aria-label="{{ nazev }} z ceníku">Ceník</a>
-    {% if typ == 'material' %}
-    {# #188: materiál dříve vydaný na vozidlo – zaškrtávátka a hromadné vložení #}
-    <a href="/zakazky/{{ zakazka.id }}/historie" role="button" class="secondary outline" data-okno
-       title="Materiál dříve vydaný na vozidlo této zakázky" aria-label="Materiál z historie vozidla">Z historie</a>
-    {% endif %}
-    <a href="/zakazky/{{ zakazka.id }}/polozky/nova?typ={{ typ }}" role="button" class="secondary outline" data-okno
-       title="{{ 'Nová práce' if typ == 'prace' else 'Nový materiál' }} – jen do zakázky, nebo i do ceníku"
-       aria-label="{{ 'Nová práce' if typ == 'prace' else 'Nový materiál' }}">Nový</a>
-    {% if typ == 'material' %}
-    {# #8: import dodacího listu LKQ – zaškrtnuté díly do zakázky i do ceníku #}
-    <a href="/cenik/import?zakazka_id={{ zakazka.id }}" role="button" class="secondary outline" data-okno
-       title="Import dílů z dodacího listu LKQ (CSV) – do zakázky i do ceníku" aria-label="Import z dodacího listu LKQ">Import</a>
-    {% else %}<span class="misto-tlacitka" aria-hidden="true"></span>{% endif %}
-  </span>{% endif %}
   {% set n = radky|length %}
-  <span class="tlumene souhrn-mrizky">{{ n|polozek }}{% if radky %} · {{ (rek.material if typ == 'material' else rek.prace)|penize }} {{ nast.mena }} bez DPH{% endif %}</span>
+  <span class="tlumene souhrn-mrizky">{{ n|polozek }} · {{ (rek.material if typ == 'material' else rek.prace)|penize }} {{ nast.mena }} bez DPH</span>
 </div>
 {% if radky %}
 <div class="overflow-auto">
@@ -201,9 +205,7 @@
 </table>
 </div>
 {% else %}
-<p class="prazdna-mrizka tlumene">{{ prazdne }}
-  {% if lze_menit %}<a href="/zakazky/{{ zakazka.id }}/cenik?typ={{ typ }}" data-okno>Přidat z ceníku</a> nebo
-  <a href="/zakazky/{{ zakazka.id }}/polozky/nova?typ={{ typ }}" data-okno>zadat ručně</a>.{% endif %}</p>
+<p class="prazdna-mrizka tlumene">{{ prazdne }}</p>
 {% endif %}
 </section>
 {% endmacro %}
