@@ -14,7 +14,7 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 
-from app.api import prijem as api_prijem, sklad as api_sklad, vozidla as api_vozidla, zakazky as api_zakazky
+from app.api import lkq as api_lkq, prijem as api_prijem, sklad as api_sklad, vozidla as api_vozidla, zakazky as api_zakazky
 from app.services import ChybaValidace, NenalezenoError, api_klice
 from app.zaznam import log
 
@@ -27,7 +27,8 @@ Pravidla:
 - Ceny jsou bez DPH, jako text s desetinnou tečkou. Ve starých zakázkách se ceny nemění, vystavené doklady nikdy.
 - Kód dílu se v hledání porovnává i bez mezer a teček (25.011.00 = 2501100); předpona výrobce je první slovo (UFI, BO…).
 - Každá hromadná změna se zálohuje a zapíše do deníku úprav v aplikaci.
-- Výjimka: příjem vozidla (uloz_prijem) se ukládá rovnou, bez náhledu – je to jen podklad pro zakázku."""
+- Výjimka: příjem vozidla (uloz_prijem) se ukládá rovnou, bez náhledu – je to jen podklad pro zakázku.
+- LKQ (lkq_ceny, lkq_dodaci_listy) jen čte: ceny nikam nezapisuj a nic neobjednávej."""
 
 mcp = MCPServer(name="Autoservis", instructions=POKYNY)
 
@@ -274,6 +275,28 @@ def uloz_prijem(data: dict) -> dict:
 def smaz_prijem(prijem_id: str) -> dict:
     with _spojeni("prijem") as (s, _):
         return api_prijem.smaz(s, prijem_id)
+
+
+# ---------------------------------------------------------------- LKQ (#258)
+
+LKQ_OPRAVNENI = ("prijem", "sklad")
+
+
+@mcp.tool(description="Aktuální ceny a sklad dílů u dodavatele LKQ podle přesných kódů LKQ se zkratkou výrobce "
+                      "(např. [\"UFI 25.011.00\"], nejvýš 100). Vrací nákup bez/s DPH, doporučený prodej bez/s DPH "
+                      "a kusy na pobočce i celkem; neznámé kódy v nenalezeno. Nic nezapisuje.")
+def lkq_ceny(kody: list[str]) -> dict:
+    with _spojeni(LKQ_OPRAVNENI) as (s, _):
+        return api_lkq.ceny(s, kody)
+
+
+@mcp.tool(description="Co přišlo od LKQ: nejdřív stáhne nové dodací listy (jako Zkontrolovat nové v importu LKQ), "
+                      "pak vrátí listy s položkami za posledních dni dní (1 = dnes, nejvýš 120), nejnovější nahoře. "
+                      "hledat filtruje položky podle názvu (bez ohledu na diakritiku, např. zrcatk) nebo kódu. "
+                      "Do zakázek ani ceníku nic nezapisuje.")
+def lkq_dodaci_listy(dni: int = 7, hledat: str = "") -> dict:
+    with _spojeni(LKQ_OPRAVNENI) as (s, _):
+        return api_lkq.dodaci_listy(s, dni, hledat)
 
 
 # ---------------------------------------------------------------- ASGI aplikace pro /mcp
