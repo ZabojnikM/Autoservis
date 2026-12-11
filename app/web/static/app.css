@@ -1664,9 +1664,11 @@ button.smazat-akce { border-radius: 4px; }
   :is(table.seznam-zakazek, table.seznam-vozidel, table.seznam-materialu, table.seznam-praci, table.seznam-zakazniku) td,
   :is(table.seznam-zakazek, table.seznam-vozidel, table.seznam-materialu, table.seznam-praci, table.seznam-zakazniku) th.razeni a {
     padding-left: 8px; padding-right: 10px; }
-  :is(table.seznam-zakazek, table.seznam-vozidel, table.seznam-materialu, table.seznam-praci, table.seznam-zakazniku) thead th {
+  :is(table.seznam-zakazek, table.seznam-vozidel, table.seznam-materialu, table.seznam-praci, table.seznam-zakazniku,
+     table.prijem-seznam) thead th {
     white-space: normal; }
   :is(table.seznam-zakazek, table.seznam-vozidel) td.sl-stk { white-space: normal; }
+  table.prijem-seznam td.stav-prijmu { white-space: normal; }  /* Příjem má už husté buňky; dlouhý stav smí na dva řádky */
   table.seznam-zakazek td.sl-vozidlo { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }
   table.seznam-zakazek td.sl-motor { max-width: 7rem; overflow: hidden; text-overflow: ellipsis; }
   table.seznam-zakazek td.sl-zakaznik { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; }

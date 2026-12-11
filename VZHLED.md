@@ -84,7 +84,7 @@ Odkaz s `data-esc` v levém sloupci je cíl klávesy Esc; s `data-hlidat-zmeny` 
   Hledání, okna, potvrzení, nápověda). Popisek pod QR kódem je tmavý, protože QR má vždy bílé pole.
 - Do šířky 1500 px (např. 1366×768) se seznamy vejdou vedle levého sloupce bez posouvání do strany:
   užší okraje buněk, záhlaví na dva řádky, štítek „po termínu“ pod datem STK a kratší vozidlo, zákazník,
-  model a název (celý text v bublině). Na 1920×1080 se nic nemění. Levý sloupec se při nedostatku výšky posouvá.
+  model a název (celý text v bublině). U Příjmu vozidel se záhlaví a dlouhý stav zalomí na dva řádky. Na 1920×1080 se nic nemění. Levý sloupec se při nedostatku výšky posouvá.
 - Nápověda kláves (?) popisuje tlačítka, jak jsou: Insert na zakázce otevře stránku Přidat z ceníku,
   Esc na zakázce a kartě vrací zpět; „zavře okno“ zůstává jen u skutečných oken.
 - Tisk (zakázkový list, faktura, karta vozidla) a PDF faktury jsou stejné jako v `main`;

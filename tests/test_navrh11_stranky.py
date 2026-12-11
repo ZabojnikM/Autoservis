@@ -371,6 +371,7 @@ def test_css_etapa5_tmavy_rezim_a_mensi_obrazovky():
     etapa = css.split("Návrh 11, etapa 5 (#265)", 1)[1]
     assert ".qr .tlumene { color: #4b5563; }" in etapa  # popisek na bílém poli QR čitelný i v tmavém režimu
     uzke = etapa.split("@media screen and (max-width: 1500px) {", 1)[1]
+    assert "table.prijem-seznam) thead th" in uzke and "table.prijem-seznam td.stav-prijmu { white-space: normal; }" in uzke
     for pravidlo in ("thead th {\n    white-space: normal; }", "td.sl-stk { white-space: normal; }",
                      "td.sl-vozidlo { max-width: 16rem;", "td.sl-zakaznik { max-width: 10rem;"):
         assert pravidlo in uzke, pravidlo
