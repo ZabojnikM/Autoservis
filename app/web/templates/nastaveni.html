@@ -2,7 +2,7 @@
 {% block title %}Nastavení{% endblock %}
 {% macro p(nazev, popisek, extra='', placeholder='') -%}
 <label>{{ popisek }}
-  <input type="text" name="{{ nazev }}" value="{{ nast[nazev] }}" placeholder="{{ placeholder }}" {{ extra|safe }}
+  <input type="text" form="formular-nastaveni" name="{{ nazev }}" value="{{ nast[nazev] }}" placeholder="{{ placeholder }}" {{ extra|safe }}
          {% if nazev in nast.chybejici_udaje|map(attribute=0)|list %}aria-invalid="true" title="Potřeba pro vystavení faktury"{% endif %}>
 </label>
 {%- endmacro %}
@@ -20,7 +20,16 @@
   (pole jsou označená červeně). Údaje servisu se tisknou na fakturu a zakázkový list.</p>
 {% endif %}
 
-<form method="post" action="/nastaveni" class="formular" id="formular-nastaveni" enctype="multipart/form-data">
+<form method="post" action="/nastaveni" class="formular" id="formular-nastaveni" enctype="multipart/form-data"></form>
+
+<nav class="rozcestnik-nastaveni" aria-label="Sekce nastavení">
+  <a href="#servis-doklady" class="secondary outline" role="button">Servis a doklady</a>
+  <a href="#propojeni" class="secondary outline" role="button">Propojení</a>
+  <a href="#zalohy-aktualizace" class="secondary outline" role="button">Zálohy a aktualizace</a>
+  <a href="#sprava-zabezpeceni" class="secondary outline" role="button">Správa a zabezpečení</a>
+</nav>
+<section class="sekce-nastaveni" id="servis-doklady" aria-labelledby="nadpis-servis-doklady">
+  <h2 id="nadpis-servis-doklady">Servis a doklady</h2>
   <fieldset class="panel">
     <legend>Horní lišta</legend>
     {# uprostřed horní lišty: logo a název firmy #}
@@ -28,8 +37,8 @@
     <div class="radek-loga">
       {% if nast.logo %}<img src="{{ nast.logo }}" alt="Logo" class="nahled-loga">{% endif %}
       <label>Logo (PNG, JPG, SVG nebo WebP, nejvýš 500 kB)
-        <input type="file" name="logo_soubor" accept="image/png,image/jpeg,image/svg+xml,image/webp"></label>
-      {% if nast.logo %}<label class="volba"><input type="checkbox" name="smazat_logo" value="1"> smazat logo</label>{% endif %}
+        <input form="formular-nastaveni" type="file" name="logo_soubor" accept="image/png,image/jpeg,image/svg+xml,image/webp"></label>
+      {% if nast.logo %}<label class="volba"><input form="formular-nastaveni" type="checkbox" name="smazat_logo" value="1"> smazat logo</label>{% endif %}
     </div>
     <p class="tlumene poznamka">Prázdný název = název servisu níže. Logo se ukáže vlevo od názvu.</p>
   </fieldset>
@@ -48,7 +57,7 @@
       {{ p('vystavil', 'Vystavil (jméno na dokladu)') }}
     </div>
     {# #52: plátce DPH hned u DIČ – povinnost DIČ s ním souvisí #}
-    <label class="volba"><input type="checkbox" name="platce_dph" value="1" {% if nast.platce_dph %}checked{% endif %}>
+    <label class="volba"><input form="formular-nastaveni" type="checkbox" name="platce_dph" value="1" {% if nast.platce_dph %}checked{% endif %}>
       jsem <strong>plátce DPH</strong></label>
     <p class="tlumene poznamka">DIČ je povinné jen pro plátce DPH. Neplátce ho může nechat prázdné, nebo vyplnit
       (identifikovaná osoba) – faktura ho pak uvede. Změna plátcovství se projeví u nově přidaných položek;
@@ -76,7 +85,7 @@
     <legend>Ceny a DPH</legend>
     <div class="mrizka">
       <label>Výchozí sazba DPH %
-        <input type="text" name="vychozi_dph" value="{{ nast.vychozi_dph|mnozstvi }}" inputmode="decimal" required>
+        <input form="formular-nastaveni" type="text" name="vychozi_dph" value="{{ nast.vychozi_dph|mnozstvi }}" inputmode="decimal" required>
       </label>
       {{ p('mena', 'Měna') }}
     </div>
@@ -88,20 +97,22 @@
     <div class="mrizka">
       {{ p('rada_faktura', 'Řada faktur', extra='required') }}
       {{ p('rada_vyuctovani', 'Řada vyúčtování', extra='required') }}
-      <label>Počet číslic <input type="number" name="cifry_cisla" value="{{ nast.cifry_cisla }}" min="1" max="8"></label>
-      <label>Splatnost (dní) <input type="number" name="splatnost_dni" value="{{ nast.splatnost_dni }}" min="0" max="365"></label>
+      <label>Počet číslic <input form="formular-nastaveni" type="number" name="cifry_cisla" value="{{ nast.cifry_cisla }}" min="1" max="8"></label>
+      <label>Splatnost (dní) <input form="formular-nastaveni" type="number" name="splatnost_dni" value="{{ nast.splatnost_dni }}" min="0" max="365"></label>
     </div>
     <p class="tlumene">{RRRR} = rok, {RR} = rok dvojmístně. Např. <code>FV{RRRR}</code> a 4 číslice → FV{{ dnes_rok() }}0001.
       Řada začíná každý rok od 1. Variabilní symbol = číslice z čísla dokladu, u vyúčtování s 9 na začátku
       (FV{{ dnes_rok() }}0001 → {{ dnes_rok() }}0001, VY{{ dnes_rok() }}0001 → 9{{ dnes_rok() }}0001).
       Doklady převzaté ze starého systému si ponechávají svá původní čísla.</p>
-    <label><input type="checkbox" name="zaokrouhlit_hotovost" value="1" {% if nast.zaokrouhlit_hotovost %}checked{% endif %}>
+    <label><input form="formular-nastaveni" type="checkbox" name="zaokrouhlit_hotovost" value="1" {% if nast.zaokrouhlit_hotovost %}checked{% endif %}>
       doklady (faktury převodem i hotově, vyúčtování) <strong>zaokrouhlovat na celé koruny</strong></label>
     <label>Text pod položkami dokladu
-      <textarea name="text_pod_fakturou" rows="2" placeholder="např. Děkujeme za důvěru. Zapsán v živnostenském rejstříku…">{{ nast.text_pod_fakturou }}</textarea>
+      <textarea form="formular-nastaveni" name="text_pod_fakturou" rows="2" placeholder="např. Děkujeme za důvěru. Zapsán v živnostenském rejstříku…">{{ nast.text_pod_fakturou }}</textarea>
     </label>
   </fieldset>
-
+</section>
+<section class="sekce-nastaveni" id="propojeni" aria-labelledby="nadpis-propojeni">
+  <h2 id="nadpis-propojeni">Propojení</h2>
   <fieldset class="panel">
     <legend>Registr vozidel</legend>
     {{ p('api_klic_registr', 'API klíč (dataovozidlech.cz)', extra='autocomplete="off" spellcheck="false"') }}
@@ -117,10 +128,10 @@
     {# #246: přístup k API LKQ – klíč a tajemství se po uložení nezobrazují; prázdné pole je ponechá #}
     <div class="mrizka">
       <label>Klíč aplikace (Key)
-        <input type="password" name="lkq_klic" value="" autocomplete="off" spellcheck="false"
+        <input form="formular-nastaveni" type="password" name="lkq_klic" value="" autocomplete="off" spellcheck="false"
                placeholder="{{ 'uloženo – prázdné ponechá' if nast.lkq_klic else '' }}"></label>
       <label>Tajemství (Secret)
-        <input type="password" name="lkq_tajemstvi" value="" autocomplete="new-password" spellcheck="false"
+        <input form="formular-nastaveni" type="password" name="lkq_tajemstvi" value="" autocomplete="new-password" spellcheck="false"
                placeholder="{{ 'uloženo – prázdné ponechá' if nast.lkq_tajemstvi else '' }}"></label>
     </div>
     <div class="mrizka">
@@ -128,7 +139,7 @@
       {{ p('lkq_pobocka', 'Pobočka LKQ (branch)', extra='autocomplete="off" inputmode="numeric"') }}
     </div>
     {% if nast.lkq_klic or nast.lkq_tajemstvi %}
-    <label><input type="checkbox" name="lkq_smazat" value="1"> smazat uložený klíč a tajemství</label>
+    <label><input form="formular-nastaveni" type="checkbox" name="lkq_smazat" value="1"> smazat uložený klíč a tajemství</label>
     {% endif %}
     <p class="tlumene">Dodací listy z LKQ v okně <strong>Import dodacího listu LKQ</strong> a tlačítko <strong>Cena LKQ</strong>
       v kartě materiálu (aktuální nákupní cena, doporučená cena a sklad). Klíč a tajemství jsou v detailu aplikace
@@ -144,25 +155,6 @@
     <p class="tlumene">Rozhraní a MCP server pro boty v OpenBotu (sklad, zakázky, vozidla) – zapnutí a klíče:
       <a href="/nastaveni/api">API pro boty</a>.</p>
   </fieldset>
-
-  <fieldset class="panel">
-    <legend>Správa dat</legend>
-    <label><input type="checkbox" name="sprava_dat" value="1" {% if nast.sprava_dat %}checked{% endif %}>
-      zobrazit záložku <strong>Správa dat</strong></label>
-    <p class="tlumene">Záložka v horním menu s hromadnými úpravami skladu a databáze (např. sloučení dílů vedených
-      pod více kódy). Běžně je skrytá – zapněte ji, jen když s daty pracujete.</p>
-  </fieldset>
-
-  <fieldset class="panel">
-    <legend>Statistiky</legend>
-    <label><input type="checkbox" name="statistiky" value="1" {% if nast.statistiky %}checked{% endif %}>
-      zobrazit záložku <strong>Statistiky</strong></label>
-    <p class="tlumene">Výkon servisu po měsících a za rok: zakázky, materiál (prodej, nákup a výdělek jako odhad),
-      práce a hodiny, srovnání s minulým rokem. Běžně je skrytá.</p>
-  </fieldset>
-</form>
-
-{# #126: hromadné doplnění údajů vozidel z registru – mimo formulář nastavení #}
 <section class="formular" id="registr-hromadne">
   <fieldset class="panel">
     <legend>Doplnit údaje vozidel z registru</legend>
@@ -173,8 +165,29 @@
     {% include "_registr_beh.html" %}
   </fieldset>
 </section>
+</section>
+<section class="sekce-nastaveni" id="zalohy-aktualizace" aria-labelledby="nadpis-zalohy-aktualizace">
+  <h2 id="nadpis-zalohy-aktualizace">Zálohy a aktualizace</h2>
+<div hx-get="/nastaveni/zalohy" hx-trigger="load" hx-swap="outerHTML"></div>
+<div hx-get="/nastaveni/aktualizace" hx-trigger="load" hx-swap="outerHTML"></div>
+</section>
+<section class="sekce-nastaveni" id="sprava-zabezpeceni" aria-labelledby="nadpis-sprava-zabezpeceni">
+  <h2 id="nadpis-sprava-zabezpeceni">Správa a zabezpečení</h2>
+  <fieldset class="panel">
+    <legend>Správa dat</legend>
+    <label><input form="formular-nastaveni" type="checkbox" name="sprava_dat" value="1" {% if nast.sprava_dat %}checked{% endif %}>
+      zobrazit záložku <strong>Správa dat</strong></label>
+    <p class="tlumene">Záložka v horním menu s hromadnými úpravami skladu a databáze (např. sloučení dílů vedených
+      pod více kódy). Běžně je skrytá – zapněte ji, jen když s daty pracujete.</p>
+  </fieldset>
 
-{# #62: katalogy materiálu – mimo formulář nastavení (vlastní formuláře) #}
+  <fieldset class="panel">
+    <legend>Statistiky</legend>
+    <label><input form="formular-nastaveni" type="checkbox" name="statistiky" value="1" {% if nast.statistiky %}checked{% endif %}>
+      zobrazit záložku <strong>Statistiky</strong></label>
+    <p class="tlumene">Výkon servisu po měsících a za rok: zakázky, materiál (prodej, nákup a výdělek jako odhad),
+      práce a hodiny, srovnání s minulým rokem. Běžně je skrytá.</p>
+  </fieldset>
 <section class="formular" id="katalogy">
   <fieldset class="panel panel-katalogu">
     <legend>Katalogy materiálu</legend>
@@ -218,8 +231,6 @@
     </form>
   </fieldset>
 </section>
-
-{# #71: instalátor zástupce pro Windows – Autoservis ve vlastním okně (navazuje na #18) #}
 <section class="formular" id="zastupce">
   <fieldset class="panel">
     <legend>Aplikace v samostatném okně (Windows)</legend>
@@ -241,8 +252,6 @@
     </ol>
   </fieldset>
 </section>
-
-{# #225: záznam událostí aplikace #}
 <section class="formular" id="zaznam">
   <fieldset class="panel">
     <legend>Záznam událostí</legend>
@@ -252,8 +261,6 @@
        <a href="/nastaveni/zaznam/stahnout" role="button" class="secondary outline">Stáhnout</a></p>
   </fieldset>
 </section>
-
-{# #219: změna PINu pro vstup do Nastavení #}
 <section class="formular" id="pin">
   <fieldset class="panel">
     <legend>PIN pro Nastavení</legend>
@@ -267,10 +274,5 @@
     </form>
   </fieldset>
 </section>
-
-{# #76: zálohy databáze – načte se zvlášť (sdílený disk může odpovídat pomalu) #}
-<div hx-get="/nastaveni/zalohy" hx-trigger="load" hx-swap="outerHTML"></div>
-
-{# verze a aktualizace z gitu – načte se zvlášť, aby git nezdržoval stránku #}
-<div hx-get="/nastaveni/aktualizace" hx-trigger="load" hx-swap="outerHTML"></div>
+</section>
 {% endblock %}

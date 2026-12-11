@@ -1,3 +1,4 @@
+{% from "_pridat_makra.html" import zaskrtni_vysledky %}
 {% from "_makra.html" import kopirovat %}
 {# #188: tabulka okna Z historie – jeden řádek na díl (poslední použití, počet použití), zaškrtávátko a množství.
    Cena: díl v ceníku = aktuální cena z ceníku, jinak cena ze starší zakázky (mimo ceník). #}
@@ -8,7 +9,7 @@
   <colgroup><col class="sl-vyber"><col class="sl-kod"><col><col class="sl-naposledy"><col class="sl-pocet"><col class="sl-cena-mj"><col class="sl-cena"><col class="sl-mnozstvi"></colgroup>
   <thead><tr><th class="sl-vyber">{% if okno %}<input type="checkbox" aria-label="Označit vše" tabindex="-1"
       onchange="this.closest('table').querySelectorAll('[name=vybrano]').forEach(c => c.checked = this.checked)">
-      {%- else %}<input type="checkbox" aria-label="Označit vše" title="Označit vše" tabindex="-1" data-oznacit-tabulku>{% endif %}</th>
+      {%- else %}{{ zaskrtni_vysledky() }}{% endif %}</th>
     <th>Kód</th><th>Název</th><th>Naposledy</th><th class="cislo">Použito</th>
     <th class="cislo">Cena bez DPH</th>
     <th class="cislo">{% if nast.platce_dph %}Cena s DPH{% endif %}</th><th class="cislo">Množství</th></tr></thead>

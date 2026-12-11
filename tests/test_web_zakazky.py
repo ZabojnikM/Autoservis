@@ -279,7 +279,7 @@ def test_detail_prazdne_zakazky_poradi_akci():
     tlacitka = re.findall(r'<a [^>]*role="button"[^>]*>([^<]+)</a>', akce)
     assert tlacitka == [
         "Zpět", "Z ceníku", "Nový materiál",
-        "Z ceníku", "Nová práce", "Upravit zakázku", "Tisk / PDF",
+        "Z ceníku", "Nová práce", "Upravit zakázku", "Tisk",
     ]
     assert "/zakazky/nova" not in akce
     assert "data-okno" not in akce  # Návrh 11 (#263): přidávání a formuláře jsou stránky, ne okna

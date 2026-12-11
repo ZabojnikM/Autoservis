@@ -33,7 +33,7 @@ def test_faktura_cely_tok():
     assert tlacitka == [
         "Zpět", "Faktura", "Vyúčtování",
         "Z ceníku", "Nový materiál",
-        "Z ceníku", "Nová práce", "Upravit zakázku", "Tisk / PDF",
+        "Z ceníku", "Nová práce", "Upravit zakázku", "Tisk",
     ]  # #268: V detailu otevřené zakázky není Nová zakázka
     assert 'class="zmena-stavu neni-tisk" role="group" aria-label="Stav zakázky"' in akce
     assert 'data-potvrdit-ano="Zavřít bez dokladu"' in akce
@@ -197,7 +197,7 @@ def test_vyuctovani_bez_evidence_uhrad_zachova_qr(session):
     assert "Způsob platby" not in detail
     assert "Zapsat úhradu" not in detail
     assert f'href="{doklad}/tisk?tisk=1" target="_blank"' in detail
-    assert 'class="secondary outline tlacitko-tisk">Tisk / PDF</a>' in detail
+    assert 'class="secondary outline tlacitko-tisk">Tisk</a>' in detail
     seznam = client.get("/faktury", params={"filtr": "vyuctovani"}).text
     assert doklad in seznam and ">Celkem" in seznam
     assert "Zbývá" not in seznam and "Neuhrazeno" not in seznam and "Uhrazeno</span>" not in seznam

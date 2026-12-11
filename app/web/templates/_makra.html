@@ -126,6 +126,10 @@
 hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" hx-push-url="true"
 {%- endmacro %}
 
+{% macro volitelne_sloupce(seznam, popisek) -%}
+<label class="volba-sloupcu"><input type="checkbox" data-volba-sloupcu="{{ seznam }}"> {{ popisek }}</label>
+{%- endmacro %}
+
 {% macro hledani_seznamu(placeholder, autofocus=True, napoveda=None) -%}
 {# Pole hledání ve formuláři .filtr: filtruje při psaní a zachová řazení.
    Výčet prohledávaných údajů je v bublině. #}
@@ -308,7 +312,7 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
   {% if zprava %}<p class="uspech">{{ zprava }}</p>{% endif %}
   <button type="button" class="secondary outline otevrit-okno"
           hx-get="/zakaznici/okno" hx-vals='{"pole": "{{ pole_vyberu }}"}' hx-target="#okno-obsah"
-          hx-on::after-request="document.getElementById('okno-databaze').showModal()">📋 Databáze zákazníků – najít a vložit</button>
+          hx-on::after-request="if (event.detail.successful) otevriDatabazi(this)">📋 Databáze zákazníků – najít a vložit</button>
   {{ vyber_zakaznika(pole_vyberu, vybrany=vybrany, novy=True, bez=True,
                      vychozi=zvoleno if zvoleno in ('novy', 'bez') else vychozi) }}
   <div class="novy-zakaznik">

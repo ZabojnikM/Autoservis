@@ -14,16 +14,17 @@
   <fieldset class="panel">
     <legend>Zákazník</legend>
     {{ pole('nazev', 'Jméno a příjmení / název firmy', hodnoty, povinne=True, extra='autofocus') }}
+    <div class="mrizka">
+      {{ pole('telefon', 'Telefon', hodnoty, typ='tel') }}
+      {{ pole('email', 'E-mail', hodnoty, typ='email') }}
+    </div>
+    <details class="udaje-navic"{% if not zakaznik or chyba %} open{% endif %}>
+    <summary>Adresa a údaje pro fakturaci</summary>
     {{ pole('ulice', 'Ulice a č. p.', hodnoty) }}
     <div class="mrizka mrizka-psc">
       {{ pole('psc', 'PSČ', hodnoty) }}
       {{ pole('mesto', 'Město', hodnoty) }}
     </div>
-    <div class="mrizka">
-      {{ pole('telefon', 'Telefon', hodnoty, typ='tel') }}
-      {{ pole('email', 'E-mail', hodnoty, typ='email') }}
-    </div>
-    {# IČO s tlačítkem přes celou šířku, DIČ pod ním (jako v okně nové zakázky) #}
     <div class="radek-s-tlacitky">
       <label class="roztahnout">IČO
         <input type="text" name="ico" value="{{ hodnoty.get('ico') or '' }}" inputmode="numeric" autocomplete="off">
@@ -32,6 +33,7 @@
               onclick="nactiZAres(this, '')">Načíst podle IČO</button>
     </div>
     {{ pole('dic', 'DIČ', hodnoty) }}
+    </details>
     {{ textove_pole('poznamka', 'Poznámka', hodnoty, radky=2) }}
   </fieldset>
 </form>

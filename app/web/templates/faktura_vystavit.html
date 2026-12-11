@@ -26,7 +26,7 @@
 {% if chybi_udaje %}
 <p class="chyba">Fakturu nejde vystavit – v Nastavení chybí údaje servisu: <strong>{{ nast.chybejici_udaje_text }}</strong>.
   Bez nich by nebyla platným daňovým dokladem.
-  <a href="/nastaveni" target="_blank">Doplnit v Nastavení</a> (otevře se v nové kartě), pak okno zavřete a otevřete znovu.</p>
+  <a href="/nastaveni" target="_blank">Doplnit v Nastavení</a> (otevře se v nové kartě), potom tento formulář znovu načtěte.</p>
 {% elif not nast.udaje_vyplneny %}
 <p class="upozorneni-ram">Chybí údaje servisu: {{ nast.chybejici_udaje_text }}. Na vyúčtování budou chybět –
   <a href="/nastaveni" target="_blank">doplnit v Nastavení</a>.</p>
@@ -40,10 +40,14 @@
 {% endif %}
 
 {{ zacatek_formulare(url, 'formular-dokladu', okno, 'stredni') }}
+  {% if not okno %}<dl class="panel prehled-vystaveni">
+    <div><dt>Odběratel</dt><dd data-prehled-dokladu="odb_nazev">{{ hodnoty.get('odb_nazev') or 'Bez odběratele' }}</dd></div>
+    <div><dt>Vozidlo</dt><dd data-prehled-vozidla>{{ spz_dokladu or 'Bez vozidla' }}</dd></div>
+    <div><dt>Celkem</dt><dd><strong>{{ rek.celkem|penize }} {{ nast.mena }}</strong></dd></div>
+  </dl>{% endif %}
   <div class="uprava-panely">
     <fieldset class="panel">
       <legend>Doklad</legend>
-      {% if not okno %}<p class="tlumene souhrn-dokladu">{{ zakazka.polozky|length|polozek }} · <strong>{{ rek.celkem|penize }} {{ nast.mena }}</strong></p>{% endif %}
       {# #55: typ dokladu se volí tlačítkem v detailu zakázky, tady se už nepřepíná #}
       <input type="hidden" name="typ" value="{{ typ }}">
       {# #15: předpona řady je pevná (rok podle data vystavení), přepsat jde jen pořadové číslo #}

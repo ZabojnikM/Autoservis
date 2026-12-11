@@ -18,6 +18,11 @@
   </div>
 </div>
 
+<form method="get" action="/hledat" class="radek-s-tlacitky hledani-vysledku">
+  <input type="search" name="q" value="{{ q }}" aria-label="Hledaný výraz" placeholder="SPZ, VIN, zákazník nebo zakázka">
+  <button type="submit">Hledat</button>
+</form>
+
 {% if vysledek.prazdny %}
   <p>Nic nenalezeno.</p>
   {# 17 znaků = VIN (jde do pole VIN), jinak SPZ #}

@@ -120,7 +120,7 @@ def test_jednotny_vzhled_seznamu():
         text = client.get(url).text
         assert '<td class="hlavni' in text, url
     vozidla = client.get("/vozidla").text
-    assert '<td class="kod vin">' in vozidla and '<span class="prazdne">—</span>' in vozidla
+    assert '<td class="kod vin volitelny-sloupec">' in vozidla and '<span class="prazdne">—</span>' in vozidla
     cenik = client.get("/cenik").text
     assert 'class="cislo castka-hlavni"' in cenik and "<strong>" not in cenik.split("<tbody>")[1].split("</tbody>")[0]
     assert 'class="cislo castka-hlavni"' in client.get("/prace").text

@@ -34,18 +34,18 @@
     <label class="vybrat-soubor secondary outline" role="button" title="Dodací list LKQ z e-shopu jako CSV nebo PDF – díly se spárují s ceníkem podle kódu">Vybrat soubor…
       <input type="file" name="soubor" accept=".csv,.pdf,text/csv,application/pdf" required {% if not nast.lkq_nastaveno %}autofocus{% endif %}
              onchange="if (this.files.length) this.form.requestSubmit()"></label>
-    {% if not stranka %}<p class="tlumene poznamka">Dodací list LKQ jako CSV nebo PDF.</p>{% endif %}
+    {% if not stranka %}<p class="tlumene poznamka">CSV nebo PDF aktualizuje katalog. Do zakázky přidáte díly z její nabídky Dodací listy LKQ.</p>{% endif %}
   </form>
 {%- endmacro %}
 {% block akce %}
   {% if stranka %}
   {{ pridat.zpet(zakazka) }}
-  {% if dodaci_list %}{{ pridat.vlozit('import-lkq') }}{% elif lkq_radky %}{{ pridat.vlozit('import-lkq-api') }}{% endif %}
+  {% if dodaci_list %}{{ pridat.vlozit('import-lkq', nast.mena) }}{% elif lkq_radky %}{{ pridat.vlozit('import-lkq-api', nast.mena) }}{% endif %}
   {{ pridat.odkud(zakazka, 'lkq') }}
   <hr>
   <p class="nadpis-akci">Dodací listy</p>
   {% if dodaci_list %}
-  <a href="/cenik/import?zakazka_id={{ zakazka.id }}" role="button" class="secondary" title="Zpět na seznam z LKQ a výběr jiného souboru">Jiný soubor</a>
+  <a href="/cenik/import?zakazka_id={{ zakazka.id }}" role="button" data-prepnout-vyber class="secondary" title="Zpět na seznam z LKQ a výběr jiného souboru">Jiný soubor</a>
   {% else %}
   {% if nast.lkq_nastaveno %}
   <button type="submit" form="import-lkq-api" class="secondary" formaction="/cenik/import/lkq/nove" formnovalidate
@@ -53,7 +53,6 @@
   {% endif %}
   {{ formular_souboru() }}
   {% endif %}
-  {% if dodaci_list or lkq_radky %}{{ pridat.vyber() }}{% endif %}
   {{ pridat.novy(zakazka, s_hledanim=False) }}
   {% else %}
   {% if okno %}
@@ -78,7 +77,7 @@
 {% block content %}
 {% if stranka %}
 {{ pridat.skryty_nadpis('Přidat materiál z dodacího listu LKQ') }}
-<div class="stranka-pridat">
+<div class="stranka-pridat" data-zakazka-vyberu="{{ zakazka.id }}">
 {% if dodaci_list %}
 <p class="hlavicka-listu">Dodací list <strong>{{ dodaci_list.cislo or '—' }}</strong>{% if dodaci_list.datum %} · {{ dodaci_list.datum }}{% endif %}{% if dodaci_list.dodavatel %} · {{ dodaci_list.dodavatel }}{% endif %}
   {% if dodaci_list.bez_dph is not none %}<span class="tlumene"> · celkem {{ dodaci_list.bez_dph|penize }} bez DPH / {{ dodaci_list.s_dph|penize }} s DPH</span>{% endif %}
@@ -122,7 +121,7 @@
     {% if lkq_radky %}
     <div class="overflow-auto seznam-lkq">
     <table class="striped tabulka-importu">
-      <thead><tr><th class="sl-vyber"></th><th>Kód</th><th>Název</th><th>Dodací list</th><th>Stav</th>
+      <thead><tr><th class="sl-vyber">{% if stranka %}{{ pridat.zaskrtni_vysledky() }}{% endif %}</th><th>Kód</th><th>Název</th><th>Dodací list</th><th>Stav</th>
         <th class="cislo">Nákup bez DPH</th><th class="cislo" title="Prodejní cena podle doporučené ceny LKQ (MOC)">Cena bez DPH</th>
         <th class="cislo">Cena s DPH</th><th class="cislo">Množství</th></tr></thead>
       <tbody>
@@ -166,7 +165,7 @@
   </div>
   <div class="overflow-auto">
   <table class="striped tabulka-importu">
-    <thead><tr><th class="sl-vyber"></th><th>Kód</th><th>Název</th><th>Dodací list</th><th>Stav</th>
+    <thead><tr><th class="sl-vyber">{% if stranka %}{{ pridat.zaskrtni_vysledky() }}{% endif %}</th><th>Kód</th><th>Název</th><th>Dodací list</th><th>Stav</th>
       <th class="cislo">Nákup bez DPH</th><th class="cislo" title="Prodejní cena podle doporučené ceny LKQ (MOC)">Cena bez DPH</th>
       <th class="cislo">Cena s DPH</th><th class="cislo">Množství</th></tr></thead>
     <tbody>
@@ -189,7 +188,7 @@
 </form>
 {% endif %}
 {% if stranka %}
-{% if dodaci_list or lkq_radky %}{{ pridat.pata(pozn='Uloží se jen zaškrtnuté položky: nákupní cena za kus, prodejní podle doporučené ceny LKQ (MOC). Nové položky a změny cen se zapíší i do ceníku. Množství je předvyplněné z dodacího listu.') }}
+{% if dodaci_list or lkq_radky %}{{ pridat.pata(pozn='Uloží se jen zaškrtnuté položky: nákupní cena za kus, prodejní podle doporučené ceny LKQ (MOC). Nové položky a změny cen se zapíší i do ceníku. Množství je předvyplněné z dodacího listu.', mena=nast.mena) }}
 {% elif not nast.lkq_nastaveno %}<p class="tlumene">Vyberte dodací list LKQ jako CSV nebo PDF tlačítkem Vybrat soubor… vlevo – nejdřív se ukáže náhled, nic se zatím neuloží.</p>{% endif %}
 </div>
 {% endif %}

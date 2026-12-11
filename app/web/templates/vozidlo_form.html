@@ -22,6 +22,8 @@
         {{ pole('znacka', 'Značka', hodnoty, placeholder='např. Škoda') }}
         {{ pole('model', 'Model / typ', hodnoty, placeholder='např. Octavia 1.9 TDI') }}
       </div>
+      <details class="udaje-navic"{% if not vozidlo or chyba %} open{% endif %}>
+      <summary>Technické údaje vozidla</summary>
       {{ pole_vin(hodnoty) }}
       <div class="mrizka">
         {{ pole('rok_vyroby', 'Rok výroby', hodnoty, extra='inputmode="numeric" pattern="(19|20)[0-9]{2}" title="Rok čtyřmi číslicemi, např. 2015"') }}
@@ -41,6 +43,7 @@
         {{ pole('datum_registrace', 'Datum 1. registrace', hodnoty, typ='date') }}
         {{ pole('termin_stk', 'Termín STK', hodnoty, typ='date') }}      </div>
       {% if hodnoty.get('motor') %}{{ pole('motor', 'Motor (starší popis)', hodnoty) }}{% endif %}
+      </details>
     </fieldset>
 
     <div>

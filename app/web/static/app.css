@@ -1841,3 +1841,24 @@ button.smazat-akce { border-radius: 4px; }
   .karta-vozidla .udaj.vin .udaj-hodnota { font-family: var(--pico-font-family-monospace); }
   .akce button[type="submit"][form="formular-dokladu"] { font-family: Arial, "Liberation Sans", sans-serif; }
 }
+
+/* Běžná pole zakázky a podrobnosti na vyžádání (#271). */
+.prijem-panely { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.panel-prace-zakazky { grid-column: 1 / -1; }
+.udaje-navic { margin-block: .5rem; }
+.udaje-navic > summary { cursor: pointer; font-weight: 600; }
+.udaje-navic[open] > summary { margin-bottom: .65rem; }
+.soucet-v-tlacitku { display: block; font-size: .82em; }
+.prehled-vystaveni { display: flex; flex-wrap: wrap; gap: .5rem 2rem; }
+.prehled-vystaveni dt { font-weight: 600; }
+.prehled-vystaveni dd { margin-inline: 0; }
+.hledani-vysledku { max-width: 46rem; margin-block: var(--mezera); }
+.hledani-vysledku :is(input, button) { margin: 0; }
+.rozcestnik-nastaveni { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: var(--mezera); }
+.sekce-nastaveni { scroll-margin-top: 6rem; margin-block: 1.5rem; }
+.sekce-nastaveni :is(#registr-hromadne, #katalogy, #zastupce, #zaznam, #pin, #lkq) { scroll-margin-top: 6rem; }
+.sekce-nastaveni > .panel { margin-bottom: var(--mezera); }
+.volba-sloupcu { margin: 0; white-space: nowrap; }
+.bez-volitelnych-sloupcu .volitelny-sloupec { display: none; }
+.aktualni-katalog { font-weight: 600; }
+.prijem-seznam .dalsi-krok { font-weight: 600; }

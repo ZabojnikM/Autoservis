@@ -1,3 +1,4 @@
+{% from "_pridat_makra.html" import zaskrtni_vysledky %}
 {% from "_makra.html" import kopirovat %}
 {# Výsledky hledání v ceníku pro přidání do zakázky (okno Přidat z ceníku).
    okno=True: přidání přes HTMX, odpověď = znovu vykreslené okno s hláškou.
@@ -65,7 +66,7 @@
 {% set stranka = not okno %}
 <table class="vyber-cenik striped vyber-{{ typ_okna or 'vse' }}">
   <colgroup>{% if stranka %}<col class="sl-vyber">{% endif %}{% if ukaz_typ %}<col class="sl-typ">{% endif %}<col class="sl-kod"><col>{% if ukaz_zamenitelny %}<col class="sl-zamenitelny">{% endif %}{% if ukaz_mj %}<col class="sl-mj">{% endif %}{% if s_pouzitim %}<col class="sl-pocet">{% endif %}<col class="sl-cena-mj"><col class="sl-cena"><col class="sl-mnozstvi"></colgroup>
-  <thead><tr>{% if stranka %}<th class="sl-vyber"><input type="checkbox" aria-label="Označit vše" title="Označit vše" tabindex="-1" data-oznacit-tabulku></th>{% endif %}{% if ukaz_typ %}<th>Typ</th>{% endif %}<th>Kód</th><th>Název</th>{% if ukaz_zamenitelny %}<th>Zaměnitelný díl</th>{% endif %}{% if ukaz_mj %}<th>MJ</th>{% endif %}
+  <thead><tr>{% if stranka %}<th class="sl-vyber">{{ zaskrtni_vysledky() }}</th>{% endif %}{% if ukaz_typ %}<th>Typ</th>{% endif %}<th>Kód</th><th>Název</th>{% if ukaz_zamenitelny %}<th>Zaměnitelný díl</th>{% endif %}{% if ukaz_mj %}<th>MJ</th>{% endif %}
     {% if s_pouzitim %}<th class="cislo" title="Kolikrát byl díl použitý na zakázkách">Použito</th>{% endif %}
     <th class="cislo">Cena bez DPH</th>
     <th class="cislo">{% if nast.platce_dph %}Cena s DPH{% endif %}</th><th class="cislo">Množství</th></tr></thead>

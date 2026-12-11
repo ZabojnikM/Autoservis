@@ -20,6 +20,7 @@
 
   <fieldset class="panel">
     <legend>Cena</legend>
+    {% if nast.platce_dph %}<p class="tlumene napoveda">Zadejte cenu bez DPH nebo s DPH. Druhá částka se dopočítá.</p>{% endif %}
     <div class="mrizka dvojice-cen" data-dvojice="cena">
       {% if nast.platce_dph %}
         {{ pole('cena', 'Cena bez DPH', hodnoty, extra='inputmode="decimal" data-cena="bez"') }}

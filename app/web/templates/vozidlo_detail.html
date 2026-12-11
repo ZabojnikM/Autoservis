@@ -7,7 +7,7 @@
   <a href="/zakazky/nova?vozidlo_id={{ vozidlo.id }}" role="button" data-formular>Nová zakázka</a>
   <a href="/vozidla/{{ vozidlo.id }}/upravit" role="button" class="secondary" data-formular>Upravit vozidlo</a>
   <a href="/vozidla/{{ vozidlo.id }}/tisk?zalozka={{ zalozka }}&amp;tisk=1" target="_blank" rel="noopener"
-     role="button" class="secondary outline tlacitko-tisk" title="Karta vozidla A4 – tisk nebo uložení do PDF">Tisk / PDF</a>
+     role="button" class="secondary outline tlacitko-tisk" title="Karta vozidla A4 – tisk nebo uložení do PDF">Tisk</a>
   <hr>
   {{ tlacitko_smazat('/vozidla/%d/smazat' % vozidlo.id, 'Smazat vozidlo',
                      'Opravdu smazat vozidlo %s? Smazání nejde vrátit.' % vozidlo.spz,
@@ -17,6 +17,6 @@
 <div class="nadpis-radek">
   <h1 class="nadpis-spz">{{ 'bez SPZ' if vozidlo.spz.startswith('BEZSPZ') else vozidlo.spz }}</h1>
 </div>
-{% include "_vozidlo_panely.html" %}
 {% include "_vozidlo_historie.html" %}
+{% include "_vozidlo_panely.html" %}
 {% endblock %}

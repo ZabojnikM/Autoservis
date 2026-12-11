@@ -16,17 +16,18 @@
 {% if zakaznici %}
 <div class="overflow-auto">
 <table class="striped seznam-zakazniku klik-otevre">
-  <thead><tr>{{ zahlavi('nazev', 'Jméno / firma', stranka) }}{{ zahlavi('telefon', 'Telefon', stranka) }}{{ zahlavi('adresa', 'Adresa', stranka) }}{{ zahlavi('ico', 'IČO', stranka) }}<th>Vozidla</th></tr></thead>
+  <thead><tr>{{ zahlavi('nazev', 'Jméno / firma', stranka) }}{{ zahlavi('telefon', 'Telefon', stranka) }}<th>Vozidla</th>{{ zahlavi('adresa', 'Adresa', stranka) }}{{ zahlavi('ico', 'IČO', stranka) }}</tr></thead>
   <tbody>
   {% for k in zakaznici %}
     {% set detail = odkaz_na_detail(request, k.id, stranka) %}
     <tr data-otevrit="{{ detail }}" id="radek-{{ k.id }}" data-upravit="/zakaznici/{{ k.id }}/upravit">
       <td class="hlavni" title="{{ k.nazev }}"><a href="{{ detail }}">{{ k.nazev }}</a></td>
-      <td>{{ k.telefon|pomlcka }}</td>
+      <td class="kontakt-zakaznika">{% if k.telefon %}<a href="tel:{{ k.telefon }}">{{ k.telefon }}</a>{% else %}{{ none|pomlcka }}{% endif %}
+        {% if k.email %}<br><a href="mailto:{{ k.email }}">{{ k.email }}</a>{% endif %}</td>
+      <td>{% for v in k.vozidla %}<a href="/vozidla/{{ v.id }}">{{ spz(v.spz) }}</a> {% else %}{{ none|pomlcka }}{% endfor %}</td>
       {% set adr = adresa(k.ulice, k.psc, k.mesto)|trim %}
       <td title="{{ adr }}">{{ adr|pomlcka }}</td>
       <td>{{ k.ico|pomlcka }}</td>
-      <td>{% for v in k.vozidla %}<a href="/vozidla/{{ v.id }}">{{ spz(v.spz) }}</a> {% else %}{{ none|pomlcka }}{% endfor %}</td>
     </tr>
   {% endfor %}
   </tbody>

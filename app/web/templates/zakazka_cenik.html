@@ -20,7 +20,7 @@
 {% block akce %}{% if not okno %}
   {# Návrh 11 (#263): stránka místo okna – Zpět, Vložit vybrané, Odkud, Katalog, Výběr, Nový #}
   {{ pridat.zpet(zakazka, typ_okna or 'material') }}
-  {{ pridat.vlozit('vlozit-vybrane') }}
+  {{ pridat.vlozit('vlozit-vybrane', nast.mena) }}
   {% if typ_okna == 'material' %}
   {{ pridat.odkud(zakazka, 'cenik') }}
   {% if katalogy|length > 1 %}
@@ -29,20 +29,19 @@
   <nav class="prepinac-katalogu" aria-label="Katalog materiálu">
     {% for k in katalogy %}
     {% set aktivni = k.id == katalog.id %}
-    <a href="{{ adresa_okna }}&katalog={{ k.id }}" role="button" data-s-hledanim="q"
+    <a href="{{ adresa_okna }}&katalog={{ k.id }}" role="button" data-s-hledanim="q" data-prepnout-vyber
        class="secondary volba katalog-tlacitko{% if aktivni %} aktivni{% endif %}" {% if aktivni %}aria-current="true"{% endif %}
        title="{{ k.nadpis }} (Tab / Shift+Tab přepne)">{{ k.nazev }}</a>
     {% endfor %}
   </nav>
   {% endif %}
   {% endif %}
-  {{ pridat.vyber() }}
   {{ pridat.novy(zakazka, typ_okna or 'material') }}
 {% endif %}{% endblock %}
 {% block content %}
 {% if not okno %}
 {{ pridat.skryty_nadpis(nadpis_okna) }}
-<div class="stranka-pridat okno-cenik formular prijem siroky" data-bez-potvrzeni>
+<div class="stranka-pridat okno-cenik formular prijem siroky" data-bez-potvrzeni data-zakazka-vyberu="{{ zakazka.id }}">
   {% if hlaseni_chyba %}<p class="chyba" role="alert">{{ hlaseni_chyba }}</p>{% endif %}
   <div class="radek-hledani-okna">
     <input type="search" name="q" value="{{ q }}" placeholder="{{ 'Hledat materiál – kód, název nebo zaměnitelný díl…' if typ_okna == 'material' else 'Hledat práci – název nebo kód…' if typ_okna == 'prace' else 'Hledat v ceníku – název nebo kód…' }}"

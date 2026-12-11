@@ -67,7 +67,7 @@ def test_detail_nejisty_vin_a_chybejici_hodnoty(soubor):
     assert 'class="nejiste"' in vin  # nejistý VIN je označený
     assert "TovarniZnacka" in detail and "Palivo" in detail and "tajne" not in detail
     karty = re.findall(r'<h2 class="titulek-panelu">([^<]+)</h2>', detail)
-    assert karty == ["Vozidlo", "V databázi", "Technické údaje z registru", "Příjem"]  # #53: prohozené
+    assert karty == ["V databázi", "Vozidlo", "Technické údaje z registru", "Příjem"]
     prazdny = client.get("/prijem/x2").text
     assert prazdny.count("Neuvedeno") >= 4 and 'class="nejiste"' not in prazdny
     r = client.get("/prijem/neexistuje")

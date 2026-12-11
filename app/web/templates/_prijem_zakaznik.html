@@ -10,7 +10,7 @@
     </label>
     <button type="button" tabindex="-1" class="maly outline"
             hx-get="/zakaznici/okno" hx-vals='{"cil": "prijem"}' hx-target="#okno-obsah"
-            hx-on::after-request="document.getElementById('okno-databaze').showModal()">Vybrat</button>
+            data-fokus-po-vyberu="[name=k_nazev]" hx-on::after-request="if (event.detail.successful) otevriDatabazi(this)">Vybrat</button>
     <button type="button" tabindex="-1" class="maly secondary outline" data-vycistit-panel title="Vyprázdnit údaje o zákazníkovi"
             hx-get="/zakazky/nova/zakaznik" hx-target="#panel-zakaznik" hx-swap="outerHTML">
       <span class="mimo-novou-zakazku">Nový zákazník</span><span class="jen-nova-zakazka">Odebrat výběr</span>
@@ -23,13 +23,17 @@
   {% else %}
     <p class="tlumene stav-panelu">Nový zákazník – nebo nechte prázdné (bez zákazníka).</p>
   {% endif %}
+  <div class="mrizka">
+    {{ pole('k_telefon', 'Telefon', hz, typ='tel') }}
+    {{ pole('k_email', 'E-mail', hz, typ='email') }}
+  </div>
+  <details class="udaje-navic"{% if chyba or (not zakaznik and hz.get('k_nazev')) %} open{% endif %}>
+  <summary>Adresa a údaje pro fakturaci</summary>
   {{ pole('k_ulice', 'Ulice', hz) }}
   <div class="mrizka mrizka-psc">
     {{ pole('k_psc', 'PSČ', hz) }}
     {{ pole('k_mesto', 'Město', hz) }}
   </div>
-  {{ pole('k_telefon', 'Telefon', hz, typ='tel') }}
-  {{ pole('k_email', 'E-mail', hz, typ='email') }}
   {# IČO s tlačítkem přes celou šířku panelu, DIČ pod ním – v úzkém panelu by se pole IČO jinak zmáčklo #}
   <div class="radek-s-tlacitky">
     <label class="roztahnout">IČO
@@ -39,4 +43,5 @@
             onclick="nactiZAres(this, 'k_')">Načíst podle IČO</button>
   </div>
   {{ pole('k_dic', 'DIČ', hz) }}
+  </details>
 </fieldset>

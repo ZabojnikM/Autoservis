@@ -77,7 +77,7 @@
   </div>
   <div class="stavovy-radek"><span>Vozidel: {{ vozidla_zakaznika|length }}</span></div>
   {% else %}
-  <p class="prazdna-mrizka tlumene">Žádná vozidla. <a href="/vozidla/nove?zakaznik_id={{ k.id }}" data-formular>Přidat vozidlo</a></p>
+  <p class="prazdna-mrizka tlumene">Žádná vozidla.</p>
   {% endif %}
 
 {% elif zalozka == 'zakazky' %}

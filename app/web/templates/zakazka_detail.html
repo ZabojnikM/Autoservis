@@ -52,7 +52,7 @@
   <hr>
   {% if not doklad %}<a href="/zakazky/{{ zakazka.id }}/upravit" role="button" class="secondary">Upravit zakázku</a>{% endif %}
   <a href="/zakazky/{{ zakazka.id }}/tisk?tisk=1" role="button" class="secondary outline tlacitko-tisk" target="_blank"
-     title="Zakázkový list A4 – tisk nebo uložení do PDF">Tisk / PDF</a>
+     title="Zakázkový list A4 – tisk nebo uložení do PDF">Tisk</a>
   {% if not zakazka.je_otevrena %}
   <a href="/zakazky/nova" role="button" class="secondary outline" data-formular>Nová zakázka</a>
   {% endif %}

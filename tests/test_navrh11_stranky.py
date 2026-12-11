@@ -65,11 +65,12 @@ def test_stranka_z_ceniku_rozlozeni(session):
     assert r.status_code == 200 and "<html" in r.text and "data-zavrit-okno" not in r.text
     akce = _akce(r.text)
     poradi = [akce.index(t) for t in ("Zpět na zakázku", "Vložit vybrané", ">Odkud<", ">Ceník<", ">Historie vozidla<",
-                                      ">Dodací listy LKQ<", ">Výběr<", "Nový materiál")]
+                                      ">Dodací listy LKQ<", "Nový materiál")]
     assert poradi == sorted(poradi)
     assert "<kbd>" not in akce
     assert f'href="/zakazky/{z.id}#polozky-material" role="button" class="zpet" data-esc' in akce
-    assert 'form="vlozit-vybrane"' in akce and "data-pocet-vybranych" in akce
+    assert 'form="vlozit-vybrane"' in akce and "data-pocet-vybranych" in akce and "data-soucet-vybranych" in akce
+    assert "data-oznacit-vse" not in akce and "data-oznacit-tabulku" in r.text
     assert 'aria-current="page">Ceník</a>' in akce
     assert '<h1 class="jen-pro-ctecky">Přidat materiál z ceníku</h1>' in r.text
     assert 'class="str-hlava"' not in r.text and 'class="drobky"' not in r.text
@@ -184,7 +185,7 @@ def test_klavesy_stranek_pridat_v_app_js():
                    '"Odejít bez uložení změn?"', 'closest?.("#okno-formular .okno-historie")',
                    'closest?.("#okno-formular .okno-cenik")', "RADKY_NAPOVEDY.pridat",
                    # přepnutí katalogu (Tab) zachová označené řádky
-                   "const klicVyberuStranky = () => `vyber-stranky:", ".akce .prepinac-katalogu a[href]"):
+                   "autoservis-rozpracovany-vyber", ".akce .prepinac-katalogu a[href]"):
         assert znacka in js, znacka
 
 
@@ -214,7 +215,8 @@ def test_stranka_lkq_sloupce_jako_predloha_a_mnozstvi_z_listu(session):
     r = TestClient(app).get("/cenik/import", params={"zakazka_id": z.id})
     hlavicka = r.text.split("<thead>", 1)[1].split("</thead>", 1)[0]
     sloupce = re.findall(r"<th[^>]*>([^<]*)</th>", hlavicka)
-    assert sloupce == ["", "Kód", "Název", "Dodací list", "Stav", "Nákup bez DPH", "Cena bez DPH", "Cena s DPH",
+    assert "data-oznacit-tabulku" in hlavicka
+    assert sloupce == ["Kód", "Název", "Dodací list", "Stav", "Nákup bez DPH", "Cena bez DPH", "Cena s DPH",
                        "Množství"]
     assert re.search(rf'<tr data-vyber data-kod="NS LKQ 1" data-cena="1340', r.text)
     assert f'name="mnozstvi_{a.id}" value="2"' in r.text and re.search(r"1.621,40", r.text)
@@ -284,8 +286,9 @@ def test_formulare_u_zakazky_bez_viditelne_hlavicky(session):
         assert 'class="str-hlava"' not in html and 'class="drobky"' not in html, adresa
         assert f'<h1 class="jen-pro-ctecky">{nadpis}</h1>' in html, adresa
     doklad = klient.get(f"/zakazky/{z.id}/vystavit", params={"typ": "faktura"}).text
-    assert '<p class="tlumene souhrn-dokladu">2 položky · <strong>' in doklad
-    assert doklad.index("<legend>Doklad</legend>") < doklad.index('class="tlumene souhrn-dokladu"')
+    assert 'class="panel prehled-vystaveni"' in doklad
+    assert "data-prehled-dokladu" in doklad and "data-prehled-vozidla" in doklad and "<dt>Celkem</dt>" in doklad
+    assert doklad.index('class="panel prehled-vystaveni"') < doklad.index("<legend>Doklad</legend>")
     # v okně dál starý nadpis
     assert "str-hlava" not in klient.get(f"/zakazky/{z.id}/upravit", params={"okno": "1"}).text
 

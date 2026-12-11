@@ -76,6 +76,13 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
 - V **Zakázkách, Vozidlech, Zákaznících a Fakturách** vrátí **Zpět** i **Esc** z detailu do seznamu
   se stejným hledáním, filtry a řazením. Řádek, ze kterého jste detail otevřeli, zůstane vybraný,
   pokud je ve výsledcích.
+- V **Nové zakázce** a při úpravě jsou nahoře vozidlo a zákazník. Hned pod nimi jsou stav km a požadavek.
+  Technické údaje a údaje pro fakturaci lze rozbalit. Z výběru v databázi vrací **Esc** kurzor do původního pole.
+- Při **přidávání materiálu** má každý zdroj vlastní výběr. Při přepnutí si zapamatuje položky i množství.
+  Před odchodem z náhledu nahraného souboru LKQ se aplikace zeptá. Zaškrtávátko v záhlaví mění jen aktuálně zobrazené řádky.
+- Nad seznamem **Vozidla**, **Materiál** a **Práce** lze zobrazit další sloupce. Nastavení si pamatuje prohlížeč.
+- V **Nastavení** vedou odkazy na čtyři sekce. Uložit nastavení zapisuje běžné volby. Zálohy, aktualizace, registr
+  a správa katalogů mají samostatná tlačítka. Potvrzovací okno má ve výběru jako první **Zrušit**.
 - **Ovládání šipkami** (#185), když se nepíše do pole a není otevřené okno:
   - **Seznamy** (Zakázky, Vozidla, Zákazníci, Materiál, Práce, Faktury, Příjem): **↑/↓** vybere řádek (po otevření
     je vybraný první), **Enter** ho otevře, **←/→** přejde na sousední záložku hlavního menu
@@ -99,7 +106,7 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
     **Otevřít zakázku** nebo **Založit vozidlo**). U konfliktu SPZ / VIN se zobrazí upozornění.
     **Nová zakázka** otevře předvyplněný formulář s vybraným vozidlem a stavem tachometru.
     Sloupec **Další krok** říká, co tlačítko udělá. **Insert** tu nic nedělá.
-  - **Tisk / PDF na kartě vozidla** otevře samostatný list A4 s podrobnostmi vozidla a vybranou záložkou historie.
+  - **Tisk na kartě vozidla** otevře samostatný list A4 s podrobnostmi vozidla a vybranou záložkou historie.
   - **F1** nebo **otazník** v horní liště otevře okno s klávesami právě otevřené obrazovky. **Esc** ho zavře
     a šipky zase ovládají seznam.
   - **Stránky Přidat do zakázky** (Z ceníku materiálu i prací, Z historie, Z dodacího listu LKQ; #263) mají stejné
@@ -281,7 +288,7 @@ tests/
 2. Na zakázce s položkami v části **Uzavřít** vybrat **Faktura** nebo **Vyúčtování** → zkontrolovat data, odběratele a u faktury způsob platby → vystavit.
    Zakázka se tím uzavře. Doklad je kopie – už se nemění. Variabilní symbol = číslice z čísla dokladu,
    u vyúčtování s 9 na začátku (FV20260001 → 20260001, VY20260001 → 920260001).
-3. V detailu dokladu **Tisk / PDF** otevře tisk a **Otevřít PDF** zobrazí hotové PDF v nové záložce.
+3. V detailu dokladu **Tisk** otevře tisk a **Otevřít PDF** zobrazí hotové PDF v nové záložce.
    QR kód obsahuje celkovou částku dokladu. U faktury je dostupný při platbě převodem s účtem servisu,
    u vyúčtování s nastaveným účtem pro vyúčtování.
 4. Při chybě doklad smažte, opravte zakázku a vystavte jej znovu. Volné číslo lze vybrat při ruční opravě čísla na formuláři.

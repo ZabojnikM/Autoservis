@@ -34,7 +34,7 @@ document.addEventListener("htmx:confirm", (e) => {
   e.preventDefault();
   potvrd(e.detail.question, {ano: "Spustit"}).then((ano) => { if (ano) e.detail.issueRequest(true); });
 });
-function potvrd(text, {ano = "Ano", ne = "Ne", nebezpecne = false} = {}) {
+function potvrd(text, {ano = "Ano", ne = "Zrušit", nebezpecne = false} = {}) {
   const d = document.getElementById("okno-potvrzeni");
   d.querySelector(".potvrzeni-text").textContent = text;
   const bAno = d.querySelector(".potvrzeni-ano"), bNe = d.querySelector(".potvrzeni-ne");
@@ -46,7 +46,7 @@ function potvrd(text, {ano = "Ano", ne = "Ne", nebezpecne = false} = {}) {
     bNe.onclick = () => konec(false);
     d.oncancel = (e) => { e.preventDefault(); konec(false); };  // Esc = Ne
     d.showModal();
-    (ne === null || !nebezpecne ? bAno : bNe).focus();  // u mazání je výchozí Ne
+    (ne === null ? bAno : bNe).focus();
   });
 }
 const upozorni = (text) => potvrd(text, {ano: "OK", ne: null});
@@ -88,6 +88,11 @@ function ukazZpravu(text) {
                           chyba ? 8000 : 3000);
 }
 
+function otevriUdajePole(pole) {
+  for (let oddil = pole.closest?.("details"); oddil; oddil = oddil.parentElement.closest("details")) oddil.open = true;
+}
+document.addEventListener("invalid", (e) => otevriUdajePole(e.target), true);
+
 // ---- Chyba ve formuláři: kurzor do pole, kterého se týká (server ho pošle v data-pole), a zvýraznit ho.
 function oznacChybnePole(koren) {
   const hlaska = (koren || document).querySelector(".chyba[data-pole]");
@@ -97,6 +102,7 @@ function oznacChybnePole(koren) {
   const pole = rozsah.querySelector(`[name="${jmeno}"]`) ||
                rozsah.querySelector(`[name$="_${jmeno}"]`);  // pole s předponou (v_rok_vyroby, k_nazev…)
   if (!pole) return;
+  otevriUdajePole(pole);
   pole.setAttribute("aria-invalid", "true");
   pole.addEventListener("input", () => pole.removeAttribute("aria-invalid"), {once: true});
   pole.focus();
@@ -894,9 +900,11 @@ document.addEventListener("click", (e) => {
   }
 });
 document.addEventListener("click", (e) => {
-  // tlačítko Smazat přímo v řádku (položky zakázky) – maže hned, bez potvrzení
   const smazat = e.target.closest("[data-smazat-radek]");
-  if (smazat) { e.stopPropagation(); odesliPost(smazat.dataset.smazatRadek); }
+  if (!smazat) return;
+  e.stopPropagation();
+  potvrd(smazat.closest("tr")?.dataset.odebratText || "Odebrat položku ze zakázky?",
+    {ano: "Odebrat", nebezpecne: true}).then((ano) => { if (ano) odesliPost(smazat.dataset.smazatRadek); });
 });
 document.addEventListener("htmx:afterSettle", (e) => {
   if (e.detail.target.id !== "okno-formular-obsah") return;
@@ -1013,7 +1021,6 @@ function oznacVse(stav) {
     const c = zaskrtavatkoRadku(tr);
     if (c) { c.checked = stav; zapamatujRadek(tr); }
   });
-  if (!stav) oznaceneRadky.clear();
   obnovPocetVybranych();
 }
 function vybranyRadekVyberu() {
@@ -1034,6 +1041,7 @@ function vlozVybrane(jenRadek = null) {
   if (!form) return;
   if (jenRadek) {  // dvojklik: vloží jen tento řádek
     oznacVse(false);
+    oznaceneRadky.clear();
     oznacRadek(jenRadek, true);
   } else if (!oznaceneRadky.size) {  // nic označené → řádek pod kurzorem
     const tr = vybranyRadekVyberu();
@@ -1044,20 +1052,28 @@ function vlozVybrane(jenRadek = null) {
 }
 document.addEventListener("submit", (e) => {
   const form = e.target;
-  if (!form.closest?.(".stranka-pridat") && !document.querySelector(`.akce [form="${form.id}"]`)) return;
-  if (!strankaPridat()) return;
-  // tlačítko Zkontrolovat nové (LKQ) jen stahuje, výběr neřeší
-  if (e.submitter?.getAttribute("formaction")) return;
+  const stranka = strankaPridat();
+  if (!stranka) return;
+  const zakazka = stranka.dataset.zakazkaVyberu;
+  const zdroj = zdrojVyberu();
+  // Načtení souboru nebo obnovení dodacích listů nevkládá položky do zakázky.
+  if (form.id === "import-lkq-soubor" || e.submitter?.getAttribute("formaction")) {
+    if (zdroj === "import-lkq-api") vyberPodleZdroje[zdroj] = [...oznaceneRadky];
+    ulozPrechodVyberu(zakazka);
+    return;
+  }
+  if (form !== formularVyberu()) return;
   // označené řádky, které po hledání nejsou vidět, odejdou ve skrytých polích; hledání jde s nimi (chyba → stejný seznam)
   form.querySelectorAll("input[data-skryty-vyber]").forEach((i) => i.remove());
-  const pridej = (jmeno, hodnota) => form.append(Object.assign(document.createElement("input"),
-    {type: "hidden", name: jmeno, value: hodnota}));
+  const pridej = (jmeno, hodnota) => {
+    const pole = Object.assign(document.createElement("input"), {type: "hidden", name: jmeno, value: hodnota});
+    pole.dataset.skrytyVyber = "1";
+    form.append(pole);
+  };
   for (const r of oznaceneRadky.values()) {
     if ([...form.querySelectorAll(`input[type=checkbox][name="${r.jmeno}"]`)].some((c) => c.value === r.hodnota)) continue;
     pridej(r.jmeno, r.hodnota);
     if (r.mnozstvi) pridej(`mnozstvi_${r.hodnota}`, r.mnozstvi);
-    form.lastElementChild.dataset.skrytyVyber = "1";
-    form.lastElementChild.previousElementSibling.dataset.skrytyVyber = "1";
   }
   const q = strankaPridat().querySelector(".radek-hledani-okna input[type=search]");
   const skryteQ = form.querySelector("input[type=hidden][name=q]");
@@ -1076,8 +1092,6 @@ document.addEventListener("input", (e) => {  // psané množství řádek rovnou
 });
 document.addEventListener("click", (e) => {
   if (!strankaPridat()) return;
-  const vse = e.target.closest?.(".akce [data-oznacit-vse]");
-  if (vse) { oznacVse(vse.dataset.oznacitVse === "1"); return; }
   const krok = e.target.closest?.(".stranka-pridat tr[data-vyber] [data-krok]");
   if (krok) { const tr = krok.closest("tr"); setTimeout(() => oznacRadek(tr, true), 0); return; }
   // Nový materiál, katalog: text hledání jde s sebou (kód nového dílu, hledání v jiném katalogu)
@@ -1129,6 +1143,7 @@ document.addEventListener("keydown", (e) => {
   const radky = radkyVyberu(stranka);
   const vybrany = vybranyRadekVyberu();
   const hledani = stranka.querySelector(".radek-hledani-okna input[type=search], input[data-filtr-lkq]");
+  if (e.target.matches?.("[data-oznacit-tabulku]") && e.key === " ") return;
   const vHledani = e.target === hledani;
   const vMnozstvi = e.target.matches?.("input.vstup-mnozstvi");
   const vTextu = e.target.matches?.("input[type=search], input[type=text], textarea");
@@ -1176,19 +1191,45 @@ document.addEventListener("keydown", (e) => {
     hledani.setSelectionRange?.(konec, konec);
   }
 });
-// přepnutí katalogu načte jinou stránku: označené řádky se přenesou přes sessionStorage (jen pro tuto zakázku a typ)
-const klicVyberuStranky = () => `vyber-stranky:${location.pathname}:${new URLSearchParams(location.search).get("typ") || ""}`;
+// Rozpracovaný výběr držíme po zdrojích: stejné ID v ceníku a historii značí jiné položky.
+const KLIC_ROZPRACOVANEHO_VYBERU = "autoservis-rozpracovany-vyber";
+const zdrojVyberu = () => formularVyberu()?.id || "";
+let vyberPodleZdroje = {};
 document.addEventListener("click", (e) => {
-  if (!strankaPridat() || !e.target.closest?.(".akce .prepinac-katalogu a[href]")) return;
-  try { sessionStorage.setItem(klicVyberuStranky(), JSON.stringify([...oznaceneRadky])); } catch (_) { /* bez úložiště */ }
+  const zakazka = strankaPridat()?.dataset.zakazkaVyberu;
+  const odkaz = e.target.closest?.("a[data-prepnout-vyber]");
+  if (!zakazka || !odkaz || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+  const zdroj = zdrojVyberu();
+  if (zdroj === "import-lkq") {
+    e.preventDefault();
+    e.stopPropagation();
+    potvrd("Při přepnutí se zavře náhled načteného souboru LKQ. Pro nový náhled soubor znovu vyberte.",
+      {ano: "Přepnout zdroj"}).then((ano) => {
+        if (ano) { ulozPrechodVyberu(zakazka); location.href = odkaz.href; }
+      });
+    return;
+  }
+  if (zdroj) vyberPodleZdroje[zdroj] = [...oznaceneRadky];
+  ulozPrechodVyberu(zakazka);
 }, true);
-document.addEventListener("DOMContentLoaded", () => {
-  if (!strankaPridat()) return;
+function ulozPrechodVyberu(zakazka) {
   try {
-    const ulozene = sessionStorage.getItem(klicVyberuStranky());
-    sessionStorage.removeItem(klicVyberuStranky());
-    if (ulozene) for (const [k, v] of JSON.parse(ulozene)) oznaceneRadky.set(k, v);
-  } catch (_) { /* poškozený záznam: začít bez výběru */ }
+    sessionStorage.setItem(KLIC_ROZPRACOVANEHO_VYBERU, JSON.stringify({zakazka, zdroje: vyberPodleZdroje}));
+  } catch (_) { /* prohlížeč nepovolil úložiště */ }
+}
+document.addEventListener("DOMContentLoaded", () => {
+  try {
+    const ulozene = sessionStorage.getItem(KLIC_ROZPRACOVANEHO_VYBERU);
+    sessionStorage.removeItem(KLIC_ROZPRACOVANEHO_VYBERU);
+    if (!strankaPridat()) return;
+    if (ulozene) {
+      const vyber = JSON.parse(ulozene);
+      if (vyber.zakazka === strankaPridat().dataset.zakazkaVyberu) {
+        vyberPodleZdroje = vyber.zdroje;
+        for (const [klic, radek] of vyberPodleZdroje[zdrojVyberu()] || []) oznaceneRadky.set(klic, radek);
+      }
+    }
+  } catch (_) { /* nečitelný záznam: začít bez výběru */ }
   nactiOznaceni();
 });
 document.addEventListener("htmx:afterSettle", (e) => {
@@ -1227,3 +1268,52 @@ document.addEventListener("keydown", (e) => {
   document.activeElement?.blur?.();
   opustStranku(odkaz);
 }, true);
+
+function obnovPrehledDokladu() {
+  const form = document.getElementById("formular-dokladu");
+  const prehled = form?.querySelector(".prehled-vystaveni");
+  if (!prehled) return;
+  prehled.querySelector("[data-prehled-dokladu]").textContent = form.elements.odb_nazev?.value.trim() || "Bez odběratele";
+  prehled.querySelector("[data-prehled-vozidla]").textContent = form.elements.spz?.value.trim() || "Bez vozidla";
+}
+document.addEventListener("DOMContentLoaded", obnovPrehledDokladu);
+document.addEventListener("htmx:afterSettle", obnovPrehledDokladu);
+document.addEventListener("input", (e) => {
+  if (e.target.form?.id === "formular-dokladu") obnovPrehledDokladu();
+});
+
+// Databázové okno po zavření vrací kurzor do odpovídajícího pole, i po výměně panelu přes HTMX.
+let navratZDatabaze = null;
+function otevriDatabazi(spoustec) {
+  const okno = document.getElementById("okno-databaze");
+  navratZDatabaze = {form: spoustec.form, selektor: spoustec.dataset.fokusPoVyberu, spoustec};
+  if (!okno.open) okno.showModal();
+  okno.querySelector("input[type=search]")?.focus({preventScroll: true});
+}
+document.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("okno-databaze")?.addEventListener("close", () => {
+    const navrat = navratZDatabaze;
+    navratZDatabaze = null;
+    if (!navrat) return;
+    const pole = navrat.selektor && navrat.form?.querySelector(navrat.selektor);
+    (pole || navrat.spoustec).focus({preventScroll: true});
+  });
+});
+document.addEventListener("htmx:afterSettle", (e) => {
+  if (e.detail.target.id !== "okno-obsah") return;
+  document.querySelector("#okno-databaze[open] input[type=search]")?.focus({preventScroll: true});
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("[data-volba-sloupcu]").forEach((prepinac) => {
+    const obsah = prepinac.closest(".obsah");
+    const klic = `autoservis-sloupce:${prepinac.dataset.volbaSloupcu}`;
+    try { prepinac.checked = localStorage.getItem(klic) === "ano"; } catch (_) { /* výchozí zobrazení */ }
+    function zobraz() { obsah?.classList.toggle("bez-volitelnych-sloupcu", !prepinac.checked); }
+    zobraz();
+    prepinac.addEventListener("change", () => {
+      zobraz();
+      try { localStorage.setItem(klic, prepinac.checked ? "ano" : "ne"); } catch (_) { /* volba platí pro tuto stránku */ }
+    });
+  });
+});

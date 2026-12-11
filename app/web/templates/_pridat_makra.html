@@ -9,10 +9,11 @@
 {%- endmacro %}
 
 {# Hlavní akce: odešle formulář s označenými řádky; počet doplní app.js (data-pocet-vybranych) #}
-{% macro vlozit(form_id, text='Vložit vybrané') -%}
+{% macro vlozit(form_id, mena='Kč', text='Vložit vybrané') -%}
   <hr>
   <button type="submit" form="{{ form_id }}" class="vlozit-vybrane" title="Vloží označené řádky (Enter)"><span>{{ text }}
-    <span class="bez-zalomeni">(<span data-pocet-vybranych>0</span>)</span></span></button>
+    <span class="bez-zalomeni">(<span data-pocet-vybranych>0</span>)</span></span>
+    <small class="soucet-v-tlacitku"><span data-soucet-vybranych>0,00</span> {{ mena }} bez DPH</small></button>
 {%- endmacro %}
 
 {# Odkud: ceník, historie vozidla, dodací listy LKQ – jen u materiálu #}
@@ -22,16 +23,14 @@
   {% for klic, adresa, nazev in [('cenik', '/zakazky/%d/cenik?typ=material' % zakazka.id, 'Ceník'),
                                  ('historie', '/zakazky/%d/historie' % zakazka.id, 'Historie vozidla'),
                                  ('lkq', '/cenik/import?zakazka_id=%d' % zakazka.id, 'Dodací listy LKQ')] %}
-  <a href="{{ adresa }}" role="button" class="secondary volba{% if klic == aktivni %} aktivni{% endif %}"
+  <a href="{{ adresa }}" role="button" data-prepnout-vyber class="secondary volba{% if klic == aktivni %} aktivni{% endif %}"
      {% if klic == aktivni %}aria-current="page"{% endif %}>{{ nazev }}</a>
   {% endfor %}
 {%- endmacro %}
 
-{% macro vyber() -%}
-  <hr>
-  <p class="nadpis-akci">Výběr</p>
-  <button type="button" class="secondary" data-oznacit-vse="1">Vybrat vše</button>
-  <button type="button" class="secondary" data-oznacit-vse="0">Zrušit výběr</button>
+{% macro zaskrtni_vysledky() -%}
+<input type="checkbox" aria-label="Označit zobrazené řádky" title="Označit nebo odznačit zobrazené řádky"
+       tabindex="-1" data-oznacit-tabulku>
 {%- endmacro %}
 
 {# Nový materiál / Nová práce: u materiálu převezme text hledání do kódu (data-s-hledanim, #68) #}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_makra.html" import zahlavi, hledani_seznamu, stavovy_radek, kopirovat with context %}
+{% from "_makra.html" import zahlavi, hledani_seznamu, stavovy_radek, volitelne_sloupce, kopirovat with context %}
 {# Ceník materiálu – samostatný seznam (práce mají vlastní stránku /prace) #}
 {% block title %}Materiál{% endblock %}
 {# Návrh 11, etapa 4 (#264): vlevo Nový materiál, Import LKQ, Katalog, Zobrazit i vyřazené a zkratky #}
@@ -26,9 +26,11 @@
 {% endblock %}
 {% block content %}
 <div class="lista-filtru-seznamu">
+  <span class="aktualni-katalog">{{ katalog.nadpis }}</span>
   <form method="get" class="filtr" id="filtr-materialu">
     {{ hledani_seznamu('Kód, číslo dílu, název…', autofocus=False, napoveda='kód, číslo dílu, název, zaměnitelný díl') }}
   </form>
+  {{ volitelne_sloupce('cenik', 'Další sloupce') }}
 </div>
 
 <div id="seznam">
@@ -37,8 +39,8 @@
 <table class="striped seznam-materialu klik-otevre">
   <thead><tr>
     {{ zahlavi('kod', 'Kód / číslo dílu', stranka) }}{{ zahlavi('nazev', 'Název', stranka) }}
-    {{ zahlavi('zamenitelny', 'Zaměnitelný díl', stranka) }}{{ zahlavi('jednotka', 'MJ', stranka) }}
-    {{ zahlavi('pouzito', 'Použito', stranka, 'cislo') }}
+    {{ zahlavi('zamenitelny', 'Zaměnitelný díl', stranka, 'volitelny-sloupec') }}{{ zahlavi('jednotka', 'MJ', stranka, 'volitelny-sloupec') }}
+    {{ zahlavi('pouzito', 'Použito', stranka, 'cislo volitelny-sloupec') }}
     {{ zahlavi('nakup', 'Nákup bez DPH' if nast.platce_dph else 'Nákup', stranka, 'cislo') }}
     {{ zahlavi('cena', 'Prodej bez DPH' if nast.platce_dph else 'Prodej', stranka, 'cislo') }}
     {% if nast.platce_dph %}{{ zahlavi('dph', 'DPH', stranka, 'cislo') }}<th class="cislo">Prodej s DPH</th>{% endif %}
@@ -49,10 +51,10 @@
         class="{% if not p.aktivni %}vyrazeno{% endif %}{% if zvyraznit == p.id|string %} zvyrazneny{% endif %}">
       <td class="hlavni kod-dilu kod-s-kopii" title="{{ p.kod or '' }}">{% if p.kod %}{{ kopirovat(p.kod, 'kód') }}{% endif %}{{ p.kod|pomlcka }}</td>
       <td title="{{ p.nazev }}">{{ p.nazev }}{% if not p.aktivni %} <span class="tlumene">(vyřazeno)</span>{% endif %}</td>
-      <td class="kod" title="{{ p.zamenitelny_dil or '' }}">{{ p.zamenitelny_dil|pomlcka }}</td>
-      <td class="tlumene">{{ p.jednotka }}</td>
+      <td class="kod volitelny-sloupec" title="{{ p.zamenitelny_dil or '' }}">{{ p.zamenitelny_dil|pomlcka }}</td>
+      <td class="tlumene volitelny-sloupec">{{ p.jednotka }}</td>
       {# #122: kolikrát byl díl použitý na zakázkách #}
-      <td class="cislo tlumene">{{ (pouziti[p.id] ~ '×') if pouziti.get(p.id) else '–' }}</td>
+      <td class="cislo tlumene volitelny-sloupec">{{ (pouziti[p.id] ~ '×') if pouziti.get(p.id) else '–' }}</td>
       <td class="cislo tlumene">{{ (p.nakupni_cena|penize if p.nakupni_cena is not none else '')|pomlcka }}</td>
       {# #57: konečná cena (s DPH, u neplátce prodejní) polotučně #}
       <td class="cislo{% if not nast.platce_dph %} castka-hlavni{% endif %}">{{ p.cena|penize }}</td>

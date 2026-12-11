@@ -45,6 +45,7 @@
 
   <fieldset class="panel karta-ceny">
     <legend>Ceny za 1 {{ jednotka }}</legend>
+    {% if nast.platce_dph %}<p class="tlumene napoveda">Zadejte cenu bez DPH nebo s DPH. Druhá částka se dopočítá.</p>{% endif %}
     {# bez DPH a s DPH – psát jde do kteréhokoli pole, druhé se přepočítá (viz app.js „dvojice cen“) #}
     <div class="tabulka-cen{% if not nast.platce_dph %} bez-dph{% endif %}">
       {% if nast.platce_dph %}

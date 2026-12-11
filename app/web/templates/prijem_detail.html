@@ -6,7 +6,8 @@
 {% block akce %}
   <a href="/prijem" role="button" class="zpet">Zpět na příjem</a>
   {% if shoda %}<hr>
-  {{ hlavni_akce(shoda) }}{% endif %}
+  {{ hlavni_akce(shoda) }}
+  {% endif %}
 {% endblock %}
 {% macro hodnota(text, nejiste=False) -%}
 {% if text %}{{ text }}{% if nejiste %} <span class="nejiste" title="Hodnota není potvrzená – ověřte ji">nejisté</span>{% endif %}{% else %}<span class="tlumene">Neuvedeno</span>{% endif %}
@@ -22,15 +23,6 @@
 </div>
 {% if shoda.upozorneni %}<p class="chyba-text upozorneni-db">{{ shoda.upozorneni }}</p>{% endif %}
 <div class="karta-vozidla-panely">
-  <section class="panel karta-vozidla">
-    <h2 class="titulek-panelu">Vozidlo</h2>
-    <p class="hlavni-udaj hlavni-vozidla">{{ n.popis or 'Značka neuvedena' }}</p>
-    <dl>
-      <dt>SPZ</dt><dd>{{ hodnota(n.spz, n.je_nejiste('spz')) }}</dd>
-      <dt>VIN</dt><dd class="vin-zakazky">{{ hodnota(n.vin, n.je_nejiste('vin')) }}</dd>
-      <dt>Stav km</dt><dd>{{ hodnota(n.km|cislo ~ ' km' if n.km is not none else None, n.je_nejiste('odometer_km')) }}</dd>
-    </dl>
-  </section>
   <section class="panel">
     <h2 class="titulek-panelu">V databázi</h2>
     {% if shoda.stav == 'neni' %}
@@ -45,6 +37,15 @@
       {% endif %}
     </dl>
     {% endif %}
+  </section>
+  <section class="panel karta-vozidla">
+    <h2 class="titulek-panelu">Vozidlo</h2>
+    <p class="hlavni-udaj hlavni-vozidla">{{ n.popis or 'Značka neuvedena' }}</p>
+    <dl>
+      <dt>SPZ</dt><dd>{{ hodnota(n.spz, n.je_nejiste('spz')) }}</dd>
+      <dt>VIN</dt><dd class="vin-zakazky">{{ hodnota(n.vin, n.je_nejiste('vin')) }}</dd>
+      <dt>Stav km</dt><dd>{{ hodnota(n.km|cislo ~ ' km' if n.km is not none else None, n.je_nejiste('odometer_km')) }}</dd>
+    </dl>
   </section>
   {# #53: technické údaje a Příjem prohozené #}
   <section class="panel">

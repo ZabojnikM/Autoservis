@@ -55,7 +55,7 @@
 <body>
 {% if not request.query_params.get('tisk') %}
 <div class="lista">
-  <button type="button" class="tlacitko-tisk" onclick="window.print()">Tisk / PDF</button>
+  <button type="button" class="tlacitko-tisk" onclick="window.print()">Tisk</button>
   <a href="{% block zpet %}/{% endblock %}">← zpět</a>
 </div>
 {% endif %}
