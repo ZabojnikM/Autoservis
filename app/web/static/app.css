@@ -1649,3 +1649,8 @@ button.smazat-akce { border-radius: 4px; }
 .prijem-seznam .pr-krok { font-weight: 600; color: var(--lista); }
 .prijem-seznam td.stav-prijmu .stav-radku { min-width: 0; font-size: .85rem; color: var(--text); }
 :root[data-vzhled="dark"] .prijem-seznam .pr-krok { color: var(--akcent-tmavy); }
+/* volby filtrů vlevo (Všechny / Otevřené, Katalog, Doklady): přes celou šířku sloupce, neaktivní světlý text jako v předloze */
+.akce .prepinac-katalogu { grid-template-columns: 1fr; }
+.akce .prepinac-katalogu .katalog-tlacitko.volba { width: 100%; text-align: left; justify-content: flex-start; padding: 6px 10px; }
+.akce .prepinac-katalogu .katalog-tlacitko.volba:not(.aktivni) { background: transparent; color: var(--lista-text); border-color: rgba(255,255,255,.25); }
+.akce .prepinac-katalogu .katalog-tlacitko.volba:not(.aktivni):hover { background: var(--lista-tlacitko-hover); color: #fff; }
