@@ -4,7 +4,7 @@
 {% set vybrany_stav = stav or ('vse' if vse else '') %}
 {# Návrh 11, etapa 4 (#264): vlevo Nová zakázka, Zobrazit (Všechny / Otevřené), Rok a zkratky #}
 {% block akce %}
-  <a href="/zakazky/nova" role="button" data-formular data-insert title="Klávesa Insert">Nová zakázka</a>
+  <a href="{{ nova_adresa }}" role="button" data-formular data-insert title="Klávesa Insert">Nová zakázka</a>
   <hr>
   <p class="nadpis-akci">Zobrazit</p>
   <nav class="prepinac-katalogu prepinac-zakazek" aria-label="Stav zakázky">

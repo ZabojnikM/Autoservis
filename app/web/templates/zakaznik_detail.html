@@ -4,8 +4,6 @@
 {% block akce %}
   <a href="/zakaznici" role="button" class="zpet">Zpět na zákazníky</a>
   <hr>
-  {# nová zakázka na zákazníka bez výběru vozidla – vozidlo jde v okně vybrat (Vybrat nabídne jeho vozidla), nebo nechat prázdné #}
-  <a href="/zakazky/nova?zakaznik_id={{ zakaznik.id }}" role="button" data-formular>Nová zakázka</a>
   <a href="/zakaznici/{{ zakaznik.id }}/upravit" role="button" class="secondary" data-formular>Upravit zákazníka</a>
   <a href="/vozidla/nove?zakaznik_id={{ zakaznik.id }}" role="button" class="secondary outline" data-formular>Přidat vozidlo</a>
   <hr>
@@ -60,7 +58,7 @@
   {% if vozidla_zakaznika %}
   <div class="overflow-auto">
   <table class="striped klik-otevre">
-    <thead><tr><th>SPZ</th><th>Vozidlo</th><th>Rok</th><th>VIN</th><th>STK</th><th>Poslední zakázka</th><th></th></tr></thead>
+    <thead><tr><th>SPZ</th><th>Vozidlo</th><th>Rok</th><th>VIN</th><th>STK</th><th>Poslední zakázka</th></tr></thead>
     <tbody>
     {% for v in vozidla_zakaznika %}
       {% set posledni = v.zakazky|sort(attribute='datum_prijeti', reverse=True)|first %}
@@ -71,7 +69,6 @@
         <td class="tlumene">{{ v.vin or '' }}</td>
         <td class="sl-stk">{{ stk(v.termin_stk, v.stav_registru) }}</td>
         <td>{% if posledni %}<a href="/zakazky/{{ posledni.id }}">{{ posledni.cislo }}</a> <span class="tlumene">{{ posledni.datum_prijeti|datum }}</span>{% endif %}</td>
-        <td class="neni-tisk"><a href="/zakazky/nova?vozidlo_id={{ v.id }}" class="maly" data-formular>+ zakázka</a></td>
       </tr>
     {% endfor %}
     </tbody>

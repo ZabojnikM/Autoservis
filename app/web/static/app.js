@@ -109,6 +109,7 @@ document.addEventListener("htmx:afterSettle", (e) => setTimeout(() => oznacChybn
 // ---- Klávesy: Ctrl+Enter = uložit formulář (stránka i okno), Delete = odebrat vybraný řádek mřížky.
 document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+    if (document.querySelector("dialog[open]:not(#okno-formular)")) return;
     const okno = document.getElementById("okno-formular");
     const form = e.target.closest?.("form.prijem") ||
                  (okno.open ? okno.querySelector("form.prijem") : document.querySelector(".obsah form.prijem, .obsah form.formular"));
@@ -161,7 +162,7 @@ const obnovTlacitkaRadku = () => {
   });
   obnovAkciPrijmu();
 };
-// Návrh 11, etapa 4 (#264): Příjem vozidel – tlačítko vlevo podle vybraného řádku (Nová zakázka / Otevřít zakázku /
+// Příjem vozidel – tlačítko vlevo podle vybraného řádku (Přejít na zakázky / Otevřít zakázku /
 // Založit vozidlo), nad ním SPZ řádku. Řádek bez akce (konflikt SPZ / VIN) tlačítko skryje a ukáže poznámku.
 function obnovAkciPrijmu() {
   const odkaz = document.querySelector(".akce [data-akce-prijmu]");
@@ -547,6 +548,13 @@ const RADKY_NAPOVEDY = {
     ["psaní", "písmeno nebo číslice skočí do hledání"],
     ["Esc", "zpět na zakázku"],
   ],
+  pin: [
+    ["Enter", "potvrdí PIN"],
+    ["Esc", "zpět"],
+  ],
+  importLkq: [
+    ["Esc", "zpět na Materiál"],
+  ],
   nastaveni: [
     ["Enter", "další pole"],
     ["Ctrl+Enter", "uloží"],
@@ -583,6 +591,8 @@ function polozkyNapovedy() {
   if (/^\/faktury\/\d+$/.test(p) || /^\/prijem\/[^/]+$/.test(p) || p === "/hledat") return RADKY_NAPOVEDY.detail;
   if (/^\/zakazky\/\d+$/.test(p)) return RADKY_NAPOVEDY.zakazka;
   if (/^\/vozidla\/\d+$/.test(p) || /^\/zakaznici\/\d+$/.test(p)) return RADKY_NAPOVEDY.karta;
+  if (p === "/pin") return RADKY_NAPOVEDY.pin;
+  if (p === "/cenik/import") return RADKY_NAPOVEDY.importLkq;
   if (p.startsWith("/nastaveni")) return RADKY_NAPOVEDY.nastaveni;
   if (document.querySelector(".obsah form.prijem, .obsah form.formular"))
     return document.querySelector(".akce a[data-esc]") ? RADKY_NAPOVEDY.formularStranka : RADKY_NAPOVEDY.formular;
@@ -604,6 +614,11 @@ function ukazNapovedu() {
   }
   if (!d.open) d.showModal();
 }
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "F1" || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
+  e.preventDefault();
+  if (!document.querySelector("dialog[open]")) ukazNapovedu();
+});
 document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("tlacitko-napoveda")?.addEventListener("click", ukazNapovedu);
   // Po Esc prohlížeč vrátí výběr na tlačítko Nápověda a šipky pak seznam neposlouchají.

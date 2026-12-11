@@ -62,8 +62,8 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
   úhrada faktury, akce v Příjmu, PIN) se otevírají jako **stránka**, ne okno (Návrh 11, #268).
   **Zrušit** vlevo nahoře i **Esc** vrátí tam, odkud jste formulář otevřeli (při neuložených změnách se zeptá).
   Uložení úprav vrátí také zpět; úprava materiálu nebo práce vrátí do seznamu se stejným hledáním a uložený řádek
-  zvýrazní. Nová zakázka po uložení otevře zakázku, nové vozidlo kartu vozidla. **Nová zakázka** je jen
-  v seznamu zakázek a na kartě vozidla a zákazníka, v detailu zakázky ne.
+  zvýrazní. Nová zakázka po uložení otevře zakázku, nové vozidlo kartu vozidla. Tlačítko **Nová zakázka**
+  je pouze v seznamu **Zakázky**.
 - Z **detailu zakázky** se vše otevírá jako **stránka** (Návrh 11, #263): přidání materiálu a práce, úprava položky,
   Upravit zakázku a vystavení dokladu. Nahoře je cesta (Zakázky / číslo / co), nadpis a SPZ · vozidlo · zákazník.
   Vlevo nahoře je **Zrušit** / **Zpět na zakázku**, **Esc** dělá totéž i z pole
@@ -93,11 +93,12 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
     **Zpět na vozidla** / **Zpět na zákazníky**; stejně **Zpět na faktury** na detailu faktury a **Zpět na příjem**
     na detailu příjmu, kde Esc také vrací zpět. Z **Hledání** vrátí Esc na předchozí stránku (#264).
   - **Příjem vozidel** (#264): **klik** řádek **vybere**, **dvojklik** nebo **Enter** otevře podrobnosti příjmu,
-    **↑/↓** mění výběr. Vlevo je „Vybraný řádek · SPZ“ a tlačítko podle řádku (**Nová zakázka**,
-    **Otevřít zakázku** nebo **Založit vozidlo**; u konfliktu SPZ / VIN jen upozornění), pak **Otevřít příjem**
-    a **Obnovit**. Sloupec **Další krok** říká, co tlačítko udělá. **Insert** tu nic nedělá.
+    **↑/↓** mění výběr. Vlevo je „Vybraný řádek · SPZ“ a tlačítko podle řádku (**Přejít na zakázky**,
+    **Otevřít zakázku** nebo **Založit vozidlo**). U konfliktu SPZ / VIN se zobrazí upozornění.
+    **Přejít na zakázky** přenese vozidlo a stav tachometru k tlačítku **Nová zakázka** v seznamu.
+    Sloupec **Další krok** říká, co tlačítko udělá. **Insert** tu nic nedělá.
   - **Tisk / PDF na kartě vozidla** otevře samostatný list A4 s podrobnostmi vozidla a vybranou záložkou historie.
-  - **Otazník** v horní liště, vlevo od ozubeného kola, otevře okno s klávesami právě otevřené obrazovky. **Esc** ho zavře
+  - **F1** nebo **otazník** v horní liště otevře okno s klávesami právě otevřené obrazovky. **Esc** ho zavře
     a šipky zase ovládají seznam.
   - **Stránky Přidat do zakázky** (Z ceníku materiálu i prací, Z historie, Z dodacího listu LKQ; #263) mají stejné
     rozložení: vlevo **Zpět na zakázku**, **Vložit vybrané (N)**, skupina **Odkud** (Ceník / Historie vozidla /

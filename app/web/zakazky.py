@@ -1,5 +1,6 @@
 """Webové stránky – zakazky (rozděleno z routes.py, #233)."""
 from datetime import datetime
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
@@ -46,9 +47,15 @@ def zakazky_seznam(request: Request, db: DB, stav: str = "", q: str = "", vse: s
     rok_cislo, rok = _vybrany_rok(rok)
     st = zakazky.stranka(db, stav=filtr, hledat=q, razeni=razeni, od=od, limit=_davka(vse_radky), rok=rok_cislo)
     pocty = zakazky.pocty_podle_stavu(db, rok_cislo)
+    predvyplneni = {klic: request.query_params[klic]
+                   for klic in ("vozidlo_id", "tachometr", "spz", "vin") if request.query_params.get(klic)}
+    nova_adresa = "/zakazky/nova"
+    if predvyplneni:
+        nova_adresa += f"?{urlencode(predvyplneni)}"
     return _stranka(
         request, "zakazky_seznam.html", aktivni="zakazky",
         zakazky=st.polozky, stranka=st, stav=stav, q=q, vse=vse, pocty=pocty, rok=rok, roky=zakazky.roky_prijeti(db),
+        nova_adresa=nova_adresa,
         pocet_otevrenych=sum(pocty[s] for s in StavZakazky.OTEVRENE), pocet_vsech=sum(pocty.values()),
     )
 PANEL_VOZIDLA = [p for p in vozidla.POLE if p not in ("spz", "motor", "poznamka")]

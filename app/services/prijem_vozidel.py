@@ -335,7 +335,7 @@ class Shoda:
 
     @property
     def akce(self) -> tuple[str, str, bool] | None:
-        """(text tlačítka, adresa, otevřít v okně) – hlavní akce řádku; konflikt = žádná."""
+        """(text tlačítka, adresa, jde o formulář) – hlavní akce řádku; konflikt = žádná."""
         if self.stav == "neni":
             return "Založit vozidlo", f"/vozidla/nove?prijem={quote(self.navsteva.id, safe='')}", True
         if self.stav != "v_databazi":
@@ -343,7 +343,7 @@ class Shoda:
         if self.otevrena:
             return "Otevřít zakázku", f"/zakazky/{self.otevrena.id}", False
         km = f"&tachometr={self.navsteva.km}" if self.navsteva.km is not None else ""
-        return "Nová zakázka", f"/zakazky/nova?vozidlo_id={self.vozidlo.id}{km}", True
+        return "Přejít na zakázky", f"/zakazky?vozidlo_id={self.vozidlo.id}{km}", False
 
 
 def _oznaceni(vozidlo: Vozidlo) -> str:

@@ -1,6 +1,6 @@
 """Návrh 11, etapa 6 (#268): formuláře jsou stránky místo oken.
 Odkazy a řádky s data-formular otevřou stránku formuláře; parametr `zpet` určí, kam se vrátí Zrušit (Esc)
-a u úprav i Uložit. Nová zakázka je jen v seznamu zakázek, ne v detailu zakázky."""
+a u úprav i Uložit. Nová zakázka je jen v seznamu zakázek."""
 import re
 from pathlib import Path
 
@@ -37,12 +37,9 @@ def test_seznamy_a_karty_otviraji_formulare_jako_stranky(session):
         "/cenik": ['href="/cenik/nova" role="button" data-formular data-insert', 'href="/cenik/import" role="button"',
                    f'data-upravit="/cenik/{p.id}/upravit" data-formular'],
         "/prace": ['href="/prace/nova" role="button" data-formular data-insert'],
-        f"/vozidla/{vid}": [f'href="/zakazky/nova?vozidlo_id={vid}" role="button" data-formular>Nová zakázka</a>',
-                            f'href="/vozidla/{vid}/upravit" role="button" class="secondary" data-formular'],
-        f"/zakaznici/{kid}": [f'href="/zakazky/nova?zakaznik_id={kid}" role="button" data-formular>Nová zakázka</a>',
-                              f'href="/zakaznici/{kid}/upravit" role="button" class="secondary" data-formular',
-                              f'href="/vozidla/nove?zakaznik_id={kid}" role="button" class="secondary outline" data-formular',
-                              f'href="/zakazky/nova?vozidlo_id={vid}" class="maly" data-formular>+ zakázka</a>'],
+        f"/vozidla/{vid}": [f'href="/vozidla/{vid}/upravit" role="button" class="secondary" data-formular'],
+        f"/zakaznici/{kid}": [f'href="/zakaznici/{kid}/upravit" role="button" class="secondary" data-formular',
+                              f'href="/vozidla/nove?zakaznik_id={kid}" role="button" class="secondary outline" data-formular'],
     }
     for adresa, ocekavane in stranky.items():
         html = c.get(adresa).text
@@ -52,10 +49,14 @@ def test_seznamy_a_karty_otviraji_formulare_jako_stranky(session):
     assert 'data-formular' in c.get("/cenik").text.split('href="/cenik/import"', 1)[1].split(">", 1)[0]
 
 
-def test_detail_zakazky_nema_novou_zakazku(session):
+def test_nova_zakazka_je_pouze_v_seznamu(session):
     z = _zakazka(session)
-    akce = _akce(TestClient(app).get(f"/zakazky/{z.id}").text)
-    assert "/zakazky/nova" not in akce and "Nová zakázka" not in akce
+    c = TestClient(app)
+    assert 'href="/zakazky/nova" role="button" data-formular data-insert' in _akce(c.get("/zakazky").text)
+    for adresa in (f"/zakazky/{z.id}", f"/vozidla/{z.vozidlo_id}", f"/zakaznici/{z.zakaznik_id}",
+                   "/hledat?q=7TEST99", "/prijem"):
+        html = c.get(adresa).text
+        assert 'href="/zakazky/nova' not in html and "Nová zakázka" not in _akce(html), adresa
 
 
 def test_zrusit_vraci_odkud_formular_otevren(session):
@@ -120,6 +121,26 @@ def test_uprava_materialu_vrati_do_seznamu_se_zvyraznenim(session):
     assert r.status_code == 422 and _zrusit(r.text).replace("&amp;", "&") == "/cenik?q=remen"
 
 
+def test_smazani_ze_stranky_upravy_vrati_do_seznamu(session):
+    c = TestClient(app)
+    for typ, seznam in (("material", "/cenik"), ("prace", "/prace")):
+        p = cenik.vytvor(session, {"typ": typ, "nazev": f"Smazat TEST {typ}", "cena": "100"})
+        # skryté pole `zpet` nese adresu stránky úpravy (ta po smazání neexistuje) -> její vlastní návrat
+        pk = p.id
+        session.expunge(p)
+        upravit = f"{seznam}/{pk}/upravit?zpet=%2F{seznam[1:]}%3Fq%3DTEST"
+        r = c.post(f"{seznam}/{pk}/smazat", data={"zpet": upravit}, follow_redirects=False)
+        assert r.status_code == 303 and r.headers["location"] == f"{seznam}?q=TEST"
+        assert c.get(r.headers["location"]).status_code == 200
+    # stránka úpravy bez návratu i cizí adresa -> seznam
+    for zpet in ("/cenik/1/upravit", "/vozidla", "//example.com", ""):
+        p = cenik.vytvor(session, {"nazev": "Smazat TEST 2", "cena": "1"})
+        pk = p.id
+        session.expunge(p)
+        r = c.post(f"/cenik/{pk}/smazat", data={"zpet": zpet}, follow_redirects=False)
+        assert r.headers["location"] == "/cenik"
+
+
 def test_pin_a_import_lkq_zpet_klavesou_esc():
     c = TestClient(app)
     pin = _akce(c.get("/pin", params={"zpet": "/vozidla"}).text)
@@ -139,3 +160,6 @@ def test_app_js_etapa6():
                           ("Ctrl+Enter", "uloží a vrátí zpět"), ("Esc", "zruší a vrátí tam, odkud jste přišli")]:
         assert f'["{klavesa}", "{text}' in napoveda, klavesa
     assert '["Insert", "otevře stránku nového záznamu"]' in JS
+    assert 'e.key !== "F1"' in JS and 'ukazNapovedu()' in JS
+    assert 'p === "/pin") return RADKY_NAPOVEDY.pin' in JS
+    assert 'p === "/cenik/import") return RADKY_NAPOVEDY.importLkq' in JS

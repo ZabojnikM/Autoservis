@@ -1,6 +1,6 @@
 {% extends "_okno.html" if okno else "base.html" %}
-{# #219: PIN pro vstup do Nastavení – okno nad stránkou (klik na Nastavení), nebo celá stránka (přímá adresa).
-   Enter = potvrdit (formulář bez enter-dalsi), Esc = zavřít okno. #}
+{# PIN pro vstup do Nastavení je stránka. Starší volání s okno=1 dál dostávají jen obsah okna.
+   Enter potvrdí PIN, Esc vrátí na předchozí stránku nebo zavře staré okno. #}
 {% block title %}PIN – Nastavení{% endblock %}
 {% block akce %}
   {% if okno %}<button type="button" class="zpet" data-zavrit-okno>Zrušit</button>

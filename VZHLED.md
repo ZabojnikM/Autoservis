@@ -51,13 +51,13 @@ Přidání materiálu a práce, úprava položky, Upravit zakázku a vystavení 
 
 Nová zakázka, vozidlo, zákazník, materiál a práce, úprava vozidla, zákazníka a řádku ceníku, Zapsat úhradu,
 Import LKQ, akce v Příjmu i PIN pro Nastavení jsou stránky s levým sloupcem (Zrušit nahoře, pod čarou Uložit).
-Okénka zůstávají jen pro potvrzení (Ano / Ne) a nápovědu kláves.
+Okénka slouží pro potvrzení (Ano / Ne), výběr z databáze ve formuláři a nápovědu kláves (F1).
 
 - Odkaz nebo řádek s `data-formular` otevře stránku a `app.js` (`sNavratem`) přidá `zpet` = aktuální adresa
   (seznam i s hledáním a řazením). Server bere jen cesty uvnitř aplikace (`bezpecny_navrat`), jinak výchozí návrat.
 - Zrušit a Esc vedou na `zpet`; formulář si ho drží v adrese odeslání, takže platí i po chybě.
   Uložení úprav (vozidlo, zákazník, zakázka, úhrada, ceník) vrací na `zpet`, seznam ceníku navíc zvýrazní řádek.
-- V detailu zakázky už není tlačítko Nová zakázka (jen seznam zakázek a karty vozidla a zákazníka).
+- Nová zakázka je pouze v seznamu Zakázky. Odkaz z Příjmu vede na seznam a přenese vozidlo a tachometr.
 
 Stránky Přidat (ceník, historie, LKQ, práce) sdílejí makra v `_pridat_makra.html`:
 

@@ -293,8 +293,8 @@ def test_detail_zakaznika_zalozky_historie():
     zid = re.search(r'href="/zakaznici/(\d+)"', client.get(loc).text).group(1)
     r = client.get(f"/zakaznici/{zid}")
     assert "Vozidla (1)" in r.text and "Zakázky (1)" in r.text and "Doklady (0)" in r.text
-    # Nová zakázka na zákazníka bez výběru vozidla, bez tlačítek „Otevřít …“, tabulky otevírají jedním klikem
-    assert "1AB2345" in r.text and f'href="/zakazky/nova?zakaznik_id={zid}" role="button" data-formular>Nová zakázka</a>' in r.text
+    # Karta zobrazuje vozidla a historie, nová zakázka se zakládá ze seznamu Zakázky.
+    assert "1AB2345" in r.text and 'href="/zakazky/nova' not in r.text
     assert 'data-radek="otevrit">' not in r.text and 'class="striped klik-otevre"' in r.text
     okno = client.get("/zakazky/nova", params={"zakaznik_id": zid, "okno": "1"}).text
     assert 'value="Jana Dvořáková"' in okno and re.search(r'name="spz" value=""', okno)
@@ -321,8 +321,10 @@ def test_uprava_zakazky_zmeni_vozidlo_i_datum_prijeti():
 def test_hledani_vin_prijme_vozidlo_s_vin():
     vin = "WVWZZZ3BZYE047008"
     r = client.get("/hledat", params={"q": vin})
-    assert f'/zakazky/nova?vin={vin}' in r.text and "Přijmout vozidlo s VIN" in r.text
-    assert "/zakazky/nova?spz=1XY9999" in client.get("/hledat", params={"q": "1XY9999"}).text
+    assert f'/zakazky?vin={vin}' in r.text and "Přejít na zakázky" in r.text
+    assert "/zakazky?spz=1XY9999" in client.get("/hledat", params={"q": "1XY9999"}).text
+    assert f'href="/zakazky/nova?vin={vin}"' in client.get(f"/zakazky?vin={vin}").text
+    assert 'href="/zakazky/nova?spz=1XY9999"' in client.get("/zakazky?spz=1XY9999").text
     for adresa in (f"/zakazky/nova?vin={vin}", f"/zakazky/nova?spz={vin}"):  # i starý odkaz přes spz
         prijem = client.get(adresa).text
         assert f'value="{vin}"' in prijem and 'name="v_vin"' in prijem

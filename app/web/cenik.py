@@ -11,6 +11,7 @@ from app.services import import_lkq, lkq_api, lkq_polozky
 from app.services import (
     ChybaValidace, cenik, cisty_text, katalogy, nastaveni, polozky, zakazky,
 )
+from app.web.sablony import bezpecny_navrat
 from app.web.spolecne import (
     DB, HISTORIE, POLE_CENIKU, _adresa_ceniku, _davka, _formular, _navrat, _formular_ceniku, _karta_ceniku, _katalog, _nova_polozka_ceniku, _okno_ceniku, _po_ulozeni, _presmeruj, _status_formulare, _stranka, _typ_ceniku, _vysledky_okna, _zapamatuj_katalog,
 )
@@ -271,6 +272,20 @@ async def cenik_upravit_uloz(request: Request, db: DB, polozka_id: int):
     return _po_ulozeni(okno, navrat or adresa, zprava="Položka ceníku uložena.")
 
 
+def _navrat_po_smazani(zpet: str) -> str:
+    """Kam po smazání: jen na seznam ceníku/práce (zachová hledání a filtr).
+
+    Ze stránky úpravy (etapa 6, #268) přijde adresa té stránky; po smazání
+    by vedla na „Nenalezeno“, proto se použije její vlastní `zpet`, pokud míří na seznam.
+    """
+    for _ in range(2):
+        cast = urlsplit(bezpecny_navrat(zpet) or "")
+        if cast.path in ("/cenik", "/prace"):
+            return f"{cast.path}?{cast.query}" if cast.query else cast.path
+        zpet = dict(parse_qsl(cast.query)).get("zpet", "")
+    return ""
+
+
 @router.post("/cenik/{polozka_id}/smazat")
 @router.post("/prace/{polozka_id}/smazat")
 async def cenik_smazat(request: Request, db: DB, polozka_id: int):
@@ -279,5 +294,4 @@ async def cenik_smazat(request: Request, db: DB, polozka_id: int):
     polozka = cenik.ziskej(db, polozka_id)
     nazev, adresa = polozka.nazev, _adresa_ceniku(polozka.typ)
     cenik.smaz(db, polozka_id)
-    zpet = data.get("zpet") or ""
-    return _presmeruj(zpet if zpet.startswith(("/cenik", "/prace")) else adresa, f"Položka ceníku „{nazev}“ smazána.")
+    return _presmeruj(_navrat_po_smazani(data.get("zpet") or "") or adresa, f"Položka ceníku „{nazev}“ smazána.")
