@@ -22,8 +22,8 @@ router = APIRouter()
 # ---------------------------------------------------------------- vozidla
 
 @router.get("/vozidla", response_class=HTMLResponse)
-def vozidla_seznam(request: Request, db: DB, q: str = "", razeni: str = "", od: str = "", vse_radky: str = ""):
-    st = vozidla.stranka(db, q, razeni=razeni, od=od, limit=_davka(vse_radky))
+def vozidla_seznam(request: Request, db: DB, q: str = "", razeni: str = "", od: str = "", vse_radky: str = "", nacteno: str = ""):
+    st = vozidla.stranka(db, q, razeni=razeni, od=od, limit=_davka(vse_radky, nacteno))
     return _stranka(request, "vozidla_seznam.html", aktivni="vozidla", vozidla=st.polozky, stranka=st, q=q)
 
 

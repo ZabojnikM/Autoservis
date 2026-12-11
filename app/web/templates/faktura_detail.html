@@ -2,7 +2,7 @@
 {% from "_makra.html" import spz, adresa, tlacitko_smazat %}
 {% block title %}{{ f.nazev_typu }} {{ f.cislo }}{% endblock %}
 {% block akce %}
-  <a href="/faktury" role="button" class="zpet">Zpět na faktury</a>
+  <a href="{{ navrat|zpet_na_seznam('/faktury') }}" role="button" class="zpet">Zpět na faktury</a>
   <hr>
   <a href="/faktury/{{ f.id }}/tisk?tisk=1" target="_blank" role="button" class="secondary outline tlacitko-tisk">Tisk / PDF</a>
   {# #189: PDF rovnou ze serveru, soubor podle čísla dokladu; #193: otevře se v nové záložce (Chrome přes http stažení blokuje) #}

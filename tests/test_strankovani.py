@@ -67,14 +67,14 @@ def test_web_seznam_razeni_a_nacist_dalsi():
     r = client.get("/zakaznici")
     assert r.status_code == 200 and 'id="seznam"' in r.text
     assert "Zobrazeno 100 z 105" in r.text and "Načíst další (5)" in r.text
-    assert len(re.findall(r'<tr data-otevrit="/zakaznici/\d+"', r.text)) == 100
+    assert len(re.findall(r'<tr data-otevrit="/zakaznici/\d+\?zpet=', r.text)) == 100
     # řaditelná hlavička: klik na aktivní sloupec otočí směr
     assert 'href="/zakaznici?razeni=-nazev"' in r.text and 'aria-sort="ascending"' in r.text
     r = client.get("/zakaznici", params={"razeni": "-nazev"})
     assert r.text.index("Zákazník 104") < r.text.index("Zákazník 103")
     # další dávka – jen zbývající řádky, stavový řádek bez tlačítka
     r = client.get("/zakaznici", params={"od": "100"})
-    assert len(re.findall(r'<tr data-otevrit="/zakaznici/\d+"', r.text)) == 5
+    assert len(re.findall(r'<tr data-otevrit="/zakaznici/\d+\?zpet=', r.text)) == 5
     assert "Zobrazeno 105 z 105" in r.text and "Načíst další" not in r.text
     r = client.get("/zakaznici", params={"vse_radky": "1"})
     assert "Zobrazeno 105 z 105" in r.text

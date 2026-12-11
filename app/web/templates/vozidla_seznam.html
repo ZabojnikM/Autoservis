@@ -19,8 +19,9 @@
   <thead><tr>{{ zahlavi('spz', 'SPZ', stranka) }}{{ zahlavi('znacka', 'Značka', stranka) }}{{ zahlavi('model', 'Model', stranka) }}{{ zahlavi('typ_vozidla', 'Typ vozidla', stranka) }}{{ zahlavi('kod_motoru', 'Kód motoru', stranka) }}{{ zahlavi('rok', 'Rok výroby', stranka) }}{{ zahlavi('vin', 'VIN', stranka) }}{{ zahlavi('stk', 'Platnost STK', stranka) }}{{ zahlavi('zakaznik', 'Majitel', stranka) }}</tr></thead>
   <tbody>
   {% for v in vozidla %}
-    <tr data-otevrit="/vozidla/{{ v.id }}" data-upravit="/vozidla/{{ v.id }}/upravit">
-      <td class="hlavni"><a href="/vozidla/{{ v.id }}">{{ spz(v.spz) }}</a></td>
+    {% set detail = odkaz_na_detail(request, v.id, stranka) %}
+    <tr data-otevrit="{{ detail }}" id="radek-{{ v.id }}" data-upravit="/vozidla/{{ v.id }}/upravit">
+      <td class="hlavni"><a href="{{ detail }}">{{ spz(v.spz) }}</a></td>
       <td>{{ v.znacka|pomlcka }}</td>
       <td title="{{ v.model or '' }}">{{ v.model|pomlcka }}</td>
       <td title="{{ v.cislo_motoru or '' }}">{{ v.cislo_motoru|pomlcka }}</td>

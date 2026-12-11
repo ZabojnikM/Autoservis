@@ -19,8 +19,9 @@
   <thead><tr>{{ zahlavi('nazev', 'Jméno / firma', stranka) }}{{ zahlavi('telefon', 'Telefon', stranka) }}{{ zahlavi('adresa', 'Adresa', stranka) }}{{ zahlavi('ico', 'IČO', stranka) }}<th>Vozidla</th></tr></thead>
   <tbody>
   {% for k in zakaznici %}
-    <tr data-otevrit="/zakaznici/{{ k.id }}" data-upravit="/zakaznici/{{ k.id }}/upravit">
-      <td class="hlavni" title="{{ k.nazev }}"><a href="/zakaznici/{{ k.id }}">{{ k.nazev }}</a></td>
+    {% set detail = odkaz_na_detail(request, k.id, stranka) %}
+    <tr data-otevrit="{{ detail }}" id="radek-{{ k.id }}" data-upravit="/zakaznici/{{ k.id }}/upravit">
+      <td class="hlavni" title="{{ k.nazev }}"><a href="{{ detail }}">{{ k.nazev }}</a></td>
       <td>{{ k.telefon|pomlcka }}</td>
       {% set adr = adresa(k.ulice, k.psc, k.mesto)|trim %}
       <td title="{{ adr }}">{{ adr|pomlcka }}</td>

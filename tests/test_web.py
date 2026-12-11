@@ -79,7 +79,7 @@ def test_seznamy_jeden_klik_bez_uprav_v_radku():
         akce = text.split('<aside class="akce')[1].split("</aside>")[0] if '<aside class="akce' in text else ""
         assert 'data-radek="otevrit"' not in akce and 'data-radek="upravit"' not in akce, url
     zakazky = client.get("/zakazky").text
-    assert "klik-otevre" in zakazky and f'data-otevrit="{loc}"' in zakazky
+    assert "klik-otevre" in zakazky and f'data-otevrit="{loc}?zpet=' in zakazky
     assert "upravit-radek" not in zakazky and "akce-radku" not in zakazky
     assert f'href="/zakazky/{zid}/upravit" role="button"' in client.get(loc).text
     # vozidla a zákazníci: Upravit v řádku není (upravuje se z detailu)

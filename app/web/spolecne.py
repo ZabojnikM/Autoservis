@@ -110,9 +110,14 @@ def _s_predponou(data: dict, predpona: str, pole: list[str]) -> dict:
 
 # ---------------------------------------------------------------- zakázky
 
-def _davka(vse_radky: str) -> int:
-    """Kolik řádků seznamu načíst najednou („Načíst vše“ = bez omezení)."""
-    return 1_000_000 if vse_radky else VELIKOST_STRANKY
+def _davka(vse_radky: str, nacteno: str = "") -> int:
+    """Vrátí velikost dávky, při návratu obnoví i už načtené řádky."""
+    if vse_radky:
+        return 1_000_000
+    try:
+        return min(max(int(nacteno), VELIKOST_STRANKY), 1_000_000)
+    except ValueError:
+        return VELIKOST_STRANKY
 
 
 def _vybrany_rok(rok: str) -> tuple[int | None, str]:

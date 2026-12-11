@@ -452,8 +452,11 @@ function prepniZalozku(smer) {
   return true;
 }
 document.addEventListener("DOMContentLoaded", () => {
-  // po otevření seznamu je vybraný první řádek (kurzor zůstává, kde byl – např. v hledání)
-  if (!vybranyRadek) { const r = radkyKlavesnici(); if (r.length && !mrizkaPolozek()) vyberRadekKlavesnici(r[0]); }
+  if (vybranyRadek || mrizkaPolozek()) return;
+  const radky = radkyKlavesnici();
+  const puvodni = location.hash.startsWith("#radek-")
+    ? radky.find((tr) => tr.id === location.hash.slice(1)) : null;
+  vyberRadekKlavesnici(puvodni || radky[0]);
 });
 document.addEventListener("htmx:afterSettle", (e) => {
   if (e.detail.target.id === "seznam" && !vybranyRadek) {

@@ -38,13 +38,13 @@ def hledat(request: Request, db: DB, q: str = ""):
 
 @router.get("/zakazky", response_class=HTMLResponse)
 def zakazky_seznam(request: Request, db: DB, stav: str = "", q: str = "", vse: str = "", rok: str = "",
-                   razeni: str = "", od: str = "", vse_radky: str = ""):
+                   razeni: str = "", od: str = "", vse_radky: str = "", nacteno: str = ""):
     if stav == "vse":
         stav, vse = "", "1"
     stav = StavZakazky.normalizuj(stav) or ""  # staré odkazy (?stav=predano) dál fungují
     filtr = stav or (None if vse else StavZakazky.OTEVRENE)
     rok_cislo, rok = _vybrany_rok(rok)
-    st = zakazky.stranka(db, stav=filtr, hledat=q, razeni=razeni, od=od, limit=_davka(vse_radky), rok=rok_cislo)
+    st = zakazky.stranka(db, stav=filtr, hledat=q, razeni=razeni, od=od, limit=_davka(vse_radky, nacteno), rok=rok_cislo)
     pocty = zakazky.pocty_podle_stavu(db, rok_cislo)
     return _stranka(
         request, "zakazky_seznam.html", aktivni="zakazky",

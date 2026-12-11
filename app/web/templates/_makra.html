@@ -183,7 +183,7 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
 {% set nove = ('-' ~ klic) if (aktivni and not sestupne) else klic %}
 <th class="razeni {{ trida }}{% if aktivni %} serazeno{% endif %}"
     {% if aktivni %}aria-sort="{{ 'descending' if sestupne else 'ascending' }}"{% endif %}>
-  <a href="{{ url_s(request, razeni=nove, od=None) }}" {{ hx_seznam(url_s(request, razeni=nove, od=None)) }}
+  <a href="{{ url_s(request, razeni=nove, od=None, nacteno=None) }}" {{ hx_seznam(url_s(request, razeni=nove, od=None, nacteno=None)) }}
      title="Seřadit">{{ popisek }}{% if aktivni %}<span class="sipka">{{ '▼' if sestupne else '▲' }}</span>{% endif %}</a>
 </th>
 {%- endmacro %}
@@ -193,10 +193,10 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
 <div class="stavovy-radek" id="stav-seznamu">
   <span>Zobrazeno {{ stranka.do }} z {{ stranka.celkem }}
     {% if stranka.dalsi is not none %}
-    <button type="button" class="nacist-dalsi" hx-get="{{ url_s(request, od=stranka.dalsi) }}"
+    <button type="button" class="nacist-dalsi" hx-get="{{ url_s(request, od=stranka.dalsi, nacteno=None) }}"
             hx-select="#seznam tbody > tr" hx-target="#seznam tbody" hx-swap="beforeend"
-            hx-select-oob="#stav-seznamu">Načíst další ({{ [stranka.celkem - stranka.do, stranka.polozky|length]|min }})</button>
-    <button type="button" class="nacist-dalsi" hx-get="{{ url_s(request, od=stranka.dalsi, vse_radky=1) }}"
+            hx-select-oob="#stav-seznamu">Načíst další ({{ [stranka.celkem - stranka.do, velikost_stranky]|min }})</button>
+    <button type="button" class="nacist-dalsi" hx-get="{{ url_s(request, od=stranka.dalsi, vse_radky=1, nacteno=None) }}"
             hx-select="#seznam tbody > tr" hx-target="#seznam tbody" hx-swap="beforeend"
             hx-select-oob="#stav-seznamu">Načíst vše</button>
     {% endif %}
@@ -243,9 +243,10 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
   </tr></thead>
   <tbody>
   {% for z in zakazky %}
-    <tr data-otevrit="/zakazky/{{ z.id }}" {% if z.je_otevrena %}data-upravit="/zakazky/{{ z.id }}/upravit"{% endif %}
+    {% set detail = odkaz_na_detail(request, z.id, stranka) if stranka else '/zakazky/' ~ z.id %}
+    <tr data-otevrit="{{ detail }}"{% if stranka %} id="radek-{{ z.id }}"{% endif %} {% if z.je_otevrena %}data-upravit="/zakazky/{{ z.id }}/upravit"{% endif %}
         title="Klik otevře zakázku">
-      <td class="hlavni"><a href="/zakazky/{{ z.id }}">{{ z.cislo }}</a></td>
+      <td class="hlavni"><a href="{{ detail }}">{{ z.cislo }}</a></td>
       <td>{{ z.datum_prijeti|datum }}</td>
       {% if ukaz_vozidlo %}{% set v = z.vozidlo %}<td class="sl-vozidlo"{% if v and v.popis %} title="{{ v.spz }} {{ v.popis }}"{% endif %}>{% if v %}{{ spz(v.spz) }} <span class="popis-vozidla">{{ v.popis }}</span>{% else %}<span class="tlumene">bez vozidla</span>{% endif %}</td>
       <td class="kod vin sl-vin">{% if v and v.vin %}{{ kopirovat(v.vin) }}<span class="vin-text">{{ v.vin }}</span>{% else %}{{ none|pomlcka }}{% endif %}</td>

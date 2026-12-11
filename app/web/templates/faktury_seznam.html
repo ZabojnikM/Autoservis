@@ -37,8 +37,9 @@
   </tr></thead>
   <tbody>
   {% for f in faktury %}
-    <tr data-otevrit="/faktury/{{ f.id }}">
-      <td class="hlavni doklad-{{ f.typ }}"><a href="/faktury/{{ f.id }}">{{ f.cislo }}</a>
+    {% set detail = odkaz_na_detail(request, f.id, stranka, filtr=filtr) %}
+    <tr data-otevrit="{{ detail }}" id="radek-{{ f.id }}">
+      <td class="hlavni doklad-{{ f.typ }}"><a href="{{ detail }}">{{ f.cislo }}</a>
         {% if f.typ == 'vyuctovani' %}<span class="tlumene">vyúčt.</span>{% endif %}
           {% if f.stornovano %}<span class="stav-dokladu stav-dokladu-stornovano">Stornováno</span>{% endif %}</td>
       <td>{{ f.datum_vystaveni|datum }}</td>

@@ -1,12 +1,13 @@
 """Jinja2 šablony a filtry pro český formát."""
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlsplit
 
 from fastapi.templating import Jinja2Templates
 
 from app import config
 from app.models import STAVY_PALIVA, FormaUhrady, StavZakazky, TypDokladu, TypPolozky
+from app.services.strankovani import VELIKOST_STRANKY
 
 templates = Jinja2Templates(directory=config.TEMPLATES_DIR)
 
@@ -117,7 +118,25 @@ def _s_navratem(url: str, navrat) -> str:
     return f"{url}{'&' if '?' in url else '?'}zpet={quote(navrat, safe='/')}"
 
 
+def _odkaz_na_detail(request, id_radku: int, stranka, **filtry) -> str:
+    """Detail si nese stav seznamu včetně dávky, ve které je otevřený řádek."""
+    cil = f"{request.url.path}/{id_radku}"
+    nacteno = stranka.do if stranka.do > VELIKOST_STRANKY else None
+    seznam = _url_s(request, od=None, vse_radky=None, nacteno=nacteno, **filtry)
+    return _s_navratem(cil, f"{seznam}#radek-{id_radku}")
+
+
+def _zpet_na_seznam(navrat: str | None, seznam: str) -> str:
+    """Detail se vrací výhradně do svého seznamu."""
+    if navrat and urlsplit(navrat).path == seznam:
+        return navrat
+    return seznam
+
+
+templates.env.globals["odkaz_na_detail"] = _odkaz_na_detail
+templates.env.filters["zpet_na_seznam"] = _zpet_na_seznam
 templates.env.globals["url_s"] = _url_s
+templates.env.globals["velikost_stranky"] = VELIKOST_STRANKY
 templates.env.filters["s_navratem"] = _s_navratem
 templates.env.filters["material_prvni"] = _material_prvni
 templates.env.filters["datum"] = _datum

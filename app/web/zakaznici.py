@@ -15,8 +15,8 @@ router = APIRouter()
 
 
 @router.get("/zakaznici", response_class=HTMLResponse)
-def zakaznici_seznam(request: Request, db: DB, q: str = "", razeni: str = "", od: str = "", vse_radky: str = ""):
-    st = zakaznici.stranka(db, q, razeni=razeni, od=od, limit=_davka(vse_radky))
+def zakaznici_seznam(request: Request, db: DB, q: str = "", razeni: str = "", od: str = "", vse_radky: str = "", nacteno: str = ""):
+    st = zakaznici.stranka(db, q, razeni=razeni, od=od, limit=_davka(vse_radky, nacteno))
     return _stranka(request, "zakaznici_seznam.html", aktivni="zakaznici", zakaznici=st.polozky, stranka=st, q=q)
 
 

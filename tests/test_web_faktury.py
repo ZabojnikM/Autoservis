@@ -64,7 +64,7 @@ def test_faktura_cely_tok():
     prehled = TestClient(app).get("/faktury").text  # bez dřívější volby je výchozí Vyúčtování
     assert 'aria-current="true">Vyúčtování' in prehled and f"/faktury/{fid}" not in prehled
     vse = client.get("/faktury", params={"filtr": "vse"}).text
-    assert f'<td class="hlavni doklad-faktura"><a href="/faktury/{fid}">FV' in vse  # faktura fialově (#57)
+    assert re.search(rf'<td class="hlavni doklad-faktura"><a href="/faktury/{fid}\?zpet=[^"]*">FV', vse)  # faktura fialově (#57)
     zakazka = client.get(loc).text
     assert f'href="{loc}/vystavit?typ=faktura"' not in zakazka and "vyúčtovaná" in zakazka
     assert "data-insert-sekce" not in zakazka and 'role="group" aria-label="Stav zakázky"' not in zakazka

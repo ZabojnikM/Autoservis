@@ -2,7 +2,7 @@
 {% from "_makra.html" import tlacitko_smazat %}
 {% block title %}{{ vozidlo.spz }}{% endblock %}
 {% block akce %}
-  <a href="/vozidla" role="button" class="zpet">Zpět na vozidla</a>
+  <a href="{{ navrat|zpet_na_seznam('/vozidla') }}" role="button" class="zpet">Zpět na vozidla</a>
   <hr>
   <a href="/zakazky/nova?vozidlo_id={{ vozidlo.id }}" role="button" data-formular>Nová zakázka</a>
   <a href="/vozidla/{{ vozidlo.id }}/upravit" role="button" class="secondary" data-formular>Upravit vozidlo</a>

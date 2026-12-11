@@ -106,13 +106,13 @@ KLIC_FILTRU_FAKTUR = "doklady"  # #183: poslední volba Vyúčtování / Faktury
 
 @router.get("/faktury", response_class=HTMLResponse)
 def faktury_seznam(request: Request, db: DB, filtr: str = "", q: str = "", rok: str = "", typ: str = "",
-                   razeni: str = "", od: str = "", vse_radky: str = ""):
+                   razeni: str = "", od: str = "", vse_radky: str = "", nacteno: str = ""):
     if not filtr:  # otevřeno z menu: naposledy zvolený typ dokladu, jinak výchozí
         ulozeny = request.cookies.get(KLIC_FILTRU_FAKTUR, "")
         filtr = ulozeny if ulozeny in faktury.FILTRY else faktury.VYCHOZI_FILTR
     rok_cislo, rok = _vybrany_rok(rok)
     seznam = _seznam_faktur(db, filtr, q, rok_cislo, typ)
-    st = faktury.stranka(seznam, razeni=razeni, od=od, limit=_davka(vse_radky))
+    st = faktury.stranka(seznam, razeni=razeni, od=od, limit=_davka(vse_radky, nacteno))
     odpoved = _stranka(request, "faktury_seznam.html", aktivni="faktury", faktury=st.polozky, stranka=st,
                        souhrn=faktury.souhrn(seznam), filtr=filtr, q=q, rok=rok, typ=typ,
                        filtry=faktury.FILTRY, TypDokladu=TypDokladu, nast=nastaveni.nacti(db),
