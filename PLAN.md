@@ -441,6 +441,7 @@ používané moduly starého systému (zakázky, sklad, faktury + vyúčtování
 | 2026-12-11 | Návrh 11, etapa 2 (větev `navrh-11`, #262). Detail zakázky má vlevo skupiny pro materiál, práci a stav. Záhlaví ukazuje stav a číslo zakázky, tabulky počet a součet. Insert otvírá ceník přes přemístěné tlačítko. |
 | 2026-12-11 | Návrh 11, etapa 3 (větev `navrh-11`, #263). Přidání materiálu (Z ceníku, Z historie, Z dodacího listu LKQ, Nový materiál) a práce, úprava položky, Upravit zakázku a vystavení dokladu jsou stránky místo oken. Stránky Přidat mají společné rozložení (Zpět na zakázku, Vložit vybrané (N), Odkud, Katalog, Výběr, Nový…), zaškrtávání řádků a součet označených. Po uložení návrat na detail zakázky s hláškou „Přidáno: …“; Esc a Zpět vracejí na zakázku. Podle porovnání s předlohou: LKQ se sloupci předlohy a upravitelným množstvím z dodacího listu, ceník prací s MJ, materiál se Zaměnitelným dílem, formuláře se stejnou hlavou (cesta, SPZ · vozidlo · zákazník). |
 | 2026-12-11 | Stav zakázky jen Otevřená / Zavřená (větev `navrh-11`, #266). Doklad zakázku zavře, smazání dokladu ji otevře; v detailu Zavřít bez dokladu / Znovu otevřít. Staré stavy se při startu převedou (se zálohou), API a MCP mají `otevrene` / `zavrene`. |
+| 2026-12-11 | Detail zakázky: u materiálu jen Z ceníku a Nový materiál; historie vozidla a dodací listy LKQ přes přepínač Odkud na stránce přidání (větev `navrh-11`, #267). |
 
 ## Zdroje průzkumu
 

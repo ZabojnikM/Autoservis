@@ -17,11 +17,7 @@
     <p class="nadpis-akci">Přidat materiál</p>
     <a href="/zakazky/{{ zakazka.id }}/cenik?typ=material" role="button" class="secondary" data-insert-sekce="polozky-material"
        title="Materiál z ceníku (Insert ve vybraném oddílu)" aria-label="Materiál z ceníku">Z ceníku</a>
-    {# #188: materiál dříve vydaný na vozidlo – zaškrtávátka a hromadné vložení #}
-    <a href="/zakazky/{{ zakazka.id }}/historie" role="button" class="secondary"
-       title="Materiál dříve vydaný na vozidlo této zakázky" aria-label="Materiál z historie vozidla">Z historie</a>
-    <a href="/cenik/import?zakazka_id={{ zakazka.id }}" role="button" class="secondary"
-       title="Import dílů z dodacího listu LKQ (CSV nebo PDF) – do zakázky i do ceníku">Z dodacího listu LKQ</a>
+    {# #267: jen Z ceníku a Nový materiál – historie vozidla a dodací listy LKQ se přepínají vlevo na stránce přidání (Odkud) #}
     <a href="/zakazky/{{ zakazka.id }}/polozky/nova?typ=material" role="button" class="secondary"
        title="Nový materiál – jen do zakázky, nebo i do ceníku">Nový materiál</a>
     <hr>

@@ -28,11 +28,13 @@ def test_detail_zakazky_bez_oken(session):
     polozky.pridej_rucne(session, z.id, {"typ": "prace", "nazev": "Diagnostika", "cena": "500", "mnozstvi": "1"})
     detail = TestClient(app).get(f"/zakazky/{z.id}").text
     assert "data-okno" not in detail
-    for adresa in (f"/zakazky/{z.id}/cenik?typ=material", f"/zakazky/{z.id}/historie",
-                   f"/cenik/import?zakazka_id={z.id}", f"/zakazky/{z.id}/polozky/nova?typ=material",
+    for adresa in (f"/zakazky/{z.id}/cenik?typ=material", f"/zakazky/{z.id}/polozky/nova?typ=material",
                    f"/zakazky/{z.id}/cenik?typ=prace", f"/zakazky/{z.id}/polozky/nova?typ=prace",
                    f"/zakazky/{z.id}/upravit"):
         assert f'href="{adresa}"' in detail, adresa
+    # #267: historie vozidla a dodací listy LKQ jsou jen v přepínači Odkud na stránce přidání materiálu
+    for adresa in (f"/zakazky/{z.id}/historie", f"/cenik/import?zakazka_id={z.id}"):
+        assert f'href="{adresa}"' not in detail, adresa
 
 
 def test_stranka_z_ceniku_rozlozeni(session):

@@ -121,7 +121,13 @@ def test_detail_zakazky_mrizka_polozek():
         assert f'<h2 class="nadpis-oddilu">{nazev}</h2>' in titulek
         assert pocet in titulek and "bez DPH" in titulek and "data-okno" not in titulek
     akce = detail.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
-    assert 'href="/cenik/import?zakazka_id=' in akce and ">Z dodacího listu LKQ</a>" in akce
+    # #267: u materiálu jen Z ceníku a Nový materiál; historie a LKQ až v přepínači Odkud na stránce přidání
+    assert "/cenik/import?zakazka_id=" not in akce and "/historie" not in akce
+    pridat = client.get(f"{loc}/cenik?typ=material").text
+    odkud = pridat.split('<p class="nadpis-akci">Odkud</p>', 1)[1].split("<hr>", 1)[0]
+    for adresa, nazev in [(f"{loc}/cenik?typ=material", "Ceník"), (f"{loc}/historie", "Historie vozidla"),
+                          (f"/cenik/import?zakazka_id={loc.rsplit('/', 1)[1]}", "Dodací listy LKQ")]:
+        assert f'href="{adresa}"' in odkud and f">{nazev}</a>" in odkud, nazev
     # Upravit / Odebrat položku už nejsou v levém sloupci (jsou přímo v řádku, Upravit vlevo od Smazat)
     assert 'data-radek="upravit" data-okno>' not in detail and 'data-radek="odebrat">' not in detail
     assert detail.index(f'href="/polozky/{pid}/upravit" role="button"') < detail.index(f'data-smazat-radek="/polozky/{pid}/smazat"')
@@ -272,7 +278,7 @@ def test_detail_prazdne_zakazky_poradi_akci():
     akce = detail.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
     tlacitka = re.findall(r'<a [^>]*role="button"[^>]*>([^<]+)</a>', akce)
     assert tlacitka == [
-        "Zpět", "Z ceníku", "Z historie", "Z dodacího listu LKQ", "Nový materiál",
+        "Zpět", "Z ceníku", "Nový materiál",
         "Z ceníku", "Nová práce", "Upravit zakázku", "Tisk / PDF", "Nová zakázka",
     ]
     assert re.search(r'<a href="/zakazky/nova" [^>]*>Nová zakázka</a>', akce)

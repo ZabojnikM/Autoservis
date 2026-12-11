@@ -28,7 +28,7 @@ def test_faktura_cely_tok():
     tlacitka = re.findall(r'<a [^>]*role="button"[^>]*>([^<]+)</a>', akce)
     assert tlacitka == [
         "Zpět", "Vystavit fakturu", "Vyúčtování",
-        "Z ceníku", "Z historie", "Z dodacího listu LKQ", "Nový materiál",
+        "Z ceníku", "Nový materiál",
         "Z ceníku", "Nová práce", "Upravit zakázku", "Tisk / PDF", "Nová zakázka",
     ]
     assert 'class="zmena-stavu neni-tisk" role="group" aria-label="Stav zakázky"' in akce
