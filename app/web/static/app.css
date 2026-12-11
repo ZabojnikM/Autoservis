@@ -1654,3 +1654,24 @@ button.smazat-akce { border-radius: 4px; }
 .akce .prepinac-katalogu .katalog-tlacitko.volba { width: 100%; text-align: left; justify-content: flex-start; padding: 6px 10px; }
 .akce .prepinac-katalogu .katalog-tlacitko.volba:not(.aktivni) { background: transparent; color: var(--lista-text); border-color: rgba(255,255,255,.25); }
 .akce .prepinac-katalogu .katalog-tlacitko.volba:not(.aktivni):hover { background: var(--lista-tlacitko-hover); color: #fff; }
+
+/* ---- Návrh 11, etapa 5 (#265): tmavý režim, menší obrazovky ---- */
+/* QR kód má vždy bílé pole – popisek pod ním tmavý i v tmavém režimu */
+.qr .tlumene { color: #4b5563; }
+/* do 1500 px (např. 1366×768): seznamy se vejdou vedle levého sloupce bez posouvání do strany –
+   užší okraje buněk, záhlaví na dva řádky, STK se štítkem pod datem a kratší dlouhé texty (celé v bublině) */
+@media screen and (max-width: 1500px) {
+  :is(table.seznam-zakazek, table.seznam-vozidel, table.seznam-materialu, table.seznam-praci, table.seznam-zakazniku) td,
+  :is(table.seznam-zakazek, table.seznam-vozidel, table.seznam-materialu, table.seznam-praci, table.seznam-zakazniku) th.razeni a {
+    padding-left: 8px; padding-right: 10px; }
+  :is(table.seznam-zakazek, table.seznam-vozidel, table.seznam-materialu, table.seznam-praci, table.seznam-zakazniku) thead th {
+    white-space: normal; }
+  :is(table.seznam-zakazek, table.seznam-vozidel) td.sl-stk { white-space: normal; }
+  table.seznam-zakazek td.sl-vozidlo { max-width: 16rem; overflow: hidden; text-overflow: ellipsis; }
+  table.seznam-zakazek td.sl-motor { max-width: 7rem; overflow: hidden; text-overflow: ellipsis; }
+  table.seznam-zakazek td.sl-zakaznik { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; }
+  .seznam-vozidel td:last-child { max-width: 11rem; }
+  .seznam-vozidel td:nth-child(3) { max-width: 9rem; }
+  .seznam-vozidel td:nth-child(4) { max-width: 8rem; }
+  .seznam-materialu td:nth-child(2), .seznam-praci td:nth-child(2) { max-width: 20rem; }
+}

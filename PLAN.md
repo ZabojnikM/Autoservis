@@ -443,6 +443,7 @@ používané moduly starého systému (zakázky, sklad, faktury + vyúčtování
 | 2026-12-11 | Stav zakázky jen Otevřená / Zavřená (větev `navrh-11`, #266). Doklad zakázku zavře, smazání dokladu ji otevře; v detailu Zavřít bez dokladu / Znovu otevřít. Staré stavy se při startu převedou (se zálohou), API a MCP mají `otevrene` / `zavrene`. |
 | 2026-12-11 | Detail zakázky: u materiálu jen Z ceníku a Nový materiál; historie vozidla a dodací listy LKQ přes přepínač Odkud na stránce přidání (větev `navrh-11`, #267). |
 | 2026-12-11 | Návrh 11, etapa 4 (větev `navrh-11`, #264). Seznamy: vlevo hlavní akce, filtry (Všechny/Otevřené, Rok, Katalog, i vyřazené, Doklady) a zkratky, tabulka bez hlavy stránky (Martin ji odebral). Detaily „Zpět na …“ a Esc dole. Příjem vozidel: klik vybírá, dvojklik / Enter otevře, sloupec Další krok a akce vybraného řádku vlevo. Statistiky, Hledání a Správa dat s hlavou stránky, Rok ve Statistikách vlevo. |
+| 2026-12-11 | Návrh 11, etapa 5 (větev `navrh-11`, #265). Tmavý režim prošlý na všech obrazovkách (oprava popisku QR). Seznamy na 1366×768 bez posouvání do strany (užší buňky, dvouřádková záhlaví, kratší dlouhé texty s bublinou). Nápověda kláves podle současných tlačítek. Tisk a PDF porovnané s `main`: beze změny kromě názvu stavu z #266. |
 
 ## Zdroje průzkumu
 

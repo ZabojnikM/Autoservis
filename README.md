@@ -78,8 +78,8 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
   - **Detail zakázky** má vlevo skupiny **Přidat materiál** (jen **Z ceníku** a **Nový materiál**), **Přidat práci**
     a **Stav zakázky**. Historie vozidla a dodací listy LKQ se přepínají vlevo ve skupině **Odkud** na stránce
     přidání materiálu (#267). V záhlaví zakázky je štítek stavu.
-    **↑/↓** projde materiál i práci, **Enter** otevře úpravu položky, **Insert** otevře ceník
-    oddílu vybraného řádku (bez výběru ceník materiálu), **Ctrl+←/→** změní množství o 1 a řádek zůstane vybraný,
+    **↑/↓** projde materiál i práci, **Enter** otevře úpravu položky, **Insert** otevře stránku
+    Přidat z ceníku pro oddíl vybraného řádku (bez výběru materiál), **Ctrl+←/→** změní množství o 1 a řádek zůstane vybraný,
     takže to jde opakovat (pod 1 jen ručně),
     **Delete** položku odebere. **Home** / **End** a **Page Up** / **Page Down** platí i tady.
     **Esc** vrátí na seznam zakázek. Když je kurzor v poli, první Esc z pole vyskočí a další vrátí na seznam.

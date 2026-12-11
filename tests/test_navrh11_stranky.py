@@ -1,7 +1,8 @@
 """Návrh 11, etapa 3 (#263): přidávání do zakázky a formuláře z detailu zakázky jsou stránky, ne okna.
 Po uložení zpět na detail zakázky s hláškou nahoře; Esc a Zpět vracejí na zakázku.
 Etapa 4 (#264): seznamy mají vlevo hlavní akci, filtry a klávesy (bez hlavy nad tabulkou);
-detaily „Zpět na …“ nahoře a Esc dole."""
+detaily „Zpět na …“ nahoře a Esc dole.
+Etapa 5 (#265): nápověda kláves podle tlačítek, tmavý režim a seznamy na obrazovce 1366×768."""
 import re
 from pathlib import Path
 from urllib.parse import unquote
@@ -336,3 +337,40 @@ def test_app_js_etapa4():
     assert js.count(".akce [data-insert]") >= 3  # Insert, Ctrl+N i otevření hledají akci vlevo
     assert "function obnovAkciPrijmu" in js and ".obsah table.klik-vybere" in js
     assert "(zakazky|vozidla|zakaznici|faktury)" in js and "prijem" in js
+
+
+def _radky_napovedy(js, klic):
+    return js.split("const RADKY_NAPOVEDY = {", 1)[1].split(f"  {klic}: [", 1)[1].split("  ],", 1)[0]
+
+
+def test_napoveda_klaves_odpovida_tlacitkum():
+    """#265: Insert na zakázce otevře stránku Přidat z ceníku; Esc na zakázce a kartě nemluví o okně."""
+    js = Path("app/web/static/app.js").read_text(encoding="utf-8")
+    zakazka = _radky_napovedy(js, "zakazka")
+    assert '["Insert", "otevře stránku Přidat z ceníku pro oddíl vybraného řádku' in zakazka
+    assert '["Esc", "zpět na seznam zakázek (tlačítko Zpět vlevo nahoře); z pole nejdřív vyskočí"]' in zakazka
+    assert '["Esc", "zpět na seznam (tlačítko Zpět vlevo nahoře); z pole nejdřív vyskočí"]' in _radky_napovedy(js, "karta")
+    for klic in ("zakazka", "karta", "cenik", "historie", "pridat"):
+        assert "okno" not in _radky_napovedy(js, klic), klic
+    for klic in ("cenik", "historie"):
+        assert '["Esc", "zpět na zakázku"]' in _radky_napovedy(js, klic), klic
+    # skutečná okna (Nová zakázka, Nové vozidlo…) Esc dál zavírá
+    assert '["Esc", "zavře okno; při změnách se zeptá"]' in _radky_napovedy(js, "formular")
+
+
+def test_seznam_zakazek_vozidlo_a_zakaznik_zkracene_s_bublinou(session):
+    """#265: na užší obrazovce se vozidlo a zákazník zkrátí; celý text zůstane v bublině."""
+    _zakazka(session, "1NS5555")
+    html = TestClient(app).get("/zakazky").text
+    assert re.search(r'<td class="sl-vozidlo" title="1NS5555[^"]*">', html)
+    assert '<td class="sl-zakaznik" title="Zákazník TEST">Zákazník TEST</td>' in html
+
+
+def test_css_etapa5_tmavy_rezim_a_mensi_obrazovky():
+    css = Path("app/web/static/app.css").read_text(encoding="utf-8")
+    etapa = css.split("Návrh 11, etapa 5 (#265)", 1)[1]
+    assert ".qr .tlumene { color: #4b5563; }" in etapa  # popisek na bílém poli QR čitelný i v tmavém režimu
+    uzke = etapa.split("@media screen and (max-width: 1500px) {", 1)[1]
+    for pravidlo in ("thead th {\n    white-space: normal; }", "td.sl-stk { white-space: normal; }",
+                     "td.sl-vozidlo { max-width: 16rem;", "td.sl-zakaznik { max-width: 10rem;"):
+        assert pravidlo in uzke, pravidlo
