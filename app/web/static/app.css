@@ -852,6 +852,7 @@ article > header { margin: -18px -20px 14px; padding: 12px 20px; }
 .prijem .panel { padding: 12px 16px 6px; }
 .prijem .panel + .panel { margin-top: var(--mezera); }
 .uprava-panely > .panel + .panel { margin-top: 0; }
+.uprava-vozidla > .poznamka-vozidla { grid-column: 1 / -1; }
 .prijem .panel label { font-size: .85rem; margin-bottom: 12px; }
 .prijem .panel input:not([type=checkbox],[type=radio]), .prijem .panel select, .prijem .panel textarea {
   font-size: 1rem; padding: 9px 12px; margin-top: 4px;

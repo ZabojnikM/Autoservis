@@ -225,6 +225,35 @@ def test_okno_zakazniku_na_prijmu_a_jinde():
     assert client.get("/zakaznici/vyber/blok", params={"vybrat_id": 999}).status_code == 404
 
 
+def test_formular_vozidla_ponecha_udaje_viditelne_i_po_vyberu_majitele():
+    zakaznik = client.post("/zakaznici/novy", data={"nazev": "TEST Majitel", "ulice": "Zkušební 1"},
+                           follow_redirects=False)
+    zid = zakaznik.headers["location"].rsplit("/", 1)[1]
+    vozidlo = client.post("/vozidla/nove", data={"spz": "1AB2720", "panel_zakaznika": "1"},
+                          follow_redirects=False)
+    assert vozidlo.status_code == 303
+    uprava_vozidla = vozidlo.headers["location"].split("?")[0] + "/upravit"
+
+    for url in ("/vozidla/nove", uprava_vozidla):
+        html = client.get(url).text
+        formular = html.split('<form method="post"', 1)[1].split("</form>", 1)[0]
+        assert "<details" not in formular
+        assert "nebo nechte prázdné" not in formular
+        assert 'name="vin"' in formular
+        assert 'class="panel poznamka-vozidla"' in formular
+        assert formular.index('name="k_dic"') < formular.index('name="poznamka"')
+
+    vyber = client.get("/zakaznici/okno", params={"cil": "vozidlo", "q": "TEST Majitel"}).text
+    assert 'hx-get="/zakazky/nova/zakaznik?cil=vozidlo"' in vyber
+    for parametry in ({"cil": "vozidlo", "vybrat_id": zid}, {"cil": "vozidlo"}):
+        panel = client.get("/zakazky/nova/zakaznik", params=parametry).text
+        assert "Zákazník (majitel)" in panel and "<details" not in panel
+        assert panel.count('name="k_ulice"') == 1
+        assert panel.index('name="k_nazev"') < panel.index('name="k_ulice"') < panel.index('name="k_telefon"')
+        assert "nebo nechte prázdné" not in panel
+        assert ("Zkušební 1" in panel) == ("vybrat_id" in parametry)
+
+
 def test_vyber_zakaznika_prochazeni():
     _prijem()
     r = client.get("/zakaznici/vyber", params={"pole": "zakaznik_id", "novy": "1", "bez": "1", "vychozi": "bez"})
