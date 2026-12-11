@@ -49,13 +49,12 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
 
 ## Ovládání (desktopový vzhled jako starý systém)
 
-- **Menu** je vodorovně nahoře, **tlačítka akcí** ve sloupci vlevo (na mobilu řádkem nad obsahem). Ve sloupci je vždy nahoře **Zpět** (nebo Zrušit), pod ním jedna oranžová hlavní akce, další akce, **Smazat** úplně dole a pod ním klávesové zkratky.
+- **Menu** je vodorovně nahoře, **tlačítka akcí** ve sloupci vlevo (na mobilu řádkem nad obsahem). Ve sloupci je vždy nahoře **Zpět** (nebo Zrušit), pod ním jedna oranžová hlavní akce, další akce, **Smazat** úplně dole. Přehled kláves je pod **otazníkem** v horní liště.
 - **Tmavý režim** zapnete ikonou měsíce vedle Nápovědy. Sluncem přepnete zpět. Volbu si pamatuje každý prohlížeč zvlášť. Tisk zůstává světlý.
 - **Nastavení → Doplnit údaje vozidel z registru** načte u všech vozidel s VIN kód motoru, stav v registru a platnost STK (na pozadí, asi 22 vozidel za minutu, s průběhem a přehledem). Vozidlo mimo provoz má místo STK šedě svůj stav.
 - **Datum** se píše do obyčejného pole jako `20.11.2026` (bez kalendáře). Stačí i zkráceně: `20.11.` = letošní rok, `20.11.26` nebo `20112026`. Po opuštění pole se datum doplní celé, neplatné datum aplikace odmítne.
 - **Seznamy**: jedním **kliknutím** na řádek záznam otevřete (Ctrl+klik = nová karta), stejně i u zakázek ve vyhledávání. Nápověda dole i bublina na řádku to říkají stejně.
-  Vlevo je hlavní akce (Nová …), filtry (Všechny / Otevřené, Rok, Katalog, i vyřazené, Doklady) a klávesové zkratky
-  (Návrh 11, #264). Tabulka začíná hned pod menu, počet záznamů je ve stavovém řádku dole.
+  Vlevo je hlavní akce (Nová …), filtry (Všechny / Otevřené, Rok, Katalog, i vyřazené, Doklady) (Návrh 11, #264). Tabulka začíná hned pod menu, počet záznamů je ve stavovém řádku dole.
   Klik na **hlavičku sloupce** seřadí (znovu = opačně), hledání filtruje **při psaní**, zobrazí se 100 řádků
   a další přes **Načíst další / Načíst vše** ve stavovém řádku. Text se řadí podle české abecedy.
 - Formuláře ze seznamů a karet (nová zakázka, vozidlo, zákazník, materiál, práce, úprava řádku ceníku,

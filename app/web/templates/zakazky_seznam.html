@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_makra.html" import tabulka_zakazek, stavovy_radek, hledani_seznamu, rok_vlevo, klavesy_seznamu with context %}
+{% from "_makra.html" import tabulka_zakazek, stavovy_radek, hledani_seznamu, rok_vlevo with context %}
 {% block title %}Zakázky{% endblock %}
 {% set vybrany_stav = stav or ('vse' if vse else '') %}
 {# Návrh 11, etapa 4 (#264): vlevo Nová zakázka, Zobrazit (Všechny / Otevřené), Rok a zkratky #}
@@ -16,7 +16,6 @@
     {% endfor %}
   </nav>
   {{ rok_vlevo(roky, rok, 'filtr-zakazek') }}
-  {{ klavesy_seznamu('nová zakázka') }}
 {% endblock %}
 {% block content %}
 <div class="lista-filtru-seznamu">

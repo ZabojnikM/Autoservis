@@ -98,9 +98,8 @@ def test_audit_49_popisky_a_tlacitka():
     assert ">Nové vozidlo</button>" in prijem and ">Nový zákazník</button>" in prijem
     karta = client.get("/cenik/nova").text
     akce = karta.split('<aside class="akce')[1].split("</aside>")[0]
-    # Návrh 11 (#261): Zpět nahoře, pod ním obě ukládací akce u sebe, zkratky dole
-    assert akce.index('class="zpet"') < akce.index(">Uložit</button>") < akce.index(">Uložit a další</button>") \
-        < akce.index('class="tlumene poznamka klavesy"')
+    # Zpět nahoře, pod ním obě ukládací akce u sebe.
+    assert akce.index('class="zpet"') < akce.index(">Uložit</button>") < akce.index(">Uložit a další</button>")
     assert "dvojklik" not in client.get("/zakazky").text.split('id="stav-seznamu"')[-1][:600]
     client.post("/cenik/nova", data={"typ": "material", "nazev": "Filtr 49", "cena": "10"})
     assert "klik na řádek otevře kartu materiálu" in client.get("/cenik").text
@@ -201,8 +200,8 @@ def test_ovladani_sipkami_znacky_v_sablonach():
         assert re.search(
             rf'cenik\?typ={oddil}" role="button" class="secondary" data-insert-sekce="polozky-{oddil}"', akce
         )
-    assert "<kbd>Insert</kbd> ceník oddílu" in akce
-    assert "<kbd>Insert</kbd> nové vozidlo<br><kbd>↑ ↓</kbd> pohyb" in client.get("/vozidla").text  # #264: vlevo
+    assert "<kbd>" not in akce
+    assert "Vystavením faktury nebo vyúčtování se zakázka zavře sama." in akce
     assert "radkyKlavesnici" in detail  # obsluha kláves je v static/app.js (#233)
     # Nápověda v liště vlevo od ozubeného kola, okno není stránka menu.
     assert zakazky.index('aria-label="Nápověda"') < zakazky.index('aria-label="Nastavení"')

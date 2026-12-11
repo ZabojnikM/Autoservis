@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_makra.html" import zahlavi, hledani_seznamu, stavovy_radek, kopirovat, klavesy_seznamu with context %}
+{% from "_makra.html" import zahlavi, hledani_seznamu, stavovy_radek, kopirovat with context %}
 {# Ceník materiálu – samostatný seznam (práce mají vlastní stránku /prace) #}
 {% block title %}Materiál{% endblock %}
 {# Návrh 11, etapa 4 (#264): vlevo Nový materiál, Import LKQ, Katalog, Zobrazit i vyřazené a zkratky #}
@@ -23,7 +23,6 @@
   <p class="nadpis-akci">Zobrazit</p>
   <label class="akce-zaskrtavatko"><input type="checkbox" name="neaktivni" value="1" form="filtr-materialu" {% if neaktivni %}checked{% endif %}
          onchange="this.form.submit()"> i vyřazené</label>
-  {{ klavesy_seznamu('nový materiál', 'otevřít kartu') }}
 {% endblock %}
 {% block content %}
 <div class="lista-filtru-seznamu">

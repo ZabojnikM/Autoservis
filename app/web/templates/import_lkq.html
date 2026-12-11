@@ -55,7 +55,6 @@
   {% endif %}
   {% if dodaci_list or lkq_radky %}{{ pridat.vyber() }}{% endif %}
   {{ pridat.novy(zakazka, s_hledanim=False) }}
-  {{ pridat.klavesy() }}
   {% else %}
   {% if okno %}
   <button type="button" class="zpet" data-zavrit-okno>Zrušit</button>

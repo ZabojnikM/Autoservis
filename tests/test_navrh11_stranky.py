@@ -1,7 +1,7 @@
 """Návrh 11, etapa 3 (#263): přidávání do zakázky a formuláře z detailu zakázky jsou stránky, ne okna.
 Po uložení zpět na detail zakázky s hláškou nahoře; Esc a Zpět vracejí na zakázku.
 Etapa 4 (#264): seznamy mají vlevo hlavní akci, filtry a klávesy (bez hlavy nad tabulkou);
-detaily „Zpět na …“ nahoře a Esc dole.
+detaily „Zpět na …“ nahoře.
 Etapa 5 (#265): nápověda kláves podle tlačítek, tmavý režim a seznamy na obrazovce 1366×768."""
 import re
 from pathlib import Path
@@ -57,15 +57,16 @@ def test_detail_zakazky_skupina_uzavrit(session):
 
 
 def test_stranka_z_ceniku_rozlozeni(session):
-    """Levý sloupec: Zpět na zakázku → Vložit vybrané (N) → Odkud → Výběr → Nový materiál → zkratky."""
+    """Levý sloupec: Zpět na zakázku → Vložit vybrané (N) → Odkud → Výběr → Nový materiál."""
     cenik.vytvor(session, {"kod": "NS 1", "nazev": "Filtr TEST", "cena": "100"})
     z = _zakazka(session)
     r = TestClient(app).get(f"/zakazky/{z.id}/cenik", params={"typ": "material"})
     assert r.status_code == 200 and "<html" in r.text and "data-zavrit-okno" not in r.text
     akce = _akce(r.text)
     poradi = [akce.index(t) for t in ("Zpět na zakázku", "Vložit vybrané", ">Odkud<", ">Ceník<", ">Historie vozidla<",
-                                      ">Dodací listy LKQ<", ">Výběr<", "Nový materiál", 'class="tlumene poznamka klavesy"')]
+                                      ">Dodací listy LKQ<", ">Výběr<", "Nový materiál")]
     assert poradi == sorted(poradi)
+    assert "<kbd>" not in akce
     assert f'href="/zakazky/{z.id}#polozky-material" role="button" class="zpet" data-esc' in akce
     assert 'form="vlozit-vybrane"' in akce and "data-pocet-vybranych" in akce
     assert 'aria-current="page">Ceník</a>' in akce
@@ -290,19 +291,19 @@ def test_formulare_u_zakazky_bez_viditelne_hlavicky(session):
 
 # --- Etapa 4 (#264) ---
 
-def test_seznamy_levy_sloupec_akce_filtry_klavesy(session):
-    """Vlevo: hlavní akce (Insert) → filtry → klávesy; vyhledávání zůstává nad tabulkou."""
+def test_seznamy_levy_sloupec_akce_a_filtry(session):
+    """Vlevo je hlavní akce a filtry. Vyhledávání je nad tabulkou."""
     _zakazka(session, "1NS3333")
     klient = TestClient(app)
-    for adresa, nova, insert in (("/zakazky", "/zakazky/nova", "nová zakázka"),
-                                 ("/vozidla", "/vozidla/nove", "nové vozidlo"),
-                                 ("/zakaznici", "/zakaznici/novy", "nový zákazník"),
-                                 ("/prace", "/prace/nova", "nová práce"),
-                                 ("/cenik", "/cenik/nova", "nový materiál")):
+    for adresa, nova in (("/zakazky", "/zakazky/nova"),
+                         ("/vozidla", "/vozidla/nove"),
+                         ("/zakaznici", "/zakaznici/novy"),
+                         ("/prace", "/prace/nova"),
+                         ("/cenik", "/cenik/nova")):
         html = klient.get(adresa).text
         akce = _akce(html)
-        assert f'href="{nova}"' in akce and "data-insert" in akce and akce.index("data-insert") < akce.index('class="tlumene poznamka klavesy"'), adresa
-        assert f"<kbd>Insert</kbd> {insert}<br><kbd>↑ ↓</kbd> pohyb<br><kbd>Enter</kbd>" in akce, adresa
+        assert f'href="{nova}"' in akce and "data-insert" in akce, adresa
+        assert "<kbd>" not in akce and 'id="tlacitko-napoveda"' in html, adresa
         obsah = html.split('<main class="obsah">', 1)[1].split("</main>", 1)[0]
         assert 'name="q"' not in akce and 'name="q"' in obsah and "str-hlava" not in obsah, adresa
         assert "↑↓ výběr · Enter otevřít" not in html, adresa  # stará nápověda ve stavovém řádku
@@ -311,7 +312,7 @@ def test_seznamy_levy_sloupec_akce_filtry_klavesy(session):
     assert 'form="filtr-zakazek"' in zak and re.search(r'class="secondary volba katalog-tlacitko aktivni"[^>]*>Otevřené', zak)
     assert 'name="neaktivni" value="1" form="filtr-praci"' in _akce(klient.get("/prace").text)
     cen = _akce(klient.get("/cenik").text)
-    assert "Katalog" in cen and 'name="neaktivni" value="1" form="filtr-materialu"' in cen and "<kbd>Enter</kbd> otevřít kartu" in cen
+    assert "Katalog" in cen and 'name="neaktivni" value="1" form="filtr-materialu"' in cen
     fak = _akce(klient.get("/faktury").text)
     assert "Doklady" in fak and 'form="filtr-dokladu">' in fak and 'name="rok"' in fak and "data-insert" not in fak
 
@@ -325,16 +326,16 @@ def test_seznamy_pocet_jen_ve_stavovem_radku(session):
     assert "<span>Zobrazeno 1 z 1" in obsah
 
 
-def test_detaily_zpet_nahoru_a_esc_dole(session):
+def test_detaily_maji_zpet_nahore_bez_prehledu_klaves(session):
     v = vozidla.vytvor(session, {"spz": "1NS5555"})
     akce = _akce(TestClient(app).get(f"/vozidla/{v.id}").text)
     assert akce.lstrip().startswith('neni-tisk" aria-label="Akce"><a href="/vozidla" role="button" class="zpet">')
-    assert akce.index("Zpět na vozidla") < akce.index("<kbd>Esc</kbd> zpět na vozidla")
+    assert "Zpět na vozidla" in akce and "<kbd>" not in akce
     sablony = Path("app/web/templates")
     for soubor, kam in (("zakaznik_detail.html", "zákazníky"), ("faktura_detail.html", "faktury"),
                         ("prijem_detail.html", "příjem")):
         text = (sablony / soubor).read_text(encoding="utf-8")
-        assert f"Zpět na {kam}<" in text and f"klavesy_detailu('{kam}')" in text, soubor
+        assert f"Zpět na {kam}<" in text and "<kbd>" not in text, soubor
 
 
 def test_statistiky_hledani_sprava_maji_hlavu(session):
@@ -343,8 +344,17 @@ def test_statistiky_hledani_sprava_maji_hlavu(session):
     stat = klient.get("/statistiky").text
     assert 'name="rok"' in _akce(stat) and '<div class="str-hlava">' in stat and "Částky bez DPH" in stat
     hledat = klient.get("/hledat", params={"q": "1NS"}).text
-    assert '<div class="str-hlava">' in hledat and "<kbd>Esc</kbd> zpět" in _akce(hledat)
+    assert '<div class="str-hlava">' in hledat and "Zpět</a>" in _akce(hledat)
     assert '<div class="str-hlava">' in klient.get("/sprava-dat").text
+
+
+def test_formular_a_prijem_bez_prehledu_klaves_vlevo(session):
+    z = _zakazka(session)
+    klient = TestClient(app)
+    for adresa in ("/prijem", f"/zakazky/{z.id}/polozky/nova?typ=material"):
+        html = klient.get(adresa).text
+        assert "<kbd>" not in _akce(html)
+        assert 'id="tlacitko-napoveda"' in html
 
 
 def test_app_js_etapa4():

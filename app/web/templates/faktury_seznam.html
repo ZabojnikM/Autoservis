@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_makra.html" import spz, zahlavi, hledani_seznamu, stavovy_radek, stav_tisku, rok_vlevo, klavesy_seznamu with context %}
+{% from "_makra.html" import spz, zahlavi, hledani_seznamu, stavovy_radek, stav_tisku, rok_vlevo with context %}
 {% block title %}Faktury{% endblock %}
 {# Návrh 11, etapa 4 (#264): vlevo Doklady (Vyúčtování / Faktury), Rok a zkratky; nový doklad vzniká jen ze zakázky #}
 {% block akce %}
@@ -15,7 +15,6 @@
   </nav>
   <hr>
   {{ rok_vlevo(roky, rok, 'filtr-dokladu') }}
-  {{ klavesy_seznamu() }}
 {% endblock %}
 {% block content %}
 {% set zobrazit_splatnost = filtr != "vyuctovani" %}

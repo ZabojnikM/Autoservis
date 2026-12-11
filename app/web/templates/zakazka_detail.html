@@ -61,12 +61,6 @@
     <hr>
     {{ tlacitko_smazat('/zakazky/%d/smazat' % zakazka.id, 'Smazat zakázku', '', nelze_smazat) }}
   {% endif %}
-  {% if lze_menit %}
-  <p class="klavesy tlumene"><kbd>Insert</kbd> ceník oddílu · <kbd>↑</kbd> <kbd>↓</kbd> výběr řádku ·
-    <kbd>Enter</kbd> upravit · <kbd>Delete</kbd> odebrat po potvrzení · <kbd>Esc</kbd> zpět</p>
-  {% else %}
-  <p class="klavesy tlumene"><kbd>Esc</kbd> zpět</p>
-  {% endif %}
 {% endblock %}
 {% block content %}
 

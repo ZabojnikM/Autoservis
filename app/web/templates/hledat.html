@@ -1,11 +1,10 @@
 {% extends "base.html" %}
 {% from "_makra.html" import tabulka_zakazek, spz %}
 {% block title %}Hledání{% endblock %}
-{# Návrh 11, etapa 4 (#264): vlevo Zpět (na předchozí stránku aplikace, jinak na zakázky) a Esc, nahoře hlava s počty #}
+{# Návrh 11, etapa 4 (#264): vlevo Zpět (na předchozí stránku aplikace, jinak na zakázky) a nahoře hlava s počty #}
 {% block akce %}
   <a href="/zakazky" role="button" class="zpet"
      onclick="if (document.referrer.startsWith(location.origin + '/') && history.length > 1) { event.preventDefault(); history.back(); }">Zpět</a>
-  <p class="tlumene poznamka klavesy"><kbd>Esc</kbd> zpět</p>
 {% endblock %}
 {% macro pocet(n, jeden, dva, pet) -%}{{ n }} {{ jeden if n == 1 else (dva if 2 <= n <= 4 else pet) }}{%- endmacro %}
 {% block content %}

@@ -7,7 +7,6 @@
   {% else %}<a href="{{ navrat or '/zakazky' }}" class="zpet" role="button" data-esc>Zpět</a>{% endif %}
   <hr>
   <button type="submit" form="formular-pin" {% if blokace %}disabled{% endif %}>{{ 'Odemknout' if nastaven else 'Nastavit PIN' }}</button>
-  <p class="tlumene poznamka">Enter = potvrdit · Esc = zpět</p>
 {% endblock %}
 {% block content %}
 <div class="nadpis-radek"><h1>{{ 'Nastavení je zamčené' if nastaven else 'Nastavte PIN pro Nastavení' }}</h1></div>

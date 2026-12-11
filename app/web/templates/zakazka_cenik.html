@@ -18,7 +18,7 @@
 {%- endmacro %}
 {% block title %}{{ nadpis_okna }} – {{ zakazka.cislo }}{% endblock %}
 {% block akce %}{% if not okno %}
-  {# Návrh 11 (#263): stránka místo okna – Zpět, Vložit vybrané, Odkud, Katalog, Výběr, Nový, zkratky #}
+  {# Návrh 11 (#263): stránka místo okna – Zpět, Vložit vybrané, Odkud, Katalog, Výběr, Nový #}
   {{ pridat.zpet(zakazka, typ_okna or 'material') }}
   {{ pridat.vlozit('vlozit-vybrane') }}
   {% if typ_okna == 'material' %}
@@ -38,7 +38,6 @@
   {% endif %}
   {{ pridat.vyber() }}
   {{ pridat.novy(zakazka, typ_okna or 'material') }}
-  {{ pridat.klavesy() }}
 {% endif %}{% endblock %}
 {% block content %}
 {% if not okno %}

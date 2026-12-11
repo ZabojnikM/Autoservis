@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_makra.html" import zahlavi, hledani_seznamu, stavovy_radek, klavesy_seznamu with context %}
+{% from "_makra.html" import zahlavi, hledani_seznamu, stavovy_radek with context %}
 {# Ceník prací – samostatný seznam (materiál má vlastní stránku /cenik) #}
 {% block title %}Ceník prací{% endblock %}
 {# Návrh 11, etapa 4 (#264): vlevo Nová práce, Zobrazit i vyřazené a zkratky; nad tabulkou bez hlavy stránky #}
@@ -9,7 +9,6 @@
   <p class="nadpis-akci">Zobrazit</p>
   <label class="akce-zaskrtavatko"><input type="checkbox" name="neaktivni" value="1" form="filtr-praci" {% if neaktivni %}checked{% endif %}
          onchange="this.form.submit()"> i vyřazené</label>
-  {{ klavesy_seznamu('nová práce') }}
 {% endblock %}
 {% block content %}
 <div class="lista-filtru-seznamu">

@@ -46,7 +46,7 @@
 {# Tlačítka do bloku akce (sloupec vlevo): OK a Zrušit (v okně) / Zpět (celá stránka).
    zakazano = důvod, proč uložit nejde (tlačítko je zašedlé a důvod je pod ním).
    dalsi = i „Uložit a další“ (nová položka ceníku) – obě ukládací akce u sebe, Zrušit oddělené (#49).
-   Návrh 11 (#261): Zrušit / Zpět nahoře, pod čarou hlavní akce, zkratky dole. #}
+   Návrh 11 (#261): Zrušit / Zpět nahoře, pod čarou hlavní akce. #}
   {% if okno %}
   <button type="button" class="zpet" data-zavrit-okno>Zrušit</button>
   {% else %}
@@ -57,7 +57,6 @@
   <button type="submit" form="{{ id }}" {% if zakazano %}disabled title="{{ zakazano }}"{% endif %}>{{ ok }}</button>
   {% if dalsi %}<button type="submit" form="{{ id }}" name="dalsi" value="1" class="secondary">Uložit a další</button>{% endif %}
   {% if zakazano %}<p class="poznamka chyba-text">{{ zakazano }}</p>{% endif %}
-  <p class="tlumene poznamka klavesy"><kbd>Enter</kbd> další pole<br><kbd>Ctrl+Enter</kbd> uložit<br><kbd>Esc</kbd> zrušit</p>
 {%- endmacro %}
 
 {% macro tlacitka_karty_z_ceniku(id, z_ceniku, q, typ='') -%}
@@ -66,7 +65,6 @@
           hx-vals='{{ {"okno": "1", "q": q or "", "typ": typ}|tojson }}'>Zpět</button>
   <hr>
   <button type="submit" form="{{ id }}">Uložit</button>
-  <p class="tlumene poznamka klavesy"><kbd>Enter</kbd> další pole<br><kbd>Ctrl+Enter</kbd> uložit<br><kbd>Esc</kbd> zrušit</p>
 {%- endmacro %}
 
 {% macro radek_zakazky_pole(radek) -%}
@@ -150,7 +148,7 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
 {%- endmacro %}
 
 {# ---------- Návrh 11, etapa 4 (#264): seznamy s levým sloupcem ----------
-   Vlevo hlavní akce, filtry a zkratky. Seznamy hlavu stránky nemají (Martin ji odebral, počet je ve stavovém
+   Vlevo hlavní akce a filtry. Seznamy hlavu stránky nemají (Martin ji odebral, počet je ve stavovém
    řádku); hlava_seznamu zůstává pro Statistiky, Hledání a Správu dat. #}
 {% macro hlava_seznamu(nazev, pocet=None, kontext='') -%}
 <div class="str-hlava">
@@ -176,16 +174,6 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
        {% if aktivni %}aria-current="true"{% endif %}>{{ nazev }}</a>
     {% endfor %}
   </nav>
-{%- endmacro %}
-
-{# Zkratky dole v levém sloupci seznamu. insert = co založí Insert (prázdné = Insert tu nic nedělá). #}
-{% macro klavesy_seznamu(insert='', enter='otevřít') -%}
-  <p class="tlumene poznamka klavesy">{% if insert %}<kbd>Insert</kbd> {{ insert }}<br>{% endif %}<kbd>↑ ↓</kbd> pohyb<br><kbd>Enter</kbd> {{ enter }}</p>
-{%- endmacro %}
-
-{# Zkratky dole v levém sloupci detailu: Esc = tlačítko Zpět nahoře #}
-{% macro klavesy_detailu(kam) -%}
-  <p class="tlumene poznamka klavesy"><kbd>Esc</kbd> zpět na {{ kam }}</p>
 {%- endmacro %}
 
 {% macro zahlavi(klic, popisek, stranka, trida='') -%}

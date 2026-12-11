@@ -155,7 +155,7 @@ def test_smazani_ze_stranky_upravy_vrati_do_seznamu(session):
 def test_pin_a_import_lkq_zpet_klavesou_esc():
     c = TestClient(app)
     pin = _akce(c.get("/pin", params={"zpet": "/vozidla"}).text)
-    assert '<a href="/vozidla" class="zpet" role="button" data-esc>Zpět</a>' in pin and "Esc = zpět" in pin
+    assert '<a href="/vozidla" class="zpet" role="button" data-esc>Zpět</a>' in pin and "Esc = zpět" not in pin
     assert 'href="/zakazky" class="zpet" role="button" data-esc>Zpět' in _akce(c.get("/pin").text)
     assert '<a href="/cenik" class="zpet" role="button" data-esc>Zpět</a>' in _akce(c.get("/cenik/import").text)
 

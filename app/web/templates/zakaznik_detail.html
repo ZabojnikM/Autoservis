@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_makra.html" import spz, stav, tlacitko_smazat, adresa, stk, klavesy_detailu %}
+{% from "_makra.html" import spz, stav, tlacitko_smazat, adresa, stk %}
 {% block title %}{{ zakaznik.nazev }}{% endblock %}
 {% block akce %}
   <a href="/zakaznici" role="button" class="zpet">Zpět na zákazníky</a>
@@ -11,7 +11,6 @@
   <hr>
   {{ tlacitko_smazat('/zakaznici/%d/smazat' % zakaznik.id, 'Smazat zákazníka',
                      'Opravdu smazat zákazníka %s? Smazání nejde vrátit.' % zakaznik.nazev, nelze_smazat) }}
-  {{ klavesy_detailu('zákazníky') }}
 {% endblock %}
 {% block content %}
 {% set k = zakaznik %}

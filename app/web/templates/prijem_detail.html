@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_makra.html" import spz, klavesy_detailu %}
+{% from "_makra.html" import spz %}
 {% from "_prijem_makra.html" import stav_db, hlavni_akce %}
 {# Detail příjmu (#51) – jen čtení; nejisté hodnoty označené, chybějící „Neuvedeno“. #}
 {% block title %}Příjem {{ navsteva.spz if navsteva and navsteva.spz else 'vozidla' }}{% endblock %}
@@ -7,7 +7,6 @@
   <a href="/prijem" role="button" class="zpet">Zpět na příjem</a>
   {% if shoda %}<hr>
   {{ hlavni_akce(shoda) }}{% endif %}
-  {{ klavesy_detailu('příjem') }}
 {% endblock %}
 {% macro hodnota(text, nejiste=False) -%}
 {% if text %}{{ text }}{% if nejiste %} <span class="nejiste" title="Hodnota není potvrzená – ověřte ji">nejisté</span>{% endif %}{% else %}<span class="tlumene">Neuvedeno</span>{% endif %}

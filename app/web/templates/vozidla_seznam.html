@@ -1,10 +1,9 @@
 {% extends "base.html" %}
-{% from "_makra.html" import spz, zahlavi, hledani_seznamu, stavovy_radek, stk, klavesy_seznamu with context %}
+{% from "_makra.html" import spz, zahlavi, hledani_seznamu, stavovy_radek, stk with context %}
 {% block title %}Vozidla{% endblock %}
 {# Návrh 11, etapa 4 (#264): vlevo Nové vozidlo a zkratky; nad tabulkou bez hlavy stránky #}
 {% block akce %}
   <a href="/vozidla/nove" role="button" data-formular data-insert title="Klávesa Insert">Nové vozidlo</a>
-  {{ klavesy_seznamu('nové vozidlo') }}
 {% endblock %}
 {% block content %}
 <div class="lista-filtru-seznamu">

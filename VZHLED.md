@@ -30,7 +30,8 @@ Stejné pořadí na každé obrazovce, shora dolů:
 3. Skupiny dalších akcí (Tisk/PDF, odkazy na související doklady …), oddělené čarou, případně s nadpisem `.nadpis-akci`.
 4. **Smazat** úplně dole, za čárkovanou čarou, červeným textem. Když smazat nejde, tlačítko je zakázané
    (čárkovaný rámeček) a pod ním je důvod.
-5. Klávesové zkratky (`.klavesy`), vždy poslední. Zkratky i vysvětlivky v levém sloupci mají velikost `.75rem` (#269).
+
+Vysvětlivky v levém sloupci mají velikost `.75rem`. Přehled kláves je pod otazníkem v horní liště (#269).
 
 V detailu zakázky má **Zpět** světlý rámeček. **Faktura** a **Vyúčtování** jsou ve skupině **Uzavřít** se stejným stylem jako akce u materiálu.
 
@@ -65,7 +66,7 @@ Stránky Přidat (ceník, historie, LKQ, práce) sdílejí makra v `_pridat_makr
 
 - pod menu začíná hledání nebo obsah. Nadpis je k dispozici čtečce obrazovky (`pridat.skryty_nadpis`, #269),
 - vlevo v tomto pořadí: `.zpet` (Zpět na zakázku, `data-esc`), hlavní akce Vložit vybrané (N), skupiny Odkud,
-  Katalog a Výběr (`.nadpis-akci`), Nový materiál / Nová práce, zkratky `.klavesy`,
+  Katalog a Výběr (`.nadpis-akci`), Nový materiál / Nová práce,
 - volby Odkud a Katalog jsou `.volba`: obrysové, aktivní papírově bílá (`.volba.aktivni`),
 - pod tabulkou `.pata-vyberu` s počtem a součtem označených řádků.
 
@@ -79,11 +80,11 @@ Odkaz s `data-esc` v levém sloupci je cíl klávesy Esc; s `data-hlidat-zmeny` 
 
 - **Seznamy** (Zakázky, Vozidla, Zákazníci, Materiál, Práce, Faktury): vlevo hlavní akce (`data-insert`),
   pak filtry pod nadpisy `.nadpis-akci` (Zobrazit, Katalog, Doklady; volby `.volba`, Rok `.akce-select`,
-  i vyřazené `.akce-zaskrtavatko`) a zkratky. Filtry jsou mimo formulář hledání a patří k němu atributem `form=`.
+  i vyřazené `.akce-zaskrtavatko`). Filtry jsou mimo formulář hledání a patří k němu atributem `form=`.
   Hledání zůstává nad tabulkou. Seznamy **nemají hlavu stránky** (Martin ji odebral jako zbytečnou):
   tabulka začíná hned pod menu, počet záznamů je ve stavovém řádku.
-- **Detaily** vozidla, zákazníka, faktury a příjmu: nahoře „Zpět na vozidla / zákazníky / faktury / příjem“,
-  dole `klavesy_detailu(kam)` s Esc.
+- **Detaily** vozidla, zákazníka, faktury a příjmu: nahoře „Zpět na vozidla / zákazníky / faktury / příjem“.
+  Esc provede stejnou akci jako tlačítko Zpět.
 - **Příjem vozidel**: tabulka `klik-vybere`, klik řádek vybere, dvojklik nebo Enter otevře příjem. Sloupec
   **Další krok** je jen text (`.pr-krok`). Vlevo „Vybraný řádek · SPZ“ a tlačítko `data-akce-prijmu`, které
   `obnovAkciPrijmu()` v `app.js` přepíná podle `data-akce`, `data-akce-text` a `data-akce-okno` vybraného řádku;

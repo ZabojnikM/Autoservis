@@ -1497,10 +1497,8 @@ h1, .obsah > .nadpis-radek h1 { font-size: 1.45rem; letter-spacing: 0; }
 .akce button.smazat-akce:hover, .akce form.smazat button:hover { background: rgba(255,120,100,.16); color: #ffd9d2; border-color: var(--lista-smazat); }
 .akce .smazat { margin-top: 22px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,.3); }
 /* poznámky, důvody a zkratky */
-.akce :is(.poznamka, .tlumene, .klavesy) { color: var(--lista-pozn); font-size: .75rem; line-height: 1.35; }
+.akce :is(.poznamka, .tlumene) { color: var(--lista-pozn); font-size: .75rem; line-height: 1.35; }
 .akce .poznamka.chyba-text { color: var(--lista-smazat); }
-.akce .klavesy { order: 99; margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.18); color: var(--lista-nadpis); }
-.akce kbd { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.3); border-radius: 3px; }
 .akce .nadpis-akci { margin: 6px 0 0; color: var(--lista-nadpis); font-size: .73rem; font-weight: 600; text-transform: uppercase; letter-spacing: .14em; }
 .akce label, .akce legend { color: var(--lista-pozn); }
 /* sloupec akcí v okně: bez pevné výšky */
@@ -1525,7 +1523,7 @@ th.razeni.serazeno { background: var(--akcent-svetly); color: var(--akcent-tmavy
 .akce .zmena-stavu .stav-tlacitko.aktivni:disabled {
   background: var(--lista-tlacitko-hover) !important; color: #fff !important;
   border: 1px solid var(--lista-nadpis) !important; cursor: default; }
-.akce .napoveda-stavu, .akce .klavesy { margin-bottom: 0; }
+.akce .napoveda-stavu { margin-bottom: 0; }
 button.vlozit-radek { background: var(--hlavni-akce) !important; border-color: var(--pico-primary-border) !important;
   color: var(--hlavni-akce-text) !important; }
 .okno-cenik .radek-pridat button[type=submit]:hover { background: var(--akcent); color: var(--povrch); }
