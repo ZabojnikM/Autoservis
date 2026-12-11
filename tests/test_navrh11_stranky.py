@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 from fastapi.testclient import TestClient
+from tinycss2 import parse_blocks_contents, parse_stylesheet, serialize
 
 from app.main import app
 from app.services import cenik, nastaveni, polozky, vozidla, zakazky
@@ -400,3 +401,31 @@ def test_css_etapa5_tmavy_rezim_a_mensi_obrazovky():
     for pravidlo in ("thead th {\n    white-space: normal; }", "td.sl-stk { white-space: normal; }",
                      "td.sl-vozidlo { max-width: 16rem;", "td.sl-zakaznik { max-width: 10rem;"):
         assert pravidlo in uzke, pravidlo
+
+
+def test_ledovec_ma_svetlou_a_tmavou_paletu_jen_pro_obrazovku():
+    css = Path("app/web/static/app.css").read_text(encoding="utf-8")
+    palety = {}
+    for pravidlo in parse_stylesheet(css, skip_comments=True, skip_whitespace=True):
+        if pravidlo.content is None or "--v-horni:" not in serialize(pravidlo.content):
+            continue
+        assert pravidlo.type == "at-rule" and pravidlo.lower_at_keyword == "media"
+        assert serialize(pravidlo.prelude).strip() == "screen"
+        for blok in parse_blocks_contents(pravidlo.content, skip_comments=True, skip_whitespace=True):
+            if blok.type != "qualified-rule":
+                continue
+            hodnoty = {
+                d.name: serialize(d.value).strip()
+                for d in parse_blocks_contents(blok.content, skip_comments=True, skip_whitespace=True)
+                if d.type == "declaration"
+            }
+            if "--v-horni" in hodnoty:
+                palety[serialize(blok.prelude).strip()] = (
+                    hodnoty["--plocha"], hodnoty["--v-horni"], hodnoty["--hlavni-akce"],
+                    hodnoty["--pico-font-family"],
+                )
+    pismo = '"Segoe UI", system-ui, "Liberation Sans", sans-serif'
+    assert palety == {
+        ':root[data-theme="light"]': ("#dcebf0", "#daeef6", "#0d687a", pismo),
+        ':root[data-theme="light"][data-vzhled="dark"]': ("#101d29", "#142c3d", "#82dcea", pismo),
+    }

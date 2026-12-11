@@ -1663,3 +1663,193 @@ button.smazat-akce { border-radius: 4px; }
   .seznam-vozidel td:nth-child(4) { max-width: 8rem; }
   .seznam-materialu td:nth-child(2), .seznam-praci td:nth-child(2) { max-width: 20rem; }
 }
+
+/* Ledovec (#270): pouze barvy a rodiny písem pro obrazovku. */
+@media screen {
+  :root[data-theme="light"] {
+    --plocha: #dcebf0;
+    --povrch: #f8fdff;
+    --povrch-zvyrazneny: #eaf3f7;
+    --titulek: #e4eff3;
+    --lichy-radek: #e9f3f7;
+    --radek-pod-kurzorem: #dae9ee;
+    --pouzivany-radek: #e2eef2;
+    --ram: #cfd5d8;
+    --ramecek-pole: #a7adb1;
+    --oddelovac: #e2e7e9;
+    --pozadi-spz: #e5f0f4;
+    --text: #222a32;
+    --text-tlumeny: #4d545b;
+    --text-vedlejsi: #4d545b;
+    --text-popisku: #4d545b;
+    --text-poznamky: #4d545b;
+    --text-vyrazny: #222a32;
+    --text-popisu: #222a32;
+    --akcent: #075a73;
+    --akcent-tmavy: #064d63;
+    --akcent-svetly: #d4e5ea;
+    --hlavni-akce: #0d687a;
+    --hlavni-akce-hover: #237686;
+    --hlavni-akce-text: #ffffff;
+    --lista: #edf7fa;
+    --lista-text: #2b2f32;
+    --lista-nadpis: #33383b;
+    --lista-pozn: #33383b;
+    --lista-tlacitko: #dfe9ec;
+    --lista-tlacitko-hover: #cfd8db;
+    --lista-ram: #b9c2c5;
+    --lista-smazat: #982738;
+    --v-horni: #daeef6;
+    --v-horni-ton: #bfdbe5;
+    --v-horni-text: #15191c;
+    --v-horni-aktivni: #accdd9;
+    --v-horni-aktivni-text: #15191c;
+    --v-lista-text: #15191c;
+    --v-lista-aktivni: #383d40;
+    --v-lista-aktivni-text: #ffffff;
+    --pico-font-family: "Segoe UI", system-ui, "Liberation Sans", sans-serif;
+    --pico-font-family-monospace: "DejaVu Sans Mono", "Noto Sans Mono", monospace;
+    --pico-background-color: #dcebf0;
+    --pico-primary-underline: rgba(7, 90, 115, 0.4);
+    --pico-primary-focus: rgba(7, 90, 115, 0.45);
+    --pico-primary-border: #0d687a;
+    --pico-form-element-background-color: #f8fdff;
+    --pico-form-element-active-background-color: var(--povrch);
+    --pico-form-element-color: var(--text);
+    --pico-form-element-active-color: var(--text);
+    --pico-form-element-placeholder-color: #4d545b;
+    --pico-form-element-focus-color: rgba(7, 90, 115, 0.42);
+    --pico-table-border-color: var(--oddelovac);
+    --c-prijato: #3f5264;
+    --c-v_oprave: #874619;
+    --c-hotovo: #215c36;
+    --c-predano: #264783;
+    --c-chyba: #a52738;
+    --pico-primary-hover-border: var(--hlavni-akce-hover);
+  }
+
+  :root[data-theme="light"][data-vzhled="dark"] {
+    --plocha: #101d29;
+    --povrch: #1a2c39;
+    --povrch-zvyrazneny: #263d4a;
+    --titulek: #2c4552;
+    --lichy-radek: #142430;
+    --radek-pod-kurzorem: #2b4350;
+    --pouzivany-radek: #263d4a;
+    --ram: #42525d;
+    --ramecek-pole: #6a7781;
+    --oddelovac: #30414d;
+    --pozadi-spz: #253b48;
+    --text: #edf2f7;
+    --text-tlumeny: #bcc4cb;
+    --text-vedlejsi: #bcc4cb;
+    --text-popisku: #bcc4cb;
+    --text-poznamky: #bcc4cb;
+    --text-vyrazny: #edf2f7;
+    --text-popisu: #edf2f7;
+    --akcent: #a0e4f2;
+    --akcent-tmavy: #b7eaf5;
+    --akcent-svetly: #35515e;
+    --hlavni-akce: #82dcea;
+    --hlavni-akce-hover: #78cad7;
+    --hlavni-akce-text: #15191c;
+    --lista: #193746;
+    --lista-text: #e8ebec;
+    --lista-nadpis: #dfe3e5;
+    --lista-pozn: #dfe3e5;
+    --lista-tlacitko: #284452;
+    --lista-tlacitko-hover: #395360;
+    --lista-ram: #506772;
+    --lista-smazat: #ffc3c4;
+    --v-horni: #142c3d;
+    --v-horni-ton: #264455;
+    --v-horni-text: #ffffff;
+    --v-horni-aktivni: #335465;
+    --v-horni-aktivni-text: #ffffff;
+    --v-lista-text: #ffffff;
+    --v-lista-aktivni: #dadfe1;
+    --v-lista-aktivni-text: #15191c;
+    --pico-font-family: "Segoe UI", system-ui, "Liberation Sans", sans-serif;
+    --pico-font-family-monospace: "DejaVu Sans Mono", "Noto Sans Mono", monospace;
+    --pico-background-color: #101d29;
+    --pico-primary-underline: rgba(160, 228, 242, 0.4);
+    --pico-primary-focus: rgba(160, 228, 242, 0.45);
+    --pico-primary-border: #82dcea;
+    --pico-form-element-background-color: #14232f;
+    --pico-form-element-active-background-color: var(--povrch);
+    --pico-form-element-color: var(--text);
+    --pico-form-element-active-color: var(--text);
+    --pico-form-element-placeholder-color: #bcc4cb;
+    --pico-form-element-focus-color: rgba(160, 228, 242, 0.42);
+    --pico-table-border-color: var(--oddelovac);
+    --c-prijato: #c6d9e7;
+    --c-v_oprave: #ffce87;
+    --c-hotovo: #a9efc3;
+    --c-predano: #b9d1ff;
+    --c-chyba: #ffb4bc;
+  }
+
+  /* Odlišné barvy horní lišty a navigace ve sloupci akcí. */
+  .horni-lista, .horni-lista.jedna-lista {
+    background-color: var(--v-horni);
+    background-image: linear-gradient(98deg, var(--v-horni), var(--v-horni-ton));
+    border-color: var(--ram);
+  }
+  .jedna-lista :is(.firma, .ozubene-kolo), .jedna-lista .menu a, .menu a {
+    color: var(--v-horni-text);
+  }
+  .jedna-lista :is(.ozubene-kolo:hover, .ozubene-kolo.aktivni),
+  .jedna-lista .menu a:is(:hover, [aria-current="page"]), .menu a:is(:hover, [aria-current="page"]) {
+    background-color: var(--v-horni-aktivni);
+    color: var(--v-horni-aktivni-text);
+  }
+
+  .akce { color: var(--lista-text); border-color: var(--lista-ram); }
+  .akce :is(a[role=button], button):is(.secondary, .outline, .zpet),
+  .rozvrzeni .akce :is(a[role=button], button).tlacitko-tisk,
+  .akce :is(.vybrat-soubor, .akce-select select, .akce-select select option, .akce-zaskrtavatko),
+  .akce .prepinac-katalogu .katalog-tlacitko.volba:not(.aktivni):hover { color: var(--v-lista-text); }
+  .akce :is(a[role=button], button):is(.secondary, .outline):not(.zpet):is(:hover, :focus-visible),
+  .akce :is(.vybrat-soubor:hover, .akce-select select, .akce-zaskrtavatko),
+  .akce :is(a, button).volba,
+  .akce .prepinac-katalogu .katalog-tlacitko.volba:not(.aktivni),
+  .akce hr, .akce hr:has(+ :is(.smazat-formular, form.smazat, .smazat-zakazano)), .akce .smazat {
+    border-color: var(--lista-ram);
+  }
+  .akce :is(a, button).volba.aktivni,
+  .akce .prepinac-stavu button[aria-pressed="true"],
+  .akce .zmena-stavu .stav-tlacitko.aktivni:disabled {
+    color: var(--v-lista-aktivni-text) !important;
+    background-color: var(--v-lista-aktivni) !important;
+    border-color: var(--v-lista-aktivni) !important;
+  }
+  .akce :is(button:disabled, [role=button][disabled]):not([aria-pressed="true"], .stav-tlacitko.aktivni) {
+    color: var(--lista-pozn) !important;
+    border-color: var(--lista-ram) !important;
+  }
+  .akce :is(button.smazat-akce, form.smazat button):hover {
+    color: var(--lista-smazat);
+    background-color: color-mix(in srgb, var(--lista-smazat) 14%, var(--lista));
+  }
+
+  tbody td a:not([role=button]) { color: var(--akcent); }
+  tbody td.hlavni.doklad-vyuctovani, tbody td.hlavni.doklad-vyuctovani a { color: var(--text); }
+  [role=button].upravit-radek:hover { color: var(--hlavni-akce-text); }
+  :root[data-theme="light"] .filtr-stavu a[aria-current="page"] {
+    background-color: var(--hlavni-akce);
+    color: var(--hlavni-akce-text);
+  }
+  :root[data-theme="light"] .prijem-seznam .pr-krok { color: var(--akcent-tmavy); }
+  .akce .vybrany-prijem .spz { color: var(--text); background-color: var(--pozadi-spz); border-color: var(--ramecek-pole); }
+  .stav.stav-bez-dokladu { --barva-stavu: var(--c-v_oprave); }
+  :root[data-theme="light"] :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]), select, textarea):focus {
+    box-shadow: 0 0 0 3px var(--pico-form-element-focus-color);
+  }
+
+  input::placeholder, textarea::placeholder { color: var(--pico-form-element-placeholder-color); }
+
+  /* SPZ má v předloze písmo rozhraní, VIN a technické kódy jsou neproporcionální. */
+  :is(h1, h2, h3, .spz, .nadpis-spz) { font-family: var(--pico-font-family); }
+  .karta-vozidla .udaj.vin .udaj-hodnota { font-family: var(--pico-font-family-monospace); }
+  .akce button[type="submit"][form="formular-dokladu"] { font-family: Arial, "Liberation Sans", sans-serif; }
+}
