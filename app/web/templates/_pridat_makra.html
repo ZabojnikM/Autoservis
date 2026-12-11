@@ -31,8 +31,8 @@
 {# Hlavní akce: odešle formulář s označenými řádky; počet doplní app.js (data-pocet-vybranych) #}
 {% macro vlozit(form_id, text='Vložit vybrané') -%}
   <hr>
-  <button type="submit" form="{{ form_id }}" class="vlozit-vybrane" title="Vloží označené řádky (Enter)">{{ text }}
-    (<span data-pocet-vybranych>0</span>)</button>
+  <button type="submit" form="{{ form_id }}" class="vlozit-vybrane" title="Vloží označené řádky (Enter)"><span>{{ text }}
+    <span class="bez-zalomeni">(<span data-pocet-vybranych>0</span>)</span></span></button>
 {%- endmacro %}
 
 {# Odkud: ceník, historie vozidla, dodací listy LKQ – jen u materiálu #}

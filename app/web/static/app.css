@@ -1601,9 +1601,10 @@ button.smazat-akce { border-radius: 4px; }
 .akce .soubor-v-akcich { margin: 0; }
 .akce .soubor-v-akcich input[type=file] { display: none; }
 .akce .vlozit-vybrane { justify-content: flex-start; }
+.akce .vlozit-vybrane .bez-zalomeni { white-space: nowrap; }
 /* hlava stránky: drobečky, nadpis se zdrojem, vozidlo · zákazník */
 .str-hlava { margin: 0 0 14px; }
-.drobky { display: flex; gap: 6px; align-items: center; margin: 0 0 10px; font-size: 13px; color: var(--text-vedlejsi); }
+.drobky { display: flex; justify-content: flex-start; gap: 6px; align-items: center; margin: 0 0 10px; font-size: 13px; color: var(--text-vedlejsi); }
 .drobky a { color: var(--text-vedlejsi); text-decoration: none; }
 .drobky a:hover { color: var(--akcent); text-decoration: underline; }
 .drobky b { color: var(--text); font-weight: 600; }
@@ -1625,5 +1626,9 @@ button.smazat-akce { border-radius: 4px; }
 .napoveda-vyberu { margin: 6px 0 0; font-size: .8rem; }
 /* LKQ: sloupce jako na předloze, množství z dodacího listu s krokovačem */
 .tabulka-importu td.lkq-list { white-space: nowrap; }
-.stranka-pridat .tabulka-importu td.bunka-pridat { width: 9rem; }
+.stranka-pridat .tabulka-importu td.bunka-pridat { width: 8.5rem; }
 .stranka-pridat .tabulka-importu .krokovac { justify-content: flex-end; }
+/* 1366 px bez vodorovného posuvníku: dlouhý kód a dodací list se zalomí, stará cena nad novou */
+.stranka-pridat .tabulka-importu td.hlavni { white-space: normal; overflow-wrap: anywhere; min-width: 7rem; }
+.stranka-pridat .tabulka-importu td.lkq-list, .stranka-pridat .tabulka-importu th.cislo { white-space: normal; }
+.stranka-pridat .tabulka-importu td.cislo .stara-cena { display: block; }
