@@ -1,5 +1,6 @@
 {% extends "_okno.html" if okno else "base.html" %}
 {% from "_makra.html" import pole, textove_pole, zacatek_formulare, tlacitka_formulare, tlacitka_karty_z_ceniku, skryta_pole_z_ceniku, radek_zakazky_pole %}
+{% import "_pridat_makra.html" as pridat %}
 {# Okno Materiál – položka ceníku materiálu (práce má vlastní okno prace_form.html) #}
 {% set akce_url = '/cenik/%d/upravit' % polozka.id if polozka else '/cenik/nova' %}
 {% block title %}{{ 'Upravit materiál' if polozka else 'Nový materiál' }}{% endblock %}
@@ -18,10 +19,15 @@
   {% endif %}
 {% endblock %}
 {% block content %}
+{% if radek_zakazky and not okno %}
+{# Návrh 11 (#263): úprava řádku zakázky jako stránka – hlava jako stránky Přidat #}
+{{ pridat.hlava(radek_zakazky.zakazka, 'Upravit materiál') }}
+{% else %}
 <div class="nadpis-radek">
   {# #70: nový materiál – katalog se volí ve formuláři (výchozí hlavní); s jediným katalogem jen v nadpisu #}
   <h1>{% if polozka %}Upravit materiál <span class="oznaceni">{{ polozka.nazev }}{% if katalog %} · {{ katalog.nadpis }}{% endif %}</span>{% else %}Nový materiál{% if katalog and katalogy|length <= 1 %} <span class="oznaceni">{{ katalog.nadpis }}</span>{% endif %}{% endif %}</h1>
 </div>
+{% endif %}
 
 {{ zacatek_formulare(akce_url, 'cenik-form', okno, 'stredni s-kartou-materialu') }}
   <input type="hidden" name="typ" value="material">

@@ -1,5 +1,6 @@
 {% extends "_okno.html" if okno else "base.html" %}
 {% from "_makra.html" import pole, textove_pole, zacatek_formulare, tlacitka_formulare, tlacitka_karty_z_ceniku, skryta_pole_z_ceniku, radek_zakazky_pole %}
+{% import "_pridat_makra.html" as pridat %}
 {# Okno Práce – položka ceníku prací (materiál má vlastní okno cenik_form.html) #}
 {% set akce_url = '/prace/%d/upravit' % polozka.id if polozka else '/prace/nova' %}
 {% block title %}{{ 'Upravit práci' if polozka else 'Nová práce' }}{% endblock %}
@@ -18,9 +19,14 @@
   {% endif %}
 {% endblock %}
 {% block content %}
+{% if radek_zakazky and not okno %}
+{# Návrh 11 (#263): úprava řádku zakázky jako stránka – hlava jako stránky Přidat #}
+{{ pridat.hlava(radek_zakazky.zakazka, 'Upravit práci') }}
+{% else %}
 <div class="nadpis-radek">
   <h1>{% if polozka %}Upravit práci <span class="oznaceni">{{ polozka.nazev }}</span>{% else %}Nová práce{% endif %}</h1>
 </div>
+{% endif %}
 
 {{ zacatek_formulare(akce_url, 'prace-form', okno, 'uzky') }}
   <input type="hidden" name="typ" value="prace">

@@ -281,17 +281,18 @@ class Souhrn:
 
 
 def importuj(session: Session, dodaci_list: DodaciList, vybrane: list[int], zakazka_id: int | None = None,
-             katalog_id: int | None = None) -> Souhrn:
+             katalog_id: int | None = None, mnozstvi: dict[int, str] | None = None) -> Souhrn:
     """Zapíše vybrané díly (indexy) do katalogu `katalog_id` (výchozí, není-li zadán) a s `zakazka_id`
-    je vloží i do zakázky.
+    je vloží i do zakázky – v množství z dodacího listu, nebo upraveném na stránce (`mnozstvi`: index → text, #263).
     Vše najednou – při chybě se neuloží nic."""
-    dily = [dodaci_list.dily[i] for i in sorted(set(vybrane)) if 0 <= i < len(dodaci_list.dily)]
+    indexy = [i for i in sorted(set(vybrane)) if 0 <= i < len(dodaci_list.dily)]
+    dily = [dodaci_list.dily[i] for i in indexy]
     if not dily:
         raise ChybaValidace("Není vybraný žádný díl.")
     souhrn = Souhrn()
     katalog_id = katalogy.podle_id(session, katalog_id).id
     try:
-        for dil in dily:
+        for index, dil in zip(indexy, dily):
             polozka = najdi_v_ceniku(session, dil.kod, katalog_id)
             if polozka is None:
                 polozka = PolozkaCeniku(kod=dil.kod, nazev=dil.nazev, typ=TypPolozky.MATERIAL, jednotka="ks",
@@ -307,7 +308,7 @@ def importuj(session: Session, dodaci_list: DodaciList, vybrane: list[int], zaka
             session.flush()
             if zakazka_id:
                 radek = polozky_sluzba.pridej_z_ceniku(
-                    session, zakazka_id, polozka.id, mnozstvi=dil.mnozstvi, commit=False
+                    session, zakazka_id, polozka.id, mnozstvi=(mnozstvi or {}).get(index) or dil.mnozstvi, commit=False
                 )
                 radek.cislo_dodaciho_listu = dil.cislo_listu or dodaci_list.cislo or None
                 souhrn.vlozeno += 1

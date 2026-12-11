@@ -4,7 +4,9 @@
    vlevo Zpět na zakázku → Vložit vybrané (N) → skupiny Odkud / Katalog / Výběr → Nový … → zkratky.
    Po vložení se vrací na detail zakázky s hláškou „Přidáno: …“. #}
 
-{% macro hlava(zakazka, co, zdroj) -%}
+{# Stejná hlava mají i formuláře u zakázky (nová / upravit položku, upravit zakázku, vystavit doklad);
+   bez `zdroj` jen nadpis, `caller` doplní kontext (např. počet položek a celkem u dokladu). #}
+{% macro hlava(zakazka, co, zdroj='') -%}
 <div class="str-hlava">
   <nav class="drobky" aria-label="Kde jste">
     <a href="/zakazky">Zakázky</a> <span aria-hidden="true">/</span>
@@ -12,11 +14,11 @@
     <b>{{ co }}</b>
   </nav>
   <div class="str-radek">
-    <h1>{{ co }} <span class="h1-zdroj">{{ zdroj }}</span></h1>
+    <h1>{{ co }}{% if zdroj %} <span class="h1-zdroj">{{ zdroj }}</span>{% endif %}</h1>
     <div class="str-kontext">
       {%- set v = zakazka.vozidlo %}{% set k = zakazka.zakaznik %}
       {% if v %}{{ spz(v.spz) }}{% if v.znacka or v.model %} {{ v.popis }}{% endif %}{% else %}bez vozidla{% endif %}
-      · {{ k.nazev if k else 'bez zákazníka' }}</div>
+      · {{ k.nazev if k else 'bez zákazníka' }}{% if caller is defined %}{{ caller() }}{% endif %}</div>
   </div>
 </div>
 {%- endmacro %}

@@ -162,3 +162,106 @@ def test_klavesy_stranek_pridat_v_app_js():
                    # přepnutí katalogu (Tab) zachová označené řádky
                    "const klicVyberuStranky = () => `vyber-stranky:", ".akce .prepinac-katalogu a[href]"):
         assert znacka in js, znacka
+
+
+# ---- body z porovnání s předlohou (Design Critic): LKQ, MJ u prací, Zaměnitelný díl, hlava formulářů
+
+def _lkq_polozky(session):
+    from datetime import datetime
+    from app.models import LkqDodaciList, LkqPolozka
+    from app.services import nastaveni
+    nastaveni.uloz(session, {"lkq_klic": "testovaci-klic", "lkq_tajemstvi": "testovaci-tajemstvi",
+                             "lkq_zakaznik": "1234", "lkq_pobocka": "77"})
+    session.add(LkqDodaciList(cislo="9000000263", cas=datetime(2026, 12, 9, 8, 0)))
+    a = LkqPolozka(cislo_listu="9000000263", poradi=0, kod="NS LKQ 1", nazev="Brzdový kotouč TEST",
+                   mnozstvi=2, nakup=905, moc=1340, sazba_dph=21)
+    b = LkqPolozka(cislo_listu="9000000263", poradi=1, kod="NS LKQ 2", nazev="Olejový filtr TEST",
+                   mnozstvi=1, nakup=121, moc=None, sazba_dph=21)
+    session.add_all([a, b])
+    session.commit()
+    return a, b
+
+
+def test_stranka_lkq_sloupce_jako_predloha_a_mnozstvi_z_listu(session):
+    """Kód, Název, Dodací list, Stav, Nákup, Cena bez / s DPH, Množství; množství předvyplněné z listu
+    a upravitelné, řádek nese prodejní cenu pro součet ve spodní liště."""
+    a, b = _lkq_polozky(session)
+    z = _zakazka(session)
+    r = TestClient(app).get("/cenik/import", params={"zakazka_id": z.id})
+    hlavicka = r.text.split("<thead>", 1)[1].split("</thead>", 1)[0]
+    sloupce = re.findall(r"<th[^>]*>([^<]*)</th>", hlavicka)
+    assert sloupce == ["", "Kód", "Název", "Dodací list", "Stav", "Nákup bez DPH", "Cena bez DPH", "Cena s DPH",
+                       "Množství"]
+    assert re.search(rf'<tr data-vyber data-kod="NS LKQ 1" data-cena="1340', r.text)
+    assert f'name="mnozstvi_{a.id}" value="2"' in r.text and re.search(r"1.621,40", r.text)
+    assert f'name="mnozstvi_{b.id}" value="1"' in r.text
+    # spodní lišta: počet a součet bez DPH, nápověda o množství z listu
+    assert "data-soucet-vybranych" in r.text and "Množství je předvyplněné z dodacího listu." in r.text
+
+
+def test_stranka_lkq_vlozi_upravene_mnozstvi(session):
+    a, b = _lkq_polozky(session)
+    z = _zakazka(session)
+    r = TestClient(app).post("/cenik/import/lkq", data={"zakazka_id": z.id, "lkq_vybrano": [str(a.id), str(b.id)],
+                                                        f"mnozstvi_{a.id}": "1", f"mnozstvi_{b.id}": ""},
+                             follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == f"/zakazky/{z.id}#polozky-material"
+    session.refresh(z)
+    # upravené množství přednost, prázdné = z dodacího listu
+    assert sorted((p.kod, p.mnozstvi) for p in z.polozky) == [("NS LKQ 1", 1), ("NS LKQ 2", 1)]
+
+
+def test_stranka_lkq_soubor_vlozi_upravene_mnozstvi(session):
+    import html
+    from tests.test_import_lkq import CSV
+    z = _zakazka(session)
+    klient = TestClient(app)
+    nahled = klient.post("/cenik/import/nahled", data={"zakazka_id": z.id},
+                         files={"soubor": ("list.csv", CSV.encode())}).text
+    assert 'name="mnozstvi_1" value="2"' in nahled and "data-soucet-vybranych" in nahled
+    data = re.search(r'name="data_listu" value="([^"]+)"', nahled).group(1)
+    r = klient.post("/cenik/import", data={"zakazka_id": z.id, "data_listu": html.unescape(data),
+                                           "vybrano": ["1"], "mnozstvi_1": "3"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == f"/zakazky/{z.id}#polozky-material"
+    session.refresh(z)
+    assert [(p.kod, p.mnozstvi) for p in z.polozky] == [("OPT FAF10128", 3)]
+
+
+def test_stranka_cenik_prace_ma_mj_a_material_zamenitelny_dil(session):
+    cenik.vytvor(session, {"kod": "NSP 1", "nazev": "Seřízení TEST", "cena": "800", "typ": "prace", "jednotka": "hod"})
+    cenik.vytvor(session, {"kod": "NS 6", "nazev": "Filtr bez náhrady TEST", "cena": "90"})
+    z = _zakazka(session)
+    klient = TestClient(app)
+    prace = klient.get(f"/zakazky/{z.id}/cenik", params={"typ": "prace"}).text
+    hlavicka = re.findall(r"<th[^>]*>([^<]*)</th>", prace.split("<thead>", 1)[1].split("</thead>", 1)[0])
+    assert hlavicka[0:4] == ["Kód", "Název", "MJ", "Cena bez DPH"]
+    assert '<td class="tlumene">hod</td>' in prace and "/ hod" not in prace
+    # materiál: sloupec Zaměnitelný díl na stránce vždy (i když ho žádný díl nemá), v okně jen s vyplněným
+    material = klient.get(f"/zakazky/{z.id}/cenik", params={"typ": "material"}).text
+    assert "<th>Zaměnitelný díl</th>" in material and "<th>MJ</th>" not in material
+    okno = klient.get(f"/zakazky/{z.id}/cenik", params={"typ": "material", "okno": "1"}).text
+    assert "Zaměnitelný díl" not in okno
+
+
+def test_formulare_u_zakazky_maji_hlavu_jako_stranky_pridat(session):
+    """Nová položka / práce, úprava řádku, Upravit zakázku, Vystavit doklad: cesta, nadpis, vozidlo · zákazník."""
+    z = _zakazka(session, "1NS7777")
+    polozky.pridej_rucne(session, z.id, {"typ": "prace", "nazev": "Diagnostika", "cena": "500", "mnozstvi": "1"})
+    dil = cenik.vytvor(session, {"kod": "NS 7", "nazev": "Žárovka TEST", "cena": "50"})
+    r_dil = polozky.pridej_z_ceniku(session, z.id, dil.id, "1")
+    rucni = [p for p in z.polozky if p.nazev == "Diagnostika"][0]
+    klient = TestClient(app)
+    for adresa, nadpis in ((f"/zakazky/{z.id}/polozky/nova?typ=material", "Nový materiál"),
+                           (f"/zakazky/{z.id}/polozky/nova?typ=prace", "Nová práce"),
+                           (f"/polozky/{rucni.id}/upravit", "Upravit práci"),
+                           (f"/polozky/{r_dil.id}/upravit", "Upravit materiál"),
+                           (f"/zakazky/{z.id}/upravit", "Upravit zakázku"),
+                           (f"/zakazky/{z.id}/vystavit?typ=faktura", "Vystavit fakturu")):
+        html = klient.get(adresa).text
+        hlava = html.split('<div class="str-hlava">', 1)[1].split('</div>\n</div>', 1)[0]
+        assert f'<a href="/zakazky/{z.id}">{z.cislo}</a>' in hlava and f"<b>{nadpis}</b>" in hlava, adresa
+        assert f"<h1>{nadpis}" in hlava and "1NS7777" in hlava and "Zákazník TEST" in hlava, adresa
+    doklad = klient.get(f"/zakazky/{z.id}/vystavit", params={"typ": "faktura"}).text
+    assert "2 položky · <strong>" in doklad.split('class="str-kontext"', 1)[1].split("</div>", 1)[0]
+    # v okně dál starý nadpis
+    assert "str-hlava" not in klient.get(f"/zakazky/{z.id}/upravit", params={"okno": "1"}).text

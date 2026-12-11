@@ -6,8 +6,10 @@
 {# typ_okna = material / prace: jen jeden ceník se sloupci jako karta Materiál / Práce (bez sloupce Typ);
    bez typu oba ceníky se sloupcem Typ. #}
 {% set ukaz_typ = not typ_okna %}
-{# #102: sloupec Zaměnitelný díl jen když je u některého nalezeného dílu vyplněný #}
-{% set ukaz_zamenitelny = typ_okna == 'material' and (nalezene|default([])|selectattr('zamenitelny_dil')|list) %}
+{# #102: sloupec Zaměnitelný díl jen když je u některého nalezeného dílu vyplněný; na stránce (návrh 11, #263) vždy #}
+{% set ukaz_zamenitelny = typ_okna == 'material' and (not okno or (nalezene|default([])|selectattr('zamenitelny_dil')|list)) %}
+{# Návrh 11 (#263): ceník prací na stránce má sloupec MJ před cenami (cena pak bez „/ jednotka“) #}
+{% set ukaz_mj = not okno and typ_okna == 'prace' %}
 {# #102, #113: materiál – počet použití na zakázkách; díly použité aspoň `casto`× podbarvené,
    před ostatními (použité méně často nebo vůbec) oddělovací řádek „Méně používané díly“ #}
 {% set s_pouzitim = pouziti is defined %}
@@ -62,8 +64,8 @@
    najednou (vybrano = id položky ceníku, mnozstvi_<id>); v okně dál Vložit na řádku. #}
 {% set stranka = not okno %}
 <table class="vyber-cenik striped vyber-{{ typ_okna or 'vse' }}">
-  <colgroup>{% if stranka %}<col class="sl-vyber">{% endif %}{% if ukaz_typ %}<col class="sl-typ">{% endif %}<col class="sl-kod"><col>{% if ukaz_zamenitelny %}<col class="sl-zamenitelny">{% endif %}{% if s_pouzitim %}<col class="sl-pocet">{% endif %}<col class="sl-cena-mj"><col class="sl-cena"><col class="sl-mnozstvi"></colgroup>
-  <thead><tr>{% if stranka %}<th class="sl-vyber"><input type="checkbox" aria-label="Označit vše" title="Označit vše" tabindex="-1" data-oznacit-tabulku></th>{% endif %}{% if ukaz_typ %}<th>Typ</th>{% endif %}<th>Kód</th><th>Název</th>{% if ukaz_zamenitelny %}<th>Zaměnitelný díl</th>{% endif %}
+  <colgroup>{% if stranka %}<col class="sl-vyber">{% endif %}{% if ukaz_typ %}<col class="sl-typ">{% endif %}<col class="sl-kod"><col>{% if ukaz_zamenitelny %}<col class="sl-zamenitelny">{% endif %}{% if ukaz_mj %}<col class="sl-mj">{% endif %}{% if s_pouzitim %}<col class="sl-pocet">{% endif %}<col class="sl-cena-mj"><col class="sl-cena"><col class="sl-mnozstvi"></colgroup>
+  <thead><tr>{% if stranka %}<th class="sl-vyber"><input type="checkbox" aria-label="Označit vše" title="Označit vše" tabindex="-1" data-oznacit-tabulku></th>{% endif %}{% if ukaz_typ %}<th>Typ</th>{% endif %}<th>Kód</th><th>Název</th>{% if ukaz_zamenitelny %}<th>Zaměnitelný díl</th>{% endif %}{% if ukaz_mj %}<th>MJ</th>{% endif %}
     {% if s_pouzitim %}<th class="cislo" title="Kolikrát byl díl použitý na zakázkách">Použito</th>{% endif %}
     <th class="cislo">Cena bez DPH</th>
     <th class="cislo">{% if nast.platce_dph %}Cena s DPH{% endif %}</th><th class="cislo">Množství</th></tr></thead>
@@ -74,7 +76,7 @@
     {% set pouzito = pouziti.get(p.id) if s_pouzitim else none %}
     {% set casty = pouzito is not none and pouzito[0] >= casto %}
     {% if s_pouzitim and stav_pouziti.predchozi and not casty %}
-    <tr class="oddelovac-pouziti"><td colspan="{{ 6 + (1 if ukaz_typ else 0) + (1 if ukaz_zamenitelny else 0) + (1 if stranka else 0) }}">Méně používané díly</td></tr>
+    <tr class="oddelovac-pouziti"><td colspan="{{ 6 + (1 if ukaz_typ else 0) + (1 if ukaz_zamenitelny else 0) + (1 if ukaz_mj else 0) + (1 if stranka else 0) }}">Méně používané díly</td></tr>
     {% endif %}
     {% set stav_pouziti.predchozi = casty %}
     {% if stranka %}
@@ -90,8 +92,9 @@
       <td class="zkratit kod-polozky-okna kod-s-kopii" title="{{ p.kod or '' }}">{% if p.kod %}{{ kopirovat(p.kod, 'kód') }}{% endif %}<strong>{{ p.kod or '' }}</strong></td>
       <td title="{{ p.nazev }}{% if p.poznamka %} – {{ p.poznamka }}{% endif %}">{{ p.nazev }}</td>
       {% if ukaz_zamenitelny %}<td class="tlumene zkratit" title="{{ p.zamenitelny_dil or '' }}">{{ p.zamenitelny_dil or '' }}</td>{% endif %}
+      {% if ukaz_mj %}<td class="tlumene">{{ p.jednotka }}</td>{% endif %}
       {% if s_pouzitim %}<td class="cislo tlumene"{% if pouzito %} title="Naposledy {{ pouzito[1]|datum }}"{% endif %}>{{ (pouzito[0] ~ '×') if pouzito else '–' }}</td>{% endif %}
-      <td class="cislo">{{ cena|penize }} <span class="tlumene">/ {{ p.jednotka }}</span></td>
+      <td class="cislo">{{ cena|penize }}{% if not ukaz_mj %} <span class="tlumene">/ {{ p.jednotka }}</span>{% endif %}</td>
       <td class="cislo tlumene">{% if nast.platce_dph %}{{ (cena * (100 + p.sazba_dph) / 100)|penize }}{% endif %}</td>
       <td class="bunka-pridat"><div>
         {% if stranka %}

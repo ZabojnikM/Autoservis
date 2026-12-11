@@ -1,5 +1,6 @@
 {% extends "_okno.html" if okno else "base.html" %}
 {% from "_makra.html" import pole, zacatek_formulare, tlacitka_formulare %}
+{% import "_pridat_makra.html" as pridat %}
 {# Ruční položka zakázky – stejné okno jako karta Materiál / Práce (sdílená pole _pole_materialu / _pole_prace)
    a navíc Množství a volba „jen do zakázky / i do ceníku“ (u nové položky výchozí i do ceníku). Údaje jen pro ceník
    (zaměnitelný díl, nákupní cena, poznámka) jsou vidět, jen když se ukládá do ceníku.
@@ -8,17 +9,22 @@
 {% set prace = typ == 'prace' %}
 {% set id_formulare = 'formular-polozky' %}
 {% set akce_url = '/polozky/%d/upravit' % radek.id if radek else '/zakazky/%d/polozky' % zakazka.id %}
-{% set nadpis = ('Upravit ' ~ ('práce' if prace else 'materiál')) if radek else ('Nová práce' if prace else 'Nový materiál') %}
+{% set nadpis = ('Upravit ' ~ ('práci' if prace else 'materiál')) if radek else ('Nová práce' if prace else 'Nový materiál') %}
 {% block title %}{{ nadpis }} – {{ zakazka.cislo }}{% endblock %}
 {% block akce %}
   {{ tlacitka_formulare(id_formulare, okno, '/zakazky/%d#polozky-%s' % (zakazka.id, typ),
                         ok='Uložit' if radek else 'Přidat do zakázky') }}
 {% endblock %}
 {% block content %}
+{% if not okno %}
+{# Návrh 11 (#263): stránka u zakázky – hlava jako stránky Přidat (cesta, nadpis, vozidlo · zákazník) #}
+{{ pridat.hlava(zakazka, nadpis, 'ruční položka' if radek else '') }}
+{% else %}
 <div class="nadpis-radek">
   <h1>{{ nadpis }} <span class="oznaceni">{% if radek %}ruční položka · {% endif %}zakázka
     <a href="/zakazky/{{ zakazka.id }}">{{ zakazka.cislo }}</a></span></h1>
 </div>
+{% endif %}
 
 {% if existujici %}
 {# kód už v ceníku je: nabídnout tu položku (přidá se z ceníku se zadaným množstvím) #}

@@ -1,5 +1,6 @@
 {% extends "_okno.html" if okno else "base.html" %}
 {% from "_makra.html" import pole, textove_pole, vstup_spz, tlacitka_formulare, tlacitko_smazat %}
+{% import "_pridat_makra.html" as pridat %}
 {# Okno Zakázka jako ve starém systému: vlevo zákazník, uprostřed zakázka, vpravo vozidlo.
    Stejné okno slouží pro novou zakázku (příjem) i pro úpravu (`zakazka`). #}
 {% set url = '/zakazky/%d/upravit' % zakazka.id if zakazka else '/zakazky/nova' %}
@@ -18,8 +19,13 @@
   {% endif %}
 {% endblock %}
 {% block content %}
+{% if zakazka and not okno %}
+{# Návrh 11 (#263): úprava zakázky jako stránka – hlava jako stránky Přidat (cesta, nadpis, vozidlo · zákazník) #}
+{{ pridat.hlava(zakazka, 'Upravit zakázku') }}
+{% else %}
 <div class="nadpis-radek"><h1>{% if zakazka %}Upravit zakázku {{ zakazka.cislo }}{% else %}Nová zakázka
   <span class="tlumene oznaceni" title="Číslo se přidělí při uložení">Označení: {{ cislo }}</span>{% endif %}</h1></div>
+{% endif %}
 
 <form method="post" action="{{ url }}" class="formular prijem enter-dalsi" id="formular-prijmu"
       {% if okno %}hx-post="{{ url }}" hx-target="#okno-formular-obsah"{% endif %}>

@@ -59,7 +59,8 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
 - Formuláře ze seznamů a karet (nová zakázka, vozidlo, zákazník, ceník) se otevírají jako **okno**
   nad stránkou; Esc = Zrušit (při neuložených změnách se zeptá). Ctrl+klik otevře formulář jako celou stránku.
 - Z **detailu zakázky** se vše otevírá jako **stránka** (Návrh 11, #263): přidání materiálu a práce, úprava položky,
-  Upravit zakázku a vystavení dokladu. Vlevo nahoře je **Zrušit** / **Zpět na zakázku**, **Esc** dělá totéž i z pole
+  Upravit zakázku a vystavení dokladu. Nahoře je cesta (Zakázky / číslo / co), nadpis a SPZ · vozidlo · zákazník.
+  Vlevo nahoře je **Zrušit** / **Zpět na zakázku**, **Esc** dělá totéž i z pole
   (při neuložených změnách ve formuláři se zeptá). Po uložení se vrátíte na **stejnou zakázku** a nahoře se ukáže
   hláška („Přidáno: Olejový filtr (1 ks)“, „Vystaven doklad …“). Okna zůstávají jen pro potvrzení a PIN.
 - Ve formulářích **Enter přejde na další pole**, **Ctrl+Enter uloží**. Ve víceřádkovém popisu je Enter nový řádek (Tab = další pole).
@@ -99,6 +100,9 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
     - **Esc** vrátí na zakázku (i z pole hledání).
     Označené řádky zůstanou označené i po novém hledání. Díl z historie se vloží za aktuální cenu z ceníku,
     díl mimo ceník za cenu ze starší zakázky. Ikona vedle kódu ho zkopíruje do schránky.
+    Ceník prací má sloupec **MJ**, ceník materiálu vždy sloupec **Zaměnitelný díl**. U **dodacích listů LKQ** jsou
+    sloupce Kód, Název, Dodací list, Stav, Nákup, Cena bez / s DPH a **Množství předvyplněné z dodacího listu**
+    (dá se upravit krokovačem nebo ←/→); součet dole počítá s prodejní cenou bez DPH.
 - Chyba ve formuláři přesune kurzor na pole, kterého se týká, a zvýrazní ho.
 - Mazání, storno a zavření okna s neuloženými změnami se ptá v **okně aplikace** (výchozí volba je bezpečná „Ne“);
   po uložení se vpravo dole krátce ukáže hláška („Vozidlo uloženo.“ apod.), chyba červeně.

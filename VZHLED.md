@@ -56,6 +56,10 @@ Stránky Přidat (ceník, historie, LKQ, práce) sdílejí makra v `_pridat_makr
 - volby Odkud a Katalog jsou `.volba`: obrysové, aktivní papírově bílá (`.volba.aktivni`),
 - pod tabulkou `.pata-vyberu` s počtem a součtem označených řádků.
 
+Stejnou hlavu (`pridat.hlava`, bez zdroje) mají formuláře u zakázky: nová / upravit položku, Upravit zakázku
+a Vystavit doklad (kontext doplní počet položek a celkem). Sloupce tabulek podle předlohy: ceník prací s MJ,
+ceník materiálu vždy se Zaměnitelným dílem, LKQ Kód, Název, Dodací list, Stav, Nákup, Cena bez / s DPH, Množství.
+
 Odkaz s `data-esc` v levém sloupci je cíl klávesy Esc; s `data-hlidat-zmeny` se při neuložených změnách zeptá.
 
 ## Barvy (proměnné v `:root[data-theme="light"]`)

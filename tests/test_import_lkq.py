@@ -111,10 +111,9 @@ def test_okno_importu_web():
     hlavicka = r.text.split('<div class="nadpis-radek">', 1)[1].split("</div>", 1)[0]
     assert 'Dodací list <strong>3116034551</strong>' in hlavicka
     assert r.text.count("Nová položka") == 3 and r.text.count('name="vybrano"') == 3
-    # #63: tlačítka výběru jako tlačítka vedle sebe; v řádku zaškrtávátko, stav a kód hned za sebou
+    # #63: tlačítka výběru jako tlačítka vedle sebe; návrh 11 (#263): v řádku zaškrtávátko a hned kód
     assert '<div class="vyber-dilu">' in r.text and r.text.count('class="secondary outline maly"') == 2
-    assert re.search(r'name="vybrano" value="0" id="dil-0"[^>]*></td>\s*<td class="sl-stav"><label for="dil-0">'
-                     r'<span class="stav-db mimo-db">Nová položka</span>\s*</label></td>\s*'
+    assert re.search(r'name="vybrano" value="0" id="dil-0"[^>]*></td>\s*'
                      r'<td class="hlavni"><label for="dil-0">OPT 06-S383</label>', r.text)
     data = re.search(r'name="data_listu" value="([^"]+)"', r.text).group(1)
     import html

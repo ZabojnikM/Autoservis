@@ -111,12 +111,18 @@ async def import_lkq_uloz(request: Request, db: DB):
         return _okno_importu(request, db, okno, zakazka_id, chyba=e, katalog_id=katalog.id)
     vybrane = [int(v) for v in form.getlist("vybrano") if str(v).isdigit()]
     try:
-        souhrn = import_lkq.importuj(db, dodaci_list, vybrane, zakazka_id, katalog_id=katalog.id)
+        souhrn = import_lkq.importuj(db, dodaci_list, vybrane, zakazka_id, katalog_id=katalog.id,
+                                     mnozstvi=_upravena_mnozstvi(form, vybrane))
     except ChybaValidace as e:
         return _okno_importu(request, db, okno, zakazka_id, dodaci_list, chyba=e, katalog_id=katalog.id)
-    cil = f"/zakazky/{zakazka_id}" if zakazka_id else "/cenik"
+    cil = f"/zakazky/{zakazka_id}#polozky-material" if zakazka_id else "/cenik"
     # z okna: obnovit stránku pod oknem (zakázka / ceník) a ukázat souhrn
     return _po_ulozeni(okno, cil, None, zprava=souhrn.text)
+
+
+def _upravena_mnozstvi(form, vybrane: list[int]) -> dict[int, str]:
+    """Stránka Přidat z dodacího listu LKQ (#263): množství předvyplněné z listu lze upravit (mnozstvi_<id>)."""
+    return {v: str(form.get(f"mnozstvi_{v}")).strip() for v in vybrane if str(form.get(f"mnozstvi_{v}") or "").strip()}
 
 
 # ---- #246: dodací listy a ceny přímo z API LKQ
@@ -141,11 +147,12 @@ async def import_lkq_polozky(request: Request, db: DB):
     katalog = katalogy.podle_id(db, form.get("katalog_id")) if form.get("katalog_id") else _katalog(request, db)
     ids = [int(v) for v in form.getlist("lkq_vybrano") if str(v).isdigit()]
     try:
-        souhrn = lkq_polozky.importuj(db, ids, zakazka_id, katalog_id=katalog.id)
+        souhrn = lkq_polozky.importuj(db, ids, zakazka_id, katalog_id=katalog.id, mnozstvi=_upravena_mnozstvi(form, ids))
     except ChybaValidace as e:
         db.rollback()
         return _okno_importu(request, db, okno, zakazka_id, chyba=e, katalog_id=katalog.id)
-    return _po_ulozeni(okno, f"/zakazky/{zakazka_id}" if zakazka_id else "/cenik", None, zprava=souhrn.text)
+    return _po_ulozeni(okno, f"/zakazky/{zakazka_id}#polozky-material" if zakazka_id else "/cenik", None,
+                       zprava=souhrn.text)
 
 
 @router.get("/lkq/cena", response_class=HTMLResponse)
