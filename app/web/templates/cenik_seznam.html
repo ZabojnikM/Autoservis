@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_makra.html" import zahlavi, hledani_seznamu, stavovy_radek, kopirovat, hlava_seznamu, klavesy_seznamu with context %}
+{% from "_makra.html" import zahlavi, hledani_seznamu, stavovy_radek, kopirovat, klavesy_seznamu with context %}
 {# Ceník materiálu – samostatný seznam (práce mají vlastní stránku /prace) #}
 {% block title %}Materiál{% endblock %}
 {# Návrh 11, etapa 4 (#264): vlevo Nový materiál, Import LKQ, Katalog, Zobrazit i vyřazené a zkratky #}
@@ -26,7 +26,6 @@
   {{ klavesy_seznamu('nový materiál', 'otevřít kartu') }}
 {% endblock %}
 {% block content %}
-{{ hlava_seznamu('Materiál', stranka.celkem, 'Ceník materiálu' ~ (' · ' ~ katalog.nazev if katalogy else '') ~ (' · i vyřazené' if neaktivni else '')) }}
 <div class="lista-filtru-seznamu">
   <form method="get" class="filtr" id="filtr-materialu">
     {{ hledani_seznamu('Kód, číslo dílu, název…', autofocus=False, napoveda='kód, číslo dílu, název, zaměnitelný díl') }}

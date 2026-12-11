@@ -1,6 +1,6 @@
 """Návrh 11, etapa 3 (#263): přidávání do zakázky a formuláře z detailu zakázky jsou stránky, ne okna.
 Po uložení zpět na detail zakázky s hláškou nahoře; Esc a Zpět vracejí na zakázku.
-Etapa 4 (#264): seznamy mají vlevo hlavní akci, filtry a klávesy, nad tabulkou hlavu s počtem;
+Etapa 4 (#264): seznamy mají vlevo hlavní akci, filtry a klávesy (bez hlavy nad tabulkou);
 detaily „Zpět na …“ nahoře a Esc dole."""
 import re
 from pathlib import Path
@@ -288,8 +288,7 @@ def test_seznamy_levy_sloupec_akce_filtry_klavesy(session):
         assert f'href="{nova}"' in akce and "data-insert" in akce and akce.index("data-insert") < akce.index('class="tlumene poznamka klavesy"'), adresa
         assert f"<kbd>Insert</kbd> {insert}<br><kbd>↑ ↓</kbd> pohyb<br><kbd>Enter</kbd>" in akce, adresa
         obsah = html.split('<main class="obsah">', 1)[1].split("</main>", 1)[0]
-        assert 'name="q"' not in akce and 'name="q"' in obsah and "str-hlava" in obsah, adresa
-        assert 'hx-select-oob="#pocet-seznamu"' in html, adresa  # počet v hlavě se mění při psaní
+        assert 'name="q"' not in akce and 'name="q"' in obsah and "str-hlava" not in obsah, adresa
         assert "↑↓ výběr · Enter otevřít" not in html, adresa  # stará nápověda ve stavovém řádku
     zak = _akce(klient.get("/zakazky").text)  # výchozí jsou otevřené
     assert zak.index("data-insert") < zak.index("Zobrazit") < zak.index(">Všechny<") < zak.index('name="rok"')
@@ -301,14 +300,13 @@ def test_seznamy_levy_sloupec_akce_filtry_klavesy(session):
     assert "Doklady" in fak and 'form="filtr-dokladu">' in fak and 'name="rok"' in fak and "data-insert" not in fak
 
 
-def test_seznamy_hlava_s_poctem(session):
+def test_seznamy_pocet_jen_ve_stavovem_radku(session):
+    """Hlavu nad tabulkou Martin odebral; počet záznamů zůstává ve stavovém řádku pod tabulkou."""
     vozidla.vytvor(session, {"spz": "1NS4444"})
     html = TestClient(app).get("/vozidla").text
-    hlava = html.split('<div class="str-hlava">', 1)[1].split("</div>\n</div>", 1)[0]
-    assert '<b>Vozidla</b>' in hlava and '<h1>Vozidla <span class="pocet" id="pocet-seznamu">1</span></h1>' in hlava
-    assert "Všechna vozidla v databázi" in hlava
-    # odpověď hledání nese nový počet pro hx-select-oob
-    assert 'id="pocet-seznamu">0</span>' in TestClient(app).get("/vozidla", params={"q": "NEEXISTUJE"}).text
+    obsah = html.split('<main class="obsah">', 1)[1].split("</main>", 1)[0]
+    assert obsah.lstrip().startswith('<div class="lista-filtru-seznamu">')  # hned hledání, žádná hlava
+    assert "<span>Zobrazeno 1 z 1" in obsah
 
 
 def test_detaily_zpet_nahoru_a_esc_dole(session):

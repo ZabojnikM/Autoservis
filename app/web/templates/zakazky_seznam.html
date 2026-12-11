@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_makra.html" import tabulka_zakazek, stavovy_radek, hledani_seznamu, hlava_seznamu, rok_vlevo, klavesy_seznamu with context %}
+{% from "_makra.html" import tabulka_zakazek, stavovy_radek, hledani_seznamu, rok_vlevo, klavesy_seznamu with context %}
 {% block title %}Zakázky{% endblock %}
 {% set vybrany_stav = stav or ('vse' if vse else '') %}
 {# Návrh 11, etapa 4 (#264): vlevo Nová zakázka, Zobrazit (Všechny / Otevřené), Rok a zkratky #}
@@ -19,8 +19,6 @@
   {{ klavesy_seznamu('nová zakázka') }}
 {% endblock %}
 {% block content %}
-{% set co = {'vse': 'Všechny zakázky', '': 'Otevřené zakázky'}.get(vybrany_stav, 'Zavřené zakázky') %}
-{{ hlava_seznamu('Zakázky', stranka.celkem, co ~ (' roku ' ~ rok if rok else ' všech let')) }}
 <div class="lista-filtru-seznamu">
   <form method="get" class="filtr" id="filtr-zakazek">
     <input type="hidden" name="stav" value="{{ vybrany_stav }}">

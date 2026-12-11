@@ -67,16 +67,16 @@ Odkaz s `data-esc` v levém sloupci je cíl klávesy Esc; s `data-hlidat-zmeny` 
 - **Seznamy** (Zakázky, Vozidla, Zákazníci, Materiál, Práce, Faktury): vlevo hlavní akce (`data-insert`),
   pak filtry pod nadpisy `.nadpis-akci` (Zobrazit, Katalog, Doklady; volby `.volba`, Rok `.akce-select`,
   i vyřazené `.akce-zaskrtavatko`) a zkratky. Filtry jsou mimo formulář hledání a patří k němu atributem `form=`.
-  Hledání zůstává nad tabulkou.
-- Nad tabulkou je hlava `hlava_seznamu(nazev, pocet, kontext)`: `.str-hlava` s drobečky, `h1` s počtem
-  `.pocet#pocet-seznamu` a `.str-kontext`. Hledání při psaní obnovuje počet přes `hx-select-oob`.
+  Hledání zůstává nad tabulkou. Seznamy **nemají hlavu stránky** (Martin ji odebral jako zbytečnou):
+  tabulka začíná hned pod menu, počet záznamů je ve stavovém řádku.
 - **Detaily** vozidla, zákazníka, faktury a příjmu: nahoře „Zpět na vozidla / zákazníky / faktury / příjem“,
   dole `klavesy_detailu(kam)` s Esc.
 - **Příjem vozidel**: tabulka `klik-vybere`, klik řádek vybere, dvojklik nebo Enter otevře příjem. Sloupec
   **Další krok** je jen text (`.pr-krok`). Vlevo „Vybraný řádek · SPZ“ a tlačítko `data-akce-prijmu`, které
   `obnovAkciPrijmu()` v `app.js` přepíná podle `data-akce`, `data-akce-text` a `data-akce-okno` vybraného řádku;
   u konfliktu je místo tlačítka poznámka `data-bez-akce`.
-- **Statistiky, Hledání, Správa dat** mají stejnou hlavu; Rok ve Statistikách je vlevo.
+- **Statistiky, Hledání, Správa dat** mají hlavu `hlava_seznamu(nazev, pocet, kontext)` (`.str-hlava` s drobečky,
+  `h1` a `.str-kontext`); Rok ve Statistikách je vlevo.
 
 ## Barvy (proměnné v `:root[data-theme="light"]`)
 

@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% from "_makra.html" import zahlavi, hledani_seznamu, stavovy_radek, hlava_seznamu, klavesy_seznamu with context %}
+{% from "_makra.html" import zahlavi, hledani_seznamu, stavovy_radek, klavesy_seznamu with context %}
 {# Ceník prací – samostatný seznam (materiál má vlastní stránku /cenik) #}
 {% block title %}Ceník prací{% endblock %}
-{# Návrh 11, etapa 4 (#264): vlevo Nová práce, Zobrazit i vyřazené a zkratky, nahoře nadpis s počtem #}
+{# Návrh 11, etapa 4 (#264): vlevo Nová práce, Zobrazit i vyřazené a zkratky; nad tabulkou bez hlavy stránky #}
 {% block akce %}
   <a href="/prace/nova" role="button" data-okno data-insert title="Klávesa Insert">Nová práce</a>
   <hr>
@@ -12,7 +12,6 @@
   {{ klavesy_seznamu('nová práce') }}
 {% endblock %}
 {% block content %}
-{{ hlava_seznamu('Práce', stranka.celkem, 'Ceník prací · jeden společný katalog' ~ (' · i vyřazené' if neaktivni else '')) }}
 <div class="lista-filtru-seznamu">
   <form method="get" class="filtr" id="filtr-praci">
     {{ hledani_seznamu('Kód nebo název práce…', autofocus=False, napoveda='kód nebo název práce') }}

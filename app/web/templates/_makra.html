@@ -137,7 +137,7 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
        aria-label="Hledat jen v tomto seznamu" title="Hledá jen v tomto seznamu{% if napoveda %}: {{ napoveda }}{% endif %}"
        {% if autofocus %}autofocus{% endif %} autocomplete="off"
        hx-get="{{ request.url.path }}" hx-trigger="input changed delay:300ms, search" hx-include="closest form"
-       hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" hx-push-url="true" hx-select-oob="#pocet-seznamu">
+       hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" hx-push-url="true">
 {# řazení: po kliknutí na hlavičku ho base.html doplní z adresy (prázdné = vypnuté, aby nebylo v URL) #}
 <input type="hidden" name="razeni" value="{{ request.query_params.get('razeni', '') }}"
        {% if not request.query_params.get('razeni') %}disabled{% endif %}>
@@ -151,7 +151,8 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
 {%- endmacro %}
 
 {# ---------- Návrh 11, etapa 4 (#264): seznamy s levým sloupcem ----------
-   Nahoře hlava stránky (drobky, nadpis s počtem, kontext), vlevo hlavní akce, filtry a zkratky. #}
+   Vlevo hlavní akce, filtry a zkratky. Seznamy hlavu stránky nemají (Martin ji odebral, počet je ve stavovém
+   řádku); hlava_seznamu zůstává pro Statistiky, Hledání a Správu dat. #}
 {% macro hlava_seznamu(nazev, pocet=None, kontext='') -%}
 <div class="str-hlava">
   <nav class="drobky" aria-label="Kde jste"><b>{{ nazev }}</b></nav>

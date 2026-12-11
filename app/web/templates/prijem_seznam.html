@@ -1,7 +1,6 @@
 {% extends "base.html" %}
 {% from "_makra.html" import spz, kopirovat %}
 {% from "_prijem_makra.html" import stav_radku %}
-{% from "_makra.html" import hlava_seznamu %}
 {# Příjem vozidel (#51, #85): návštěvy, které zpracoval Přijímací technik (OpenBot), od nejnovější.
    Návrh 11, etapa 4 (#264): klik řádek vybere, dvojklik nebo Enter otevře podrobnosti příjmu.
    Akce vybraného řádku (Nová zakázka / Otevřít zakázku / Založit vozidlo) je vlevo a mění se s výběrem (app.js);
@@ -23,7 +22,6 @@
   {% if prvni %}<p class="tlumene poznamka klavesy"><kbd>↑ ↓</kbd> výběr řádku<br><kbd>Enter</kbd> otevřít příjem<br>dvojklik otevře příjem</p>{% endif %}
 {% endblock %}
 {% block content %}
-{{ hlava_seznamu('Příjem vozidel', prijmy.navstevy|length, 'Vozidla nahlášená při příjmu') }}
 {% if not prijmy.navstevy %}
 <p class="prazdna-mrizka tlumene">Zatím žádné příjmy</p>
 {% else %}

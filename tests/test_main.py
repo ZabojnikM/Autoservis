@@ -19,11 +19,12 @@ def test_uvod_je_seznam_zakazek():
     assert "Autoservis" in r.text and "<title>Zakázky" in r.text and 'name="stav"' in r.text
 
 
-def test_seznamy_maji_hlavu_s_poctem_a_filtry_zakazek():
-    # Návrh 11, etapa 4 (#264): nad seznamem drobky a nadpis s počtem záznamů (obnoví se i při hledání)
+def test_seznamy_bez_hlavy_a_filtry_zakazek():
+    # Návrh 11, etapa 4 (#264): seznamy nemají hlavu stránky ani nadpis (Martin ji odebral jako zbytečnou),
+    # tabulka začíná hned pod menu, počet je ve stavovém řádku
     for url in ["/zakazky", "/vozidla", "/zakaznici", "/cenik", "/prace", "/faktury", "/prijem"]:
         text = client.get(url).text
-        assert 'class="str-hlava"' in text and 'class="pocet" id="pocet-seznamu"' in text, url
+        assert "str-hlava" not in text and "<h1" not in text and "pocet-seznamu" not in text, url
     assert "<h1" not in client.get("/nastaveni").text
     zakazky = client.get("/zakazky").text
     assert 'class="lista-filtru-seznamu"' in zakazky
