@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_makra.html" import spz, zahlavi, hledani_seznamu, stavovy_radek, stav_tisku, rok_vlevo with context %}
+{% from "_makra.html" import spz, zahlavi, hledani_seznamu, stavovy_radek, rok_vlevo with context %}
 {% block title %}Faktury{% endblock %}
 {# Návrh 11, etapa 4 (#264): vlevo Doklady (Vyúčtování / Faktury), Rok a zkratky; nový doklad vzniká jen ze zakázky #}
 {% block akce %}
@@ -33,7 +33,7 @@
   <thead><tr>
     {{ zahlavi('cislo', 'Číslo', stranka) }}{{ zahlavi('vystaveno', 'Vystaveno', stranka) }}{% if zobrazit_splatnost %}{{ zahlavi('splatnost', 'Splatnost', stranka) }}{% endif %}
     {{ zahlavi('odberatel', 'Odběratel', stranka) }}{{ zahlavi('vozidlo', 'Vozidlo', stranka) }}
-    {{ zahlavi('celkem', 'Celkem', stranka, 'cislo') }}<th>Tisk</th>
+    {{ zahlavi('celkem', 'Celkem', stranka, 'cislo') }}
   </tr></thead>
   <tbody>
   {% for f in faktury %}
@@ -46,15 +46,12 @@
       <td>{{ f.odb_nazev|pomlcka }}</td>
       <td>{% if f.spz %}{{ spz(f.spz) }}{% else %}{{ none|pomlcka }}{% endif %}</td>
       <td class="cislo castka-hlavni">{{ f.celkem|penize }}</td>
-      <td>{{ stav_tisku(f) }} <a href="/faktury/{{ f.id }}/pdf" class="odkaz-pdf" target="_blank" rel="noopener"
-             title="Otevřít PDF {{ f.cislo }}.pdf v nové záložce">PDF</a></td>
     </tr>
   {% endfor %}
   </tbody>
   <tfoot><tr>
     <td colspan="{{ 5 if zobrazit_splatnost else 4 }}">Součet za {{ souhrn.pocet }} dokladů{% if stranka.dalsi is not none %} (všechny, i nenačtené){% endif %}</td>
     <td class="cislo">{{ souhrn.celkem|penize }} {{ nast.mena }}</td>
-    <td></td>
   </tr></tfoot>
 </table>
 </div>

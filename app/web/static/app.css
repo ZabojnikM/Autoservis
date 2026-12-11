@@ -168,20 +168,8 @@ table.vyber-cenik td { padding: .3rem .5rem; vertical-align: middle; }
 
 /* ---------- faktury ---------- */
 .stav-dokladu { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 600; white-space: nowrap; vertical-align: middle; }
-/* zaplaceno = zelená, čeká na platbu = oranžová, po splatnosti = červená, storno = šedá přeškrtnutá */
-.stav-dokladu-uhrazena { background: #dcfce7; color: #166534; }
-.stav-dokladu-neuhrazena { background: #fef3c7; color: #92400e; }
-.stav-dokladu-castecne { background: repeating-linear-gradient(135deg, #fef3c7 0 6px, #dcfce7 6px 12px); color: #78350f; }
-.stav-dokladu-po_splatnosti { background: #fee2e2; color: #991b1b; }
-/* #167: stav tisku dokladu */
-.stav-tisku { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .8rem; font-weight: 600; white-space: nowrap; vertical-align: middle; }
-.stav-tisku.vytisteno { background: #dcfce7; color: #166534; }
-.stav-tisku.nevytisteno { background: var(--povrch-zvyrazneny); color: var(--text-vedlejsi); }
 .stav-dokladu-stornovano { background: var(--povrch-zvyrazneny); color: var(--text-poznamky); text-decoration: line-through; }
 h1 .stav-dokladu { font-size: 1rem; }
-tr.zrusena-uhrada td { color: var(--pico-muted-color); }
-tr.zrusena-uhrada td:nth-child(-n+3) { text-decoration: line-through; }
-.zruseno { color: var(--c-chyba); font-size: .8rem; }
 .kod-polozky { color: var(--pico-muted-color); font-size: .85em; white-space: nowrap; }
 tr.doklad-stornovano td { opacity: .5; text-decoration: line-through; }
 tfoot td { font-weight: 600; }
@@ -1179,9 +1167,6 @@ dialog.napoveda-okno h4 { margin: 1rem 0 .4rem; font-size: 1rem; }
 .napoveda-tabulka { font-size: .9rem; margin-bottom: .5rem; }
 .napoveda-okno code { white-space: nowrap; }
 
-/* #189 odkaz na PDF v seznamu dokladů */
-.odkaz-pdf { margin-left: .4rem; font-size: .8rem; font-weight: 600; }
-
 /* #188 okno Z historie: sloupec zaškrtávátek, užší množství (bez tlačítka Vložit), kód s ikonou kopírování */
 .okno-cenik .vyber-historie .sl-vyber { width: 2.6rem; text-align: center; }
 .okno-cenik .vyber-historie td.sl-vyber input, .okno-cenik .vyber-historie th.sl-vyber input { margin: 0; }
@@ -1278,24 +1263,23 @@ tr.konec-skupiny > td { border-bottom: 2px solid var(--pico-muted-border-color, 
     --pico-dropdown-border-color: var(--ram);
   }
 
-  [data-vzhled="dark"] :is(.chyba, .zprava.zprava-chyba, .firma-varovani, .stav-db.konflikt-db, .stav-dokladu-po_splatnosti) {
+  [data-vzhled="dark"] :is(.chyba, .zprava.zprava-chyba, .firma-varovani, .stav-db.konflikt-db) {
     background-color: #462b33;
     color: var(--c-chyba);
     border-color: #86515a;
   }
-  [data-vzhled="dark"] :is(.uspech, .zprava:not(.zprava-chyba), .stav-db.v-db, .stav-dokladu-uhrazena, .stav-tisku.vytisteno) {
+  [data-vzhled="dark"] :is(.uspech, .zprava:not(.zprava-chyba), .stav-db.v-db) {
     background-color: #223e35;
     color: var(--c-hotovo);
     border-color: #486b5e;
   }
-  [data-vzhled="dark"] :is(.interni-poznamka, .upozorneni-ram, .stav-dokladu-neuhrazena, .typ-material) {
+  [data-vzhled="dark"] :is(.interni-poznamka, .upozorneni-ram, .typ-material) {
     background-color: #423824;
     color: var(--c-v_oprave);
     border-color: #78603b;
   }
   [data-vzhled="dark"] :is(.interni-poznamka .udaj-nazev, .upozorneni, .upozorneni-text) { color: var(--c-v_oprave); }
-  [data-vzhled="dark"] .stav-dokladu-castecne { background: repeating-linear-gradient(135deg, #423824 0 6px, #223e35 6px 12px); color: #ffdb9d; }
-  [data-vzhled="dark"] :is(.typ-prace, .stav-db.mimo-db, .stav-tisku.nevytisteno, .stav-dokladu-stornovano) {
+  [data-vzhled="dark"] :is(.typ-prace, .stav-db.mimo-db, .stav-dokladu-stornovano) {
     background-color: var(--povrch-zvyrazneny);
     color: var(--text-vedlejsi);
     border-color: var(--ram);
@@ -1474,7 +1458,7 @@ h1, .obsah > .nadpis-radek h1 { font-size: 1.45rem; letter-spacing: 0; }
 .akce a[role=button]:focus-visible, .akce button:focus-visible {
   background: var(--lista-tlacitko-hover); color: #fff; border-color: rgba(255,255,255,.45); }
 .akce a[role=button]:focus-visible, .akce button:focus-visible { outline: 2px solid var(--hlavni-akce); outline-offset: 1px; }
-/* hlavní akce = tlačítko bez třídy secondary/outline (Uložit, Nová zakázka, Zapsat úhradu, Vystavit fakturu …) */
+/* hlavní akce = tlačítko bez třídy secondary/outline (Uložit, Nová zakázka, Vystavit fakturu …) */
 .akce :is(a[role=button], button):not(.secondary, .outline, .zpet, .smazat-akce, .kopirovat, :disabled) {
   background: var(--hlavni-akce); color: var(--hlavni-akce-text); border-color: var(--hlavni-akce); font-weight: 600; }
 .akce :is(a[role=button], button):not(.secondary, .outline, .zpet, .smazat-akce, .kopirovat, :disabled):hover {

@@ -149,7 +149,7 @@ app/
     cenik.py     #   ceník práce a materiálu
     polozky.py   #   položky zakázky, součty a DPH
     nastaveni.py #   DPH, údaje servisu, číselné řady
-    faktury.py   #   faktury, úhrady, storno, QR platba
+    faktury.py   #   faktury, vyúčtování, QR platba
   web/           # stránky po oblastech (zakazky.py, vozidla.py, zakaznici.py, prijem.py, cenik.py, faktury.py,
                  #   nastaveni.py, společné pomůcky spolecne.py; routes.py je spojí), templates/ (Jinja2 + HTMX),
                  #   static/app.css a static/app.js (ovládání: okna, klávesnice, kopírování)
@@ -275,19 +275,13 @@ tests/
 
 1. Nejdřív v **Nastavení** vyplňte údaje servisu (název, IČO, adresa, DIČ), číslo účtu a číselné řady.
    **Bez údajů servisu nejde vystavit fakturu**, bez čísla účtu jen s platbou hotově (vyúčtování jde i bez nich).
-2. Na zakázce s položkami v části **Uzavřít** vybrat **Faktura** nebo **Vyúčtování** → zkontrolovat data, formu úhrady a odběratele → vystavit.
+2. Na zakázce s položkami v části **Uzavřít** vybrat **Faktura** nebo **Vyúčtování** → zkontrolovat data, odběratele a u faktury způsob platby → vystavit.
    Zakázka se tím uzavře. Doklad je kopie – už se nemění. Variabilní symbol = číslice z čísla dokladu,
    u vyúčtování s 9 na začátku (FV20260001 → 20260001, VY20260001 → 920260001).
-3. **Tisk / PDF**: A4; při platbě převodem s číslem účtu a QR platbou. PDF přes tisk prohlížeče („Uložit jako PDF“).
-4. Vystavení **vyúčtování** zapíše úhradu celé částky. U **faktury** se úhrada při vystavení automaticky nezapisuje.
-   Zapsané platby jsou na detailu pod **Historie úhrad**. Zrušená úhrada zůstává přeškrtnutá.
-5. Při chybě doklad smažte, opravte zakázku a vystavte jej znovu. Volné číslo lze vybrat při ruční opravě čísla na formuláři.
-   Potvrzení smazání upozorní na zapsané úhrady.
-
-- **Stav tisku** (#167): v přehledu Faktury sloupec **Tisk** – *Vytištěno* / *Nevytištěno*. Otevření náhledu stav
-  nemění. Po zavření tiskového okna se aplikace zeptá „Vytiskl se doklad?“ (prohlížeč to sám nepozná); ručně jde
-  stav přepnout v detailu dokladu (*Označit jako vytištěné* / *Zrušit označení tisku*). Doklady ze starého systému
-  jsou označené jako vytištěné.
+3. V detailu dokladu **Tisk / PDF** otevře tisk a **Otevřít PDF** zobrazí hotové PDF v nové záložce.
+   QR kód obsahuje celkovou částku dokladu. U faktury je dostupný při platbě převodem s účtem servisu,
+   u vyúčtování s nastaveným účtem pro vyúčtování.
+4. Při chybě doklad smažte, opravte zakázku a vystavte jej znovu. Volné číslo lze vybrat při ruční opravě čísla na formuláři.
 
 ### Výstupní doklady
 
@@ -296,7 +290,7 @@ Aplikace tiskne jen tyto doklady:
 - **Zakázkový list** (A4) – detail zakázky → **Zakázkový list** (otevře se v nové kartě rovnou s tiskem);
   bez položek má prázdné řádky pro ruční zápis, vždy podpisy pro příjem a předání vozidla
 - **Odběratel a vozidlo dokladu** (#208) – v okně vystavení jsou předvyplněné ze zakázky a jdou změnit jen pro doklad (zakázka zůstává): odběratel přes **Vybrat** / **Nový**, vozidlo přes SPZ, **Vybrat** (vozidla odběratele nahoře) nebo **Bez vozidla**. Ručně vyplněný odběratel se při vystavení uloží jako nový zákazník (se stejným IČO se použije existující). Doklad je na kartě vybraného zákazníka; stav tachometru jen u vozidla zakázky. Faktura jde vystavit i ze zakázky bez zákazníka;
-- **Faktura – daňový doklad** – placená převodem (účet + QR) nebo hotově; tlačítko **Otevřít PDF** (v detailu, v seznamu dokladů odkaz PDF) otevře doklad jako PDF `<číslo>.pdf` ze stejné šablony jako tisk v nové záložce a označí ho jako vytištěný; uložit jde ikonou stahování v prohlížeči PDF nebo Ctrl+S (#189, #193 – Chrome přes http přímé stažení blokuje); částka k úhradě se zaokrouhlí na celé koruny (vypnout jde v Nastavení → Doklady);
+- **Faktura – daňový doklad** – placená převodem (účet + QR) nebo hotově; tlačítko **Otevřít PDF** v detailu otevře doklad `<číslo>.pdf` ze stejné šablony jako tisk v nové záložce; uložit jde ikonou stahování v prohlížeči PDF nebo Ctrl+S (#189, #193 – Chrome přes http přímé stažení blokuje); částka k úhradě se zaokrouhlí na celé koruny (vypnout jde v Nastavení → Doklady);
   **vyžaduje zákazníka** na zakázce
 - **Vyúčtování zakázky** – jde i **bez zákazníka** (odběratel nepovinný); QR platba z účtu pro vyúčtování v Nastavení,
   bez něj se vyúčtování vystaví bez QR kódu a bez upozornění (#256)

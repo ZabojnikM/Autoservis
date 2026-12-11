@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_makra.html" import spz, adresa, tlacitko_smazat, stav_tisku %}
+{% from "_makra.html" import spz, adresa, tlacitko_smazat %}
 {% block title %}{{ f.nazev_typu }} {{ f.cislo }}{% endblock %}
 {% block akce %}
   <a href="/faktury" role="button" class="zpet">Zpět na faktury</a>
@@ -7,27 +7,20 @@
   <a href="/faktury/{{ f.id }}/tisk?tisk=1" target="_blank" role="button" class="secondary outline tlacitko-tisk">Tisk / PDF</a>
   {# #189: PDF rovnou ze serveru, soubor podle čísla dokladu; #193: otevře se v nové záložce (Chrome přes http stažení blokuje) #}
   <a href="/faktury/{{ f.id }}/pdf" role="button" class="secondary outline" target="_blank" rel="noopener"
-     title="Otevře doklad jako PDF ({{ f.cislo }}.pdf) v nové záložce a označí ho jako vytištěný">Otevřít PDF</a>
-  {# #167: stav tisku – ruční potvrzení #}
-  <form method="post" action="/faktury/{{ f.id }}/vytisteno">
-    <input type="hidden" name="vytisteno" value="{{ '0' if f.vytisteno else '1' }}">
-    <button type="submit" class="secondary outline">{{ 'Zrušit označení tisku' if f.vytisteno else 'Označit jako vytištěné' }}</button>
-  </form>
+     title="Otevře doklad jako PDF ({{ f.cislo }}.pdf) v nové záložce">Otevřít PDF</a>
   {% if f.zakazka_id %}<hr>
   <a href="/zakazky/{{ f.zakazka_id }}" role="button" class="secondary">Zakázka</a>{% endif %}
   {# #15: chybný doklad se smaže – číslo se uvolní pro nové vystavení #}
   {% set co = 'fakturu' if f.typ == 'faktura' else 'vyúčtování' %}
   <hr>
   {% set potvrzeni = 'Smazat %s %s?'|format(co, f.cislo) %}
-  {% if f.uhrazeno %}{% set potvrzeni = potvrzeni ~ '\n\nNa dokladu je uhrazeno %s %s – úhrady se smažou s ním.'|format(f.uhrazeno|penize, f.mena) %}{% endif %}
   {% set potvrzeni = potvrzeni ~ '\n\nStejné číslo půjde znovu použít při vystavení, zakázka se znovu otevře k úpravám.' %}
   {{ tlacitko_smazat('/faktury/%d/smazat' % f.id, 'Smazat ' ~ co, potvrzeni) }}
   <p class="tlumene poznamka">Při chybě: smazat, opravit zakázku a vystavit znovu (i se stejným číslem).</p>
 {% endblock %}
 {% block content %}
 <div class="nadpis-radek">
-  <h1>{{ f.nazev_typu }} {{ f.cislo }} {% if f.stornovano %}<span class="stav-dokladu stav-dokladu-stornovano">Stornováno</span>{% endif %}
-    {{ stav_tisku(f) }}</h1>
+  <h1>{{ f.nazev_typu }} {{ f.cislo }} {% if f.stornovano %}<span class="stav-dokladu stav-dokladu-stornovano">Stornováno</span>{% endif %}</h1>
 </div>
 
 <div class="dva-sloupce">
@@ -49,7 +42,7 @@
       {% if f.platce_dph and f.typ == 'faktura' %}<dt>DUZP</dt><dd>{{ f.duzp|datum }}</dd>{% endif %}
       {# #58: vyúčtování splatnost neuvádí #}
       {% if f.typ == 'faktura' %}<dt>Splatnost</dt><dd>{{ f.datum_splatnosti|datum }}</dd>{% endif %}
-      {% if f.typ == 'faktura' %}<dt>Forma úhrady</dt><dd>{{ f.nazev_formy_uhrady }}</dd>{% endif %}
+      {% if f.typ == 'faktura' %}<dt>Způsob platby</dt><dd>{{ f.nazev_formy_uhrady }}</dd>{% endif %}
       <dt>Var. symbol</dt><dd>{{ f.variabilni_symbol or '—' }}</dd>
       <dt>Celkem</dt><dd><strong>{{ f.celkem|penize }} {{ f.mena }}</strong></dd>
     </dl>
@@ -62,28 +55,4 @@
   {% include "_polozky_dokladu.html" %}
   {% if f.poznamka %}<p class="zachovat-radky">{{ f.poznamka }}</p>{% endif %}
 </article>
-
-{% if f.uhrady %}
-<article>
-<details id="uhrady">
-  <summary>Historie úhrad</summary>
-  <table>
-    {% set je_faktura = f.typ == 'faktura' %}
-    <thead><tr><th>Datum</th>{% if je_faktura %}<th>Způsob</th>{% endif %}<th class="cislo">Částka</th><th>Poznámka</th><th></th></tr></thead>
-    <tbody>
-    {% for u in f.uhrady %}
-      <tr {% if u.zruseno %}class="zrusena-uhrada" title="Zrušeno {{ u.zruseno|datumcas }}"{% endif %}>
-        <td>{{ u.datum|datum }}</td>{% if je_faktura %}<td>{{ u.nazev_zpusobu }}</td>{% endif %}
-        <td class="cislo">{{ u.castka|penize }}</td>
-        <td class="tlumene">{{ u.poznamka or '' }}{% if u.zruseno %} <span class="zruseno">zrušeno {{ u.zruseno|datumcas }}</span>{% endif %}</td>
-        <td class="akce-radku">{% if not u.zruseno and je_faktura %}<form method="post" action="/uhrady/{{ u.id }}/smazat"
-          data-potvrdit="Zrušit úhradu {{ u.castka|penize }} {{ f.mena }} ze {{ u.datum|datum }}? Zůstane v historii přeškrtnutá." data-potvrdit-ano="Zrušit úhradu">
-          <button type="submit" class="odkaz" title="Zrušit úhradu">✕</button></form>{% endif %}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</details>
-</article>
-{% endif %}
 {% endblock %}

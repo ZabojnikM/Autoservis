@@ -4,7 +4,7 @@ from datetime import date
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, Response
 
-from app.models import FormaUhrady, TypDokladu, Uhrada
+from app.models import FormaUhrady, TypDokladu
 from app.services import pdf
 from app.services import (
     ChybaValidace, cisty_text, faktury, nastaveni, polozky, vozidla,
@@ -13,7 +13,7 @@ from app.services import (
 )
 from app.web.sablony import templates
 from app.web.spolecne import (
-    DB, ROK_SEKUND, _davka, _formular, _navrat, _najdi, _po_ulozeni, _presmeruj, _presmeruj_s_chybou, _status_formulare, _stranka, _udaje_listy, _vybrany_rok,
+    DB, ROK_SEKUND, _davka, _formular, _najdi, _po_ulozeni, _presmeruj, _status_formulare, _stranka, _udaje_listy, _vybrany_rok,
 )
 
 router = APIRouter()
@@ -86,8 +86,6 @@ def faktura_vystavit(request: Request, db: DB, zakazka_id: int, typ: str = TypDo
 async def faktura_vystavit_uloz(request: Request, db: DB, zakazka_id: int):
     data = await _formular(request)
     okno = bool(data.pop("okno", ""))
-    # #271: webový formulář už úhradu nenabízí; zachováme dosavadní přednastavení.
-    data.setdefault("uhrazeno_ihned", data.get("typ") == TypDokladu.VYUCTOVANI)
     try:
         faktura = faktury.vystav(db, zakazka_id, data)
     except ChybaValidace as e:
@@ -124,14 +122,6 @@ def faktury_seznam(request: Request, db: DB, filtr: str = "", q: str = "", rok: 
     return odpoved
 
 
-def _detail_faktury(request, db, faktura_id, chyba=None, status_code=200, **kontext):
-    f = faktury.ziskej(db, faktura_id)
-    nast = nastaveni.nacti(db)
-    return _stranka(request, "faktura_detail.html", status_code, aktivni="faktury", f=f,
-                    rek=faktury.rekapitulace(f), nast=nast, FormaUhrady=FormaUhrady,
-                    qr=_qr(f, nast), chyba=chyba, dnes=date.today(), **kontext)
-
-
 def _qr(f, nast):
     kod = faktury.spayd(f, nast)
     return faktury.qr_svg(kod) if kod else None
@@ -139,7 +129,10 @@ def _qr(f, nast):
 
 @router.get("/faktury/{faktura_id}", response_class=HTMLResponse)
 def faktura_detail(request: Request, db: DB, faktura_id: int):
-    return _detail_faktury(request, db, faktura_id)
+    f = faktury.ziskej(db, faktura_id)
+    nast = nastaveni.nacti(db)
+    return _stranka(request, "faktura_detail.html", aktivni="faktury", f=f,
+                    rek=faktury.rekapitulace(f), qr=_qr(f, nast))
 
 
 def _kontext_tisku(db, faktura_id: int) -> dict:
@@ -163,7 +156,7 @@ def faktura_tisk(request: Request, db: DB, faktura_id: int):
 
 @router.get("/faktury/{faktura_id}/pdf")
 def faktura_pdf(request: Request, db: DB, faktura_id: int):
-    """#189: doklad rovnou jako PDF (stejná šablona jako tisk); otevření se počítá jako vytištění (#167).
+    """#189: doklad rovnou jako PDF (stejná šablona jako tisk).
 
     #193: posílá se k zobrazení (inline), ne ke stažení – Chrome přes http stažení blokuje,
     zobrazení v nové záložce ne. Uložit jde z prohlížeče PDF; název souboru zůstává podle čísla dokladu."""
@@ -174,66 +167,8 @@ def faktura_pdf(request: Request, db: DB, faktura_id: int):
     html = templates.get_template("faktura_tisk.html").render(
         {"request": request, "lista": _udaje_listy(request), "pdf": True, **kontext})
     obsah = pdf.z_html(html)
-    if not f.vytisteno:
-        faktury.nastav_vytisteno(db, faktura_id, True)
     return Response(obsah, media_type="application/pdf",
                     headers={"Content-Disposition": f'inline; filename="{pdf.nazev_souboru(f.cislo)}"'})
-
-
-@router.post("/faktury/{faktura_id}/vytisteno")
-async def faktura_vytisteno(request: Request, db: DB, faktura_id: int):
-    """#167: označit doklad jako vytištěný / nevytištěný (z detailu nebo z dotazu po tisku)."""
-    data = await _formular(request)
-    vytisteno = data.get("vytisteno") == "1"
-    faktury.nastav_vytisteno(db, faktura_id, vytisteno)
-    return _presmeruj(f"/faktury/{faktura_id}", "Označeno jako vytištěné." if vytisteno else "Označení tisku zrušeno.")
-
-
-@router.post("/faktury/{faktura_id}/uhrazeno")
-async def faktura_uhrazeno(request: Request, db: DB, faktura_id: int):
-    """Vyúčtování: přepnout stav Uhrazeno ⇄ Neuhrazeno (#55)."""
-    data = await _formular(request)
-    uhrazeno = data.get("uhrazeno") == "1"
-    try:
-        faktury.nastav_uhrazeno(db, faktura_id, uhrazeno)
-    except ChybaValidace as e:
-        return _presmeruj_s_chybou(f"/faktury/{faktura_id}", e)
-    return _presmeruj(f"/faktury/{faktura_id}", "Označeno jako uhrazené." if uhrazeno else "Označeno jako neuhrazené.")
-
-
-def _formular_uhrady(request, db, faktura_id, hodnoty, okno=False, chyba=None):
-    return _stranka(request, "uhrada_nova.html", _status_formulare(okno, chyba), aktivni="faktury",
-                    f=faktury.ziskej(db, faktura_id), hodnoty=hodnoty, FormaUhrady=FormaUhrady, okno=okno,
-                    chyba=chyba)
-
-
-@router.get("/faktury/{faktura_id}/uhrady/nova", response_class=HTMLResponse)
-def faktura_uhrada_nova(request: Request, db: DB, faktura_id: int, okno: str = ""):
-    return _formular_uhrady(request, db, faktura_id, {}, okno=bool(okno))
-
-
-@router.post("/faktury/{faktura_id}/uhrady", response_class=HTMLResponse)
-async def faktura_uhrada(request: Request, db: DB, faktura_id: int):
-    data = await _formular(request)
-    okno = bool(data.pop("okno", ""))
-    try:
-        faktury.pridej_uhradu(db, faktura_id, data)
-    except ChybaValidace as e:
-        db.rollback()
-        return _formular_uhrady(request, db, faktura_id, data, okno, e)
-    return _po_ulozeni(okno, _navrat(request) or f"/faktury/{faktura_id}", zprava="Úhrada zapsána.")
-
-
-@router.post("/uhrady/{uhrada_id}/smazat")
-def uhrada_smazat(db: DB, uhrada_id: int):
-    """Zrušení úhrady – zůstane v historii dokladu přeškrtnutá."""
-    uhrada = db.get(Uhrada, uhrada_id)
-    faktura_id = uhrada.faktura_id if uhrada else None
-    try:
-        faktura_id = faktury.zrus_uhradu(db, uhrada_id)
-    except ChybaValidace as e:
-        return _presmeruj_s_chybou(f"/faktury/{faktura_id}", e)
-    return _presmeruj(f"/faktury/{faktura_id}", "Úhrada zrušena (zůstává v historii přeškrtnutá).")
 
 
 @router.post("/faktury/{faktura_id}/smazat", response_class=HTMLResponse)

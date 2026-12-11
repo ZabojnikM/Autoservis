@@ -44,6 +44,7 @@ Jiné prostředí se nepoužívá.
 - Při testování v prohlížeči zakládej jen záznamy označené **TEST** a po testu maž **jen ty své**.
   Nikdy nemaž celou databázi. Testuje se jen na kopii (8002, `AUTOSERVIS_DB`), **nikdy v ostrém provozu**.
 - Peníze se ukládají jako přesná desetinná čísla (text), ne float. Vystavený doklad je kopie a už se nemění.
+  Tisk a PDF doklad nijak neoznačují. Nové doklady nezakládají záznamy o úhradách.
 
 ## Veřejné repo – co sem nepatří
 Repo `ZabojnikM/Autoservis` je **veřejné** (licence MIT). Do kódu, komentářů, dokumentů, názvů souborů,

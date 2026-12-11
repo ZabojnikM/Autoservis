@@ -285,7 +285,7 @@ def test_formulare_u_zakazky_bez_viditelne_hlavicky(session):
         assert f'<h1 class="jen-pro-ctecky">{nadpis}</h1>' in html, adresa
     doklad = klient.get(f"/zakazky/{z.id}/vystavit", params={"typ": "faktura"}).text
     assert '<p class="tlumene souhrn-dokladu">2 položky · <strong>' in doklad
-    assert doklad.index("<legend>Doklad a úhrada</legend>") < doklad.index('class="tlumene souhrn-dokladu"')
+    assert doklad.index("<legend>Doklad</legend>") < doklad.index('class="tlumene souhrn-dokladu"')
     # v okně dál starý nadpis
     assert "str-hlava" not in klient.get(f"/zakazky/{z.id}/upravit", params={"okno": "1"}).text
 

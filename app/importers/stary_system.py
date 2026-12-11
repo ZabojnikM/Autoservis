@@ -16,7 +16,7 @@ from sqlmodel import Session, select
 
 from app.models import (
     Faktura, FormaUhrady, ImportMapa, PolozkaCeniku, PolozkaFaktury, PolozkaZakazky, StavZakazky,
-    TypDokladu, TypPolozky, Uhrada, Vozidlo, Zakazka, Zakaznik, zaokrouhli,
+    TypDokladu, TypPolozky, Vozidlo, Zakazka, Zakaznik, zaokrouhli,
 )
 from app.services import polozky as polozky_sluzba
 from app.services.faktury import variabilni_symbol
@@ -470,7 +470,6 @@ class ImporterStarySystem:
             vystaveno = _datum(f["D_VYSTAV"]) or zakazka.datum_prijeti.date()
             forma = FormaUhrady.PREVOD if _text(f["FORM_UHR"]) == "PP" else FormaUhrady.HOTOVE
             faktura = Faktura(
-                vytisteno=True,  # #167: tiskl se ve starém systému
                 cislo=cislo, typ=TypDokladu.VYUCTOVANI if _text(f["VYUCTOV"]) == "1" else TypDokladu.FAKTURA,
                 zakazka_id=zakazka.id, zakaznik_id=self.zakaznik(f["ID_ODBER"], f),
                 odb_nazev=_jmeno(f) or "",
@@ -505,12 +504,6 @@ class ImporterStarySystem:
             if abs(faktura.zaokrouhleni) >= 1:
                 self.p.varuj(f"Doklad {cislo}: položky dávají {spocteno} Kč, starý systém {s_dph} Kč – rozdíl "
                              f"{faktura.zaokrouhleni} Kč veden jako zaokrouhlení.")
-            # Etapa 1: všechny importované doklady jako uhrazené (rozhodnutí uživatele).
-            splaceno = _text(f["SPLATENA"]) == "1"
-            faktura.uhrady.append(Uhrada(
-                datum=_datum(f["D_ZAPLAT"]) or vystaveno, castka=s_dph, zpusob=forma,
-                poznamka="Import ze starého systému" if splaceno else "Import ze starého systému – úhrada ve starém systému neevidována",
-                vytvoreno=datetime.combine(vystaveno, time(12, 0))))
             self._zapis_mapu("FAKTURY", f["ID"], faktura)
 
     def spust(self) -> Protokol:

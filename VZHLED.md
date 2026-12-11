@@ -59,7 +59,7 @@ Okénka slouží pro potvrzení (Ano / Ne), výběr z databáze ve formuláři a
 - Odkaz nebo řádek s `data-formular` otevře stránku a `app.js` (`sNavratem`) přidá `zpet` = aktuální adresa
   (seznam i s hledáním a řazením). Server bere jen cesty uvnitř aplikace (`bezpecny_navrat`), jinak výchozí návrat.
 - Zrušit a Esc vedou na `zpet`; formulář si ho drží v adrese odeslání, takže platí i po chybě.
-  Uložení úprav (vozidlo, zákazník, zakázka, úhrada, ceník) vrací na `zpet`, seznam ceníku navíc zvýrazní řádek.
+  Uložení úprav (vozidlo, zákazník, zakázka, ceník) vrací na `zpet`, seznam ceníku navíc zvýrazní řádek.
 - Detail otevřené zakázky nemá tlačítko Nová zakázka. Z Příjmu se formulář otevře rovnou s vozidlem a tachometrem.
 
 Stránky Přidat (ceník, historie, LKQ, práce) sdílejí makra v `_pridat_makra.html`:
@@ -71,7 +71,7 @@ Stránky Přidat (ceník, historie, LKQ, práce) sdílejí makra v `_pridat_makr
 - pod tabulkou `.pata-vyberu` s počtem a součtem označených řádků.
 
 Stejně začínají formuláře u zakázky: nová / upravit položku, Upravit zakázku a Vystavit doklad.
-Počet položek a částka při vystavení jsou v panelu **Doklad a úhrada**. Sloupce tabulek podle předlohy: ceník prací s MJ,
+Počet položek a částka při vystavení jsou v panelu **Doklad**. Sloupce tabulek podle předlohy: ceník prací s MJ,
 ceník materiálu vždy se Zaměnitelným dílem, LKQ Kód, Název, Dodací list, Stav, Nákup, Cena bez / s DPH, Množství.
 
 Odkaz s `data-esc` v levém sloupci je cíl klávesy Esc; s `data-hlidat-zmeny` se při neuložených změnách zeptá.

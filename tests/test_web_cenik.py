@@ -29,7 +29,7 @@ def test_cenik_stranky_a_pridani_do_zakazky():
     vyber = client.get("/cenik/vyber", params={"q": "olej", "zakazka_id": zid}).text
     cid = re.search(r'name="vybrano" value="(\d+)"', vyber).group(1)  # stránka Přidat z ceníku (#263)
     r = client.post(f"{loc}/polozky", data={"polozka_ceniku_id": cid, "mnozstvi": "2"}, follow_redirects=True)
-    assert "Celkem s DPH" in r.text or "Celkem k úhradě" in r.text
+    assert "Celkem s DPH" in r.text or 'class="celkem">Celkem <strong>' in r.text
     r = client.post(f"{loc}/polozky", data={"typ": "prace", "nazev": "Diagnostika", "mnozstvi": "1", "cena": "600"},
                     follow_redirects=True)
     assert "Diagnostika" in r.text

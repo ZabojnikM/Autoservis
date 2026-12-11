@@ -54,7 +54,7 @@ def test_vystaveni_faktury(session, zakazka):
     assert f.odb_nazev == "Jan Novák" and f.odb_mesto == "Brno"
     assert f.spz == "1AB2345" and f.cislo_zakazky == zakazka.cislo and f.tachometr == 120000
     assert len(f.polozky) == 2 and f.datum_splatnosti == date.today() + timedelta(days=14)
-    assert f.stav == "neuhrazena" and f.zbyva == Decimal("787")
+    assert not f.uhrady
     session.refresh(zakazka)
     assert zakazka.stav == StavZakazky.ZAVRENA and zakazka.platna_faktura.id == f.id
 
@@ -75,34 +75,14 @@ def test_nelze_vystavit_dvakrat_ani_prazdnou(session, zakazka):
         _vystav(session, prazdna)
 
 
-def test_vyuctovani_zaokrouhli_a_vychozi_uhrazeno(session, zakazka):
-    assert faktury.vychozi_udaje(session, zakazka.id, TypDokladu.VYUCTOVANI)["uhrazeno_ihned"] == "1"
-    f = _vystav(session, zakazka, typ=TypDokladu.VYUCTOVANI)
-    assert f.cislo.startswith("VY") and f.forma_uhrady == ""  # #55: vyúčtování formu úhrady nemá
+@pytest.mark.parametrize("typ", [TypDokladu.FAKTURA, TypDokladu.VYUCTOVANI])
+def test_vystaveni_dokladu_nezapise_uhradu(session, zakazka, typ):
+    assert "uhrazeno_ihned" not in faktury.vychozi_udaje(session, zakazka.id, typ)
+    f = _vystav(session, zakazka, typ=typ, uhrazeno_ihned="1")
     assert f.celkem == Decimal("787") and f.zaokrouhleni == Decimal("0.50")
-    assert f.je_uhrazena and f.stav == "uhrazena" and f.uhrady[0].zpusob == ""
-
-
-def test_vyuctovani_neuhrazene_a_prepinani_stavu(session, zakazka):
-    """#55: odškrtnuté Uhrazeno → Neuhrazeno; stav jde přepínat oběma směry bez duplicit a bez ztráty historie."""
-    f = _vystav(session, zakazka, typ=TypDokladu.VYUCTOVANI, uhrazeno_ihned="")
-    assert f.stav == "neuhrazena" and not f.uhrady
-    f = faktury.nastav_uhrazeno(session, f.id, True)
-    f = faktury.nastav_uhrazeno(session, f.id, True)  # opakované přepnutí nic nezdvojí
-    assert f.je_uhrazena and len(f.uhrady) == 1 and f.uhrady[0].castka == Decimal("787")
-    f = faktury.nastav_uhrazeno(session, f.id, False)
-    f = faktury.nastav_uhrazeno(session, f.id, False)
-    assert f.stav == "neuhrazena" and len(f.uhrady) == 1 and f.uhrady[0].zruseno  # historie zůstala
-    f = faktury.nastav_uhrazeno(session, f.id, True)
-    assert f.je_uhrazena and len(f.platne_uhrady) == 1 and len(f.uhrady) == 2
-    assert f.celkem == Decimal("787")  # částka se nemění
-    assert [d.id for d in faktury.seznam(session, "vyuctovani") if d.stav == "uhrazena"] == [f.id]
-
-
-def test_prepnuti_stavu_jen_u_vyuctovani(session, zakazka):
-    f = _vystav(session, zakazka)
-    with pytest.raises(ChybaValidace, match="jen u vyúčtování"):
-        faktury.nastav_uhrazeno(session, f.id, True)
+    assert not f.uhrady
+    if typ == TypDokladu.VYUCTOVANI:
+        assert f.cislo.startswith("VY") and f.forma_uhrady == ""
 
 
 def test_vyuctovani_bez_uctu_se_vystavi_bez_qr(session, zakazka):
@@ -121,38 +101,20 @@ def test_chybny_ucet_pro_vyuctovani_nastaveni_odmitne(session):
     assert nastaveni.uloz(session, {"ucet_vyuctovani": "CZ47 2010 0000 0020 0123 4567"}).ucet_vyuctovani
 
 
-def test_uhrady(session, zakazka):
+def test_qr_faktury_nezohlednuje_drivejsi_uhrady(session, zakazka):
     f = _vystav(session, zakazka)
-    faktury.pridej_uhradu(session, f.id, {"castka": "500"})
-    session.refresh(f)
-    assert f.zbyva == Decimal("287") and not f.je_uhrazena
-    with pytest.raises(ChybaValidace):
-        faktury.pridej_uhradu(session, f.id, {"castka": "300"})  # přeplatek
-    u = faktury.pridej_uhradu(session, f.id, {"castka": "287", "zpusob": "hotove"})
-    session.refresh(f)
-    assert f.je_uhrazena
-    faktury.pridej_uhradu(session, f.id, {"castka": "-100"})  # vrácení
-    session.refresh(f)
-    assert f.zbyva == Decimal("100.00")
-    assert faktury.smaz_uhradu(session, u.id) == f.id
-
-
-def test_po_splatnosti(session, zakazka):
-    stare = date.today() - timedelta(days=30)
-    f = _vystav(session, zakazka, datum_vystaveni=stare, duzp=stare, datum_splatnosti=stare + timedelta(days=7))
-    assert f.stav == "po_splatnosti"
-    assert [x.id for x in faktury.seznam(session, "po_splatnosti")] == [f.id]
-    assert faktury.seznam(session, "uhrazene") == []
+    f.uhrady.append(Uhrada(castka=Decimal("500")))
+    session.commit()
+    assert "*AM:787.00*" in faktury.spayd(f, nastaveni.nacti(session))
 
 
 def test_smazani_otevre_zakazku(session, zakazka):
     f = _vystav(session, zakazka)
     with pytest.raises(ChybaValidace):
         zakazky.zmen_stav(session, zakazka.id, StavZakazky.OTEVRENA)  # vyfakturovaná
-    faktury.pridej_uhradu(session, f.id, {"castka": "100"})
-    session.refresh(f)
-    assert f.stav == "castecne" and f.nazev_stavu == "Částečně uhrazeno"
-    # smazání s úhradou: doklad i úhrady zmizí, číslo zůstane jako volné (#15)
+    f.uhrady.append(Uhrada(castka=Decimal("100")))
+    session.commit()
+    # historická úhrada patřila dokladu, po jeho smazání nezůstane osiřelý záznam
     fid, cislo = f.id, f.cislo
     assert faktury.smaz(session, fid) == (cislo, zakazka.id)
     assert session.get(Faktura, fid) is None and not session.exec(select(Uhrada)).all()
@@ -163,18 +125,6 @@ def test_smazani_otevre_zakazku(session, zakazka):
     assert nova.cislo.endswith("0002")  # smazané číslo se automaticky znovu nenabídne
     with pytest.raises(ChybaValidace):
         zakazky.smaz(session, zakazka.id)  # zakázka s dokladem nejde smazat
-
-
-def test_zruseni_uhrady_zustane_v_historii(session, zakazka):
-    f = _vystav(session, zakazka)
-    u = faktury.pridej_uhradu(session, f.id, {"castka": "787 Kč"})  # „Kč“ za částkou nevadí
-    session.refresh(f)
-    assert f.je_uhrazena
-    assert faktury.zrus_uhradu(session, u.id) == f.id
-    session.refresh(f)
-    assert len(f.uhrady) == 1 and f.uhrady[0].zruseno and f.zbyva == Decimal("787")
-    with pytest.raises(ChybaValidace):
-        faktury.zrus_uhradu(session, u.id)  # už zrušená
 
 
 def test_faktura_vyzaduje_udaje_servisu_a_ucet(session, zakazka):
@@ -207,9 +157,8 @@ def test_neplatce_bez_dph(session, zakazka):
 
 
 def test_qr_vyuctovani_z_vlastniho_uctu_na_celou_castku(session, zakazka):
-    """#55: QR na vyúčtování = účet pro vyúčtování, celková částka, i když je uhrazené."""
+    """#55: QR vyúčtování používá vlastní účet a celkovou částku dokladu."""
     v = _vystav(session, zakazka, typ=TypDokladu.VYUCTOVANI)
-    assert v.je_uhrazena
     kod = faktury.spayd(v, nastaveni.nacti(session))
     assert kod.startswith("SPD*1.0*ACC:CZ4720100000002001234567*AM:787.00*CC:CZK")
     bez_uctu = nastaveni.nacti(session)
@@ -243,9 +192,6 @@ def test_jen_prevod_a_hotove(session, zakazka):
         _vystav(session, zakazka, forma_uhrady="karta")
     f = _vystav(session, zakazka, forma_uhrady="hotove")
     assert f.celkem == Decimal("787")  # hotově se zaokrouhlí
-    with pytest.raises(ChybaValidace):
-        faktury.pridej_uhradu(session, f.id, {"castka": "100", "zpusob": "karta"})
-    faktury.pridej_uhradu(session, f.id, {"castka": "100", "zpusob": "prevod"})
 
 
 def test_jen_dva_druhy_dokladu(session, zakazka):
@@ -366,10 +312,9 @@ def test_uzavrit_bez_dokladu_jen_s_potvrzenim(session, zakazka):
 
 
 def test_vyuctovani_bez_splatnosti(session, zakazka):
-    """#58: vyúčtování splatnost neuvádí – nikdy není po splatnosti, QR bez data splatnosti."""
-    v = _vystav(session, zakazka, typ=TypDokladu.VYUCTOVANI, uhrazeno_ihned="",
+    """#58: QR vyúčtování neuvádí datum splatnosti."""
+    v = _vystav(session, zakazka, typ=TypDokladu.VYUCTOVANI,
                 datum_splatnosti=date.today() - timedelta(days=30), datum_vystaveni=date.today() - timedelta(days=40))
-    assert not v.po_splatnosti and v.stav == "neuhrazena"
     assert "*DT:" not in faktury.spayd(v, nastaveni.nacti(session))
 
 
@@ -401,10 +346,10 @@ def test_pdf_dokladu(session, zakazka):
     assert odpoved.content.startswith(b"%PDF") and len(odpoved.content) > 5000
     assert odpoved.headers["content-disposition"] == f'inline; filename="{f.cislo}.pdf"'   # #193
     session.refresh(f)
-    assert f.vytisteno and f.vytisteno_kdy   # stažení PDF se počítá jako tisk (#167)
+    assert not f.vytisteno and f.vytisteno_kdy is None
     klient = TestClient(app)
     assert f"/faktury/{f.id}/pdf" in klient.get(f"/faktury/{f.id}").text
-    assert f"/faktury/{f.id}/pdf" in klient.get("/faktury?filtr=faktury").text
+    assert f"/faktury/{f.id}/pdf" not in klient.get("/faktury?filtr=faktury").text
 
 
 def test_pdf_dokladu_se_otevira_v_nove_zalozce(session, zakazka):
@@ -414,12 +359,10 @@ def test_pdf_dokladu_se_otevira_v_nove_zalozce(session, zakazka):
     from app.main import app
     f = _vystav(session, zakazka)
     klient = TestClient(app)
-    for html in (klient.get(f"/faktury/{f.id}").text, klient.get("/faktury?filtr=faktury").text):
-        odkazy = re.findall(rf'<a href="/faktury/{f.id}/pdf"[^>]*>', html)
-        assert odkazy
-        for odkaz in odkazy:
-            assert 'target="_blank"' in odkaz and "download" not in odkaz
-    assert "Otevřít PDF" in klient.get(f"/faktury/{f.id}").text
+    detail = klient.get(f"/faktury/{f.id}").text
+    odkaz = re.search(rf'<a href="/faktury/{f.id}/pdf"[^>]*>', detail).group()
+    assert 'target="_blank"' in odkaz and "download" not in odkaz
+    assert "Otevřít PDF" in detail
 
 
 def test_pdf_bez_knihovny_hlaska(session, zakazka, monkeypatch):

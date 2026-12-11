@@ -300,7 +300,7 @@ class Faktura(SQLModel, table=True):
     celkem: Decimal = Field(default=Decimal("0"), sa_type=DesetinneCislo, description="K úhradě vč. DPH a zaokrouhlení")
     # storno zrušeno (#15) – doklad se maže; sloupec zůstal kvůli starším databázím, nové doklady mají vždy False
     stornovano: bool = Field(default=False, index=True)
-    # #167: stav tisku – potvrzuje uživatel (prohlížeč tisk neumí ověřit); doklady ze starého systému = vytištěné
+    # Starý stav tisku zůstává kvůli kompatibilitě se stávajícími databázemi.
     vytisteno: bool = Field(default=False)
     vytisteno_kdy: Optional[NaiveDatetime] = None
     vytvoreno: NaiveDatetime = Field(default_factory=datetime.now)
@@ -329,41 +329,6 @@ class Faktura(SQLModel, table=True):
     def nazev_formy_uhrady(self) -> str:
         return FormaUhrady.NAZVY.get(self.forma_uhrady, self.forma_uhrady)
 
-    @property
-    def platne_uhrady(self) -> list["Uhrada"]:
-        """Úhrady bez zrušených (zrušené zůstávají v historii přeškrtnuté)."""
-        return [u for u in self.uhrady if not u.zruseno]
-
-    @property
-    def uhrazeno(self) -> Decimal:
-        return sum((u.castka for u in self.platne_uhrady), Decimal("0"))
-
-    @property
-    def zbyva(self) -> Decimal:
-        return Decimal("0") if self.stornovano else self.celkem - self.uhrazeno
-
-    @property
-    def je_uhrazena(self) -> bool:
-        return self.zbyva <= 0
-
-    @property
-    def po_splatnosti(self) -> bool:
-        # vyúčtování splatnost neuvádí (#58) – je jen Uhrazeno / Neuhrazeno
-        return self.typ == TypDokladu.FAKTURA and not self.je_uhrazena and self.datum_splatnosti < date.today()
-
-    @property
-    def stav(self) -> str:
-        if self.je_uhrazena:
-            return "uhrazena"
-        if self.po_splatnosti:
-            return "po_splatnosti"
-        return "castecne" if self.uhrazeno > 0 else "neuhrazena"
-
-    @property
-    def nazev_stavu(self) -> str:
-        return {"uhrazena": "Uhrazeno", "po_splatnosti": "Po splatnosti",
-                "castecne": "Částečně uhrazeno", "neuhrazena": "Neuhrazeno"}[self.stav]
-
 
 class PolozkaFaktury(CenaRadku, SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -380,6 +345,8 @@ class PolozkaFaktury(CenaRadku, SQLModel, table=True):
 
 
 class Uhrada(SQLModel, table=True):
+    """Dříve uložené úhrady ze stávajících databází."""
+
     id: Optional[int] = Field(default=None, primary_key=True)
     faktura_id: int = Field(foreign_key="faktura.id", index=True, ondelete="CASCADE")
     datum: date = Field(default_factory=date.today)
@@ -388,13 +355,9 @@ class Uhrada(SQLModel, table=True):
     poznamka: Optional[str] = None
     vytvoreno: NaiveDatetime = Field(default_factory=datetime.now)
     zruseno: Optional[NaiveDatetime] = Field(
-        default=None, description="Kdy byla úhrada zrušena – nemaže se, zůstane v historii přeškrtnutá")
+        default=None, description="Kdy byla dřívější úhrada zrušena")
 
     faktura: Optional[Faktura] = Relationship(back_populates="uhrady")
-
-    @property
-    def nazev_zpusobu(self) -> str:
-        return FormaUhrady.NAZVY.get(self.zpusob, self.zpusob)
 
 
 class SmazaneCislo(SQLModel, table=True):

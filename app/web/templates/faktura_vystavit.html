@@ -42,7 +42,7 @@
 {{ zacatek_formulare(url, 'formular-dokladu', okno, 'stredni') }}
   <div class="uprava-panely">
     <fieldset class="panel">
-      <legend>Doklad{% if typ == 'faktura' %} a úhrada{% endif %}</legend>
+      <legend>Doklad</legend>
       {% if not okno %}<p class="tlumene souhrn-dokladu">{{ zakazka.polozky|length|polozek }} · <strong>{{ rek.celkem|penize }} {{ nast.mena }}</strong></p>{% endif %}
       {# #55: typ dokladu se volí tlačítkem v detailu zakázky, tady se už nepřepíná #}
       <input type="hidden" name="typ" value="{{ typ }}">
@@ -74,7 +74,7 @@
         {% endif %}
       </div>
       {% if typ == 'faktura' %}
-      <label>Forma úhrady
+      <label>Způsob platby
         {# hotově = splatnost v den vystavení, převodem = + splatnost z Nastavení #}
         <select name="forma_uhrady" data-splatnost-dni="{{ nast.splatnost_dni }}" onchange="
           const f = this.form, d = ctiDatum(f.datum_vystaveni.value);
@@ -85,8 +85,8 @@
           {% endfor %}
         </select>
       </label>
-      {% if nast.zaokrouhlit_hotovost %}<p class="tlumene napoveda">Částka k úhradě se zaokrouhlí na celé koruny.</p>{% endif %}
-      {% elif nast.zaokrouhlit_hotovost %}
+      {% endif %}
+      {% if nast.zaokrouhlit_hotovost %}
       <p class="tlumene napoveda">Částka se zaokrouhlí na celé koruny.</p>
       {% endif %}
       <label>Poznámka na dokladu

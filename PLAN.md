@@ -331,6 +331,9 @@ používané moduly starého systému (zakázky, sklad, faktury + vyúčtování
 
 ## Deník změn
 
+- **11. 12. 2026** ([#271](https://github.com/ZabojnikM/Autoservis/issues/271)) Doklady bez evidence úhrad a tisku.
+  QR platba obsahuje celkovou částku dokladu a tisk i PDF se otevírají z detailu.
+
 | Datum | Co se udělalo |
 |---|---|
 | 2026-11-17 | Průzkum podobných softwarů, návrh vzhledu, architektury a plánu fází (PLAN.md) |

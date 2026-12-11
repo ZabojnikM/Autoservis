@@ -215,7 +215,7 @@
   {% endfor %}
   {% endif %}
   {# #162: hlavní částka = celkem s DPH, větší a tučně #}
-  <span class="celkem">{{ 'Celkem s DPH' if (nast.platce_dph or rek.dph) else 'Celkem k úhradě' }} <strong>{{ rek.celkem|penize }} {{ nast.mena }}</strong></span>
+  <span class="celkem">{{ 'Celkem s DPH' if (nast.platce_dph or rek.dph) else 'Celkem' }} <strong>{{ rek.celkem|penize }} {{ nast.mena }}</strong></span>
 </div>
 {% endif %}
 </div>

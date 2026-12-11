@@ -1,9 +1,9 @@
 """Doklady: faktura (daňový doklad) a vyúčtování zakázky.
 
-Doklad se vystavuje ze zakázky a zakázku uzavře. Po vystavení se nemění – jen úhrady. Chybný doklad se smaže
+Doklad se vystavuje ze zakázky a zakázku uzavře. Po vystavení se nemění. Chybný doklad se smaže
 (#15): jeho číslo lze ručně znovu použít při dalším vystavení.
 Faktura: úhrada převodem nebo hotově. Částka k úhradě se zaokrouhluje na celé koruny (vypnout jde v Nastavení).
-Vyúčtování (#55): formu úhrady nemá, jen stav Uhrazeno / Neuhrazeno; QR platba z vlastního účtu v Nastavení.
+Vyúčtování (#55): způsob platby neuvádí a používá vlastní účet pro QR platbu z Nastavení.
 """
 import re
 from dataclasses import dataclass
@@ -12,14 +12,13 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import selectinload
 from sqlmodel import Session, col, select
 
 from app.models import (
-    Faktura, FormaUhrady, PolozkaFaktury, SmazaneCislo, StavZakazky, TypDokladu, Uhrada, Vozidlo, Zakaznik,
+    Faktura, FormaUhrady, PolozkaFaktury, SmazaneCislo, StavZakazky, TypDokladu, Vozidlo, Zakaznik,
     zaokrouhli,
 )
-from app.services import ChybaValidace, NenalezenoError, cisty_text, desetinne_nebo_none
+from app.services import ChybaValidace, NenalezenoError, cisty_text
 from app.services import nastaveni as nastaveni_sluzba
 from app.services import polozky as polozky_sluzba
 from app.services import vozidla as vozidla_sluzba
@@ -103,10 +102,6 @@ def _jedinecny_vs(session: Session, vs: str) -> str:
 # ---------------------------------------------------------------- vystavení
 
 
-def _ano(hodnota) -> bool:
-    return hodnota in (True, "1", "on", "true")
-
-
 def vychozi_udaje(session: Session, zakazka_id: int, typ: str = TypDokladu.FAKTURA) -> dict:
     """Předvyplnění formuláře pro vystavení dokladu."""
     zakazka = zakazky_sluzba.ziskej(session, zakazka_id)
@@ -114,7 +109,7 @@ def vychozi_udaje(session: Session, zakazka_id: int, typ: str = TypDokladu.FAKTU
     dnes = date.today()
     k = zakazka.zakaznik
     je_faktura = typ == TypDokladu.FAKTURA
-    # převodem jen když je kam platit (číslo účtu v Nastavení); vyúčtování formu úhrady nemá (#55)
+    # převodem jen když je kam platit (číslo účtu v Nastavení); vyúčtování způsob platby neuvádí (#55)
     forma = (FormaUhrady.PREVOD if iban_servisu(nast) else FormaUhrady.HOTOVE) if je_faktura else ""
     return {
         "typ": typ,
@@ -134,7 +129,6 @@ def vychozi_udaje(session: Session, zakazka_id: int, typ: str = TypDokladu.FAKTU
         "odb_ico": (k.ico or "") if k else "",
         "odb_dic": (k.dic or "") if k else "",
         "poznamka": "",
-        "uhrazeno_ihned": "" if je_faktura else "1",
     }
 
 
@@ -201,12 +195,12 @@ def vystav(session: Session, zakazka_id: int, data: dict) -> Faktura:
         raise ChybaValidace("Zakázka nemá žádné položky – není co fakturovat.")
     je_vyuctovani = typ == TypDokladu.VYUCTOVANI
     if je_vyuctovani:
-        forma = ""  # #55: vyúčtování formu úhrady nemá – sleduje se jen stav
+        forma = ""  # #55: vyúčtování způsob platby neuvádí
         # #256: bez účtu pro QR platbu se vyúčtování vystaví bez QR kódu (spayd vrátí None)
     else:
         forma = data.get("forma_uhrady") or FormaUhrady.PREVOD
         if forma not in FormaUhrady.VSECHNY:
-            raise ChybaValidace("Forma úhrady musí být převodem, nebo hotově.")
+            raise ChybaValidace("Způsob platby musí být převodem, nebo hotově.")
 
     vystaveni = parsuj_datum(data.get("datum_vystaveni")) or date.today()
     duzp = parsuj_datum(data.get("duzp")) or vystaveni
@@ -254,9 +248,6 @@ def vystav(session: Session, zakazka_id: int, data: dict) -> Faktura:
         celkem = na_koruny
     faktura.celkem = zaokrouhli(celkem)
 
-    if _ano(data.get("uhrazeno_ihned")):
-        faktura.uhrady.append(Uhrada(datum=vystaveni, castka=faktura.celkem, zpusob=forma,
-                                     poznamka="Uhrazeno při vystavení"))
     faktura.stav_zakazky_pred = zakazka.stav  # smazání dokladu ho vrátí
     zakazka.stav = StavZakazky.ZAVRENA
     zakazka.uzavreno = zakazka.uzavreno or datetime.now()
@@ -309,88 +300,12 @@ def smaz(session: Session, faktura_id: int) -> tuple[str, int | None]:
     return cislo, zakazka.id if zakazka else None
 
 
-# ---------------------------------------------------------------- úhrady
-
-
-def pridej_uhradu(session: Session, faktura_id: int, data: dict) -> Uhrada:
-    faktura = ziskej(session, faktura_id)
-    if faktura.stornovano:
-        raise ChybaValidace("Ke stornovanému dokladu nelze přidat úhradu.")
-    castka = desetinne_nebo_none(data.get("castka"), "Částka", "castka")
-    if castka is None or castka == 0:
-        raise ChybaValidace("Vyplňte částku úhrady (záporná = vrácení).", "castka")
-    castka = zaokrouhli(castka)
-    if castka > 0 and castka > faktura.zbyva:
-        zbyva = f"{faktura.zbyva:,.2f}".replace(",", " ").replace(".", ",")
-        raise ChybaValidace(f"Úhrada je vyšší, než kolik zbývá uhradit ({zbyva} {faktura.mena}).", "castka")
-    if castka < 0 and -castka > faktura.uhrazeno:
-        raise ChybaValidace("Nelze vrátit víc, než bylo uhrazeno.", "castka")
-    zpusob = data.get("zpusob") or FormaUhrady.PREVOD
-    if zpusob not in FormaUhrady.VSECHNY:
-        raise ChybaValidace("Způsob úhrady musí být převodem, nebo hotově.")
-    uhrada = Uhrada(faktura_id=faktura.id, castka=castka, zpusob=zpusob,
-                    datum=parsuj_datum(data.get("datum")) or date.today(),
-                    poznamka=cisty_text(data.get("poznamka")))
-    session.add(uhrada)
-    session.commit()
-    session.refresh(uhrada)
-    return uhrada
-
-
 def doklady_zakaznika(session: Session, zakaznik_id: int) -> list[Faktura]:
     """Všechny doklady zákazníka, nejnovější první – pro historii partnera."""
     return list(session.exec(
-        select(Faktura).options(selectinload(Faktura.uhrady)).where(Faktura.zakaznik_id == zakaznik_id)
+        select(Faktura).where(Faktura.zakaznik_id == zakaznik_id)
         .order_by(col(Faktura.datum_vystaveni).desc(), col(Faktura.cislo).desc())
     ))
-
-
-def zrus_uhradu(session: Session, uhrada_id: int) -> int:
-    """Zruší úhradu – nesmaže ji, zůstane v historii dokladu přeškrtnutá s časem zrušení. Vrátí id dokladu."""
-    uhrada = session.get(Uhrada, uhrada_id)
-    if uhrada is None:
-        raise NenalezenoError(f"Úhrada {uhrada_id} neexistuje.")
-    if uhrada.zruseno:
-        raise ChybaValidace("Úhrada už je zrušená.")
-    uhrada.zruseno = datetime.now()
-    session.add(uhrada)
-    session.commit()
-    return uhrada.faktura_id
-
-
-smaz_uhradu = zrus_uhradu  # starší název
-
-
-def nastav_vytisteno(session: Session, faktura_id: int, vytisteno: bool) -> Faktura:
-    """#167: ruční potvrzení tisku dokladu (prohlížeč neumí ověřit, že se opravdu tisklo)."""
-    faktura = ziskej(session, faktura_id)
-    faktura.vytisteno = vytisteno
-    faktura.vytisteno_kdy = datetime.now() if vytisteno else None
-    session.add(faktura)
-    session.commit()
-    session.refresh(faktura)
-    return faktura
-
-
-def nastav_uhrazeno(session: Session, faktura_id: int, uhrazeno: bool) -> Faktura:
-    """Přepne stav vyúčtování Uhrazeno ⇄ Neuhrazeno (#55). Formu úhrady nepředpokládá a částku nemění.
-
-    Uhrazeno = úhrada zbývající částky (jen když něco zbývá – opakované přepnutí nic nezdvojí).
-    Neuhrazeno = zrušení platných úhrad (zůstanou v historii přeškrtnuté, nic se nemaže)."""
-    faktura = ziskej(session, faktura_id)
-    if faktura.typ != TypDokladu.VYUCTOVANI:
-        raise ChybaValidace("Stav jde přepínat jen u vyúčtování – u faktury zapište nebo zrušte úhradu.")
-    if uhrazeno:
-        if faktura.zbyva > 0:
-            session.add(Uhrada(faktura_id=faktura.id, datum=date.today(), castka=faktura.zbyva, zpusob="",
-                               poznamka="Označeno jako uhrazené"))
-    else:
-        for u in faktura.platne_uhrady:
-            u.zruseno = datetime.now()
-            session.add(u)
-    session.commit()
-    session.refresh(faktura)
-    return faktura
 
 
 # ---------------------------------------------------------------- přehled
@@ -411,7 +326,7 @@ def seznam(
     rok: int | None = None, typ: str | None = None, limit: int | None = None,
 ) -> list[Faktura]:
     """Doklady podle filtru (bez limitu všechny – mřížka je pak zobrazuje po dávkách přes `stranka`)."""
-    dotaz = select(Faktura).options(selectinload(Faktura.uhrady))
+    dotaz = select(Faktura)
     hledat = cisty_text(hledat)
     if hledat:
         vzor = f"%{hledat}%"
@@ -431,13 +346,6 @@ def seznam(
         vysledek = [f for f in vysledek if f.typ == TypDokladu.VYUCTOVANI and not f.stornovano]
     elif filtr == "faktury":
         vysledek = [f for f in vysledek if f.typ == TypDokladu.FAKTURA and not f.stornovano]
-    # starší filtry (už nejsou v záložkách, staré odkazy dál fungují)
-    elif filtr == "neuhrazene":
-        vysledek = [f for f in vysledek if f.zbyva > 0]
-    elif filtr == "po_splatnosti":
-        vysledek = [f for f in vysledek if f.stav == "po_splatnosti"]
-    elif filtr == "uhrazene":
-        vysledek = [f for f in vysledek if f.stav == "uhrazena"]
     return vysledek
 
 
@@ -448,14 +356,12 @@ RAZENI = {
     "odberatel": lambda f: cesky_klic(f.odb_nazev) or None,
     "vozidlo": lambda f: f.spz or None,
     "celkem": lambda f: f.celkem,
-    "zbyva": lambda f: f.zbyva,
-    "stav": lambda f: f.stav,
 }
 
 
 def stranka(seznam_dokladu: list[Faktura], razeni: str | None = None, od=0,
             limit: int = VELIKOST_STRANKY) -> Stranka:
-    """Stránka z už vyfiltrovaného seznamu (stav a zbývá se počítají v Pythonu, proto ne v SQL)."""
+    """Stránka z už vyfiltrovaného seznamu."""
     return strankuj_seznam(seznam_dokladu, RAZENI, razeni, "-vystaveno", od, limit)
 
 
@@ -519,15 +425,18 @@ def iban_vyuctovani(nast) -> str | None:
 def spayd(faktura: Faktura, nast) -> str | None:
     """Řetězec pro QR platbu (formát SPAYD). Bez účtu nebo když není co platit → None.
 
-    Faktura: jen převodem, na zbývající částku, účet pro faktury.
-    Vyúčtování (#55): vždy na celkovou částku (bez ohledu na stav úhrady), účet pro vyúčtování."""
+    Faktura převodem používá účet servisu. Vyúčtování má vlastní účet.
+    QR obsahuje celkovou částku dokladu."""
+    castka = faktura.celkem
+    if faktura.stornovano or castka <= 0:
+        return None
     if faktura.typ == TypDokladu.VYUCTOVANI:
-        iban, castka = iban_vyuctovani(nast), faktura.celkem
+        iban = iban_vyuctovani(nast)
+    elif faktura.forma_uhrady == FormaUhrady.PREVOD:
+        iban = iban_servisu(nast)
     else:
-        if faktura.forma_uhrady != FormaUhrady.PREVOD:
-            return None
-        iban, castka = iban_servisu(nast), faktura.zbyva
-    if not iban or castka <= 0:
+        return None
+    if not iban:
         return None
     mena = KODY_MEN.get(faktura.mena.upper(), "CZK")
     zprava = re.sub(r"[*]", "", f"{faktura.nazev_typu} {faktura.cislo}")[:60]

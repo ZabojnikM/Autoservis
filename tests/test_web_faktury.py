@@ -1,7 +1,10 @@
-"""Testy webu – doklady, úhrady a tisk (rozděleno z test_web.py, #233)."""
+"""Testy webu – doklady a tisk (rozděleno z test_web.py, #233)."""
 import re
+from decimal import Decimal
+
 from fastapi.testclient import TestClient
 from app.main import app
+from app.models import Uhrada
 from app.services import faktury
 from tests.web_pomucky import client, _prijem, _zakazka_s_polozkou, _je_okno
 from tests.web_pomucky import ucet_pro_vyuctovani  # noqa: F401 – fixtury (autouse)
@@ -66,19 +69,9 @@ def test_faktura_cely_tok():
     assert f'href="{loc}/vystavit?typ=faktura"' not in zakazka and "vyúčtovaná" in zakazka
     assert "data-insert-sekce" not in zakazka and 'role="group" aria-label="Stav zakázky"' not in zakazka
 
-    r = client.post(f"/faktury/{fid}/uhrady", data={"castka": "5000"})
-    assert r.status_code == 422 and "vyšší" in r.text
-    r = client.post(f"/faktury/{fid}/uhrady", data={"castka": "1210", "zpusob": "prevod"}, follow_redirects=True)
-    assert '<details id="uhrady">' in r.text and "Historie úhrad" in r.text
-    assert f"/faktury/{fid}" in client.get("/faktury", params={"filtr": "vse"}).text  # Všechny ukazují i uhrazené
     assert f"/faktury/{fid}" in client.get("/faktury", params={"filtr": "faktury"}).text
     assert f"/faktury/{fid}" not in client.get("/faktury", params={"filtr": "vyuctovani"}).text
 
-    # zrušená úhrada zůstane v historii přeškrtnutá
-    uid = re.search(r"/uhrady/(\d+)/smazat", client.get(f"/faktury/{fid}").text).group(1)
-    r = client.post(f"/uhrady/{uid}/smazat", follow_redirects=True)
-    assert "zrusena-uhrada" in r.text and "Neuhrazeno" not in r.text
-    client.post(f"/faktury/{fid}/uhrady", data={"castka": "1210", "zpusob": "prevod"})
     # zakázka s dokladem nejde smazat a doklad je vidět v detailu zakázky
     detail = client.get(loc).text
     assert "Doklady" in detail and f"/faktury/{fid}" in detail and "nejde smazat" in detail
@@ -88,9 +81,9 @@ def test_faktura_cely_tok():
     zid = re.search(r'href="/zakaznici/(\d+)"', detail).group(1)
     r = client.post(f"/zakaznici/{zid}/smazat", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == f"/zakaznici/{zid}"
-    # smazání dokladu s úhradou (#15): potvrzení na úhradu upozorní, zakázka se znovu otevře
+    # smazání dokladu (#15) znovu otevře zakázku
     doklad = client.get(f"/faktury/{fid}").text
-    assert "Smazat fakturu" in doklad and "úhrady se smažou s ním" in doklad and "Stornovat" not in doklad
+    assert "Smazat fakturu" in doklad and "úhrady se smažou s ním" not in doklad and "Stornovat" not in doklad
     r = client.post(f"/faktury/{fid}/smazat", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == loc
     assert client.get(f"/faktury/{fid}").status_code == 404
@@ -153,24 +146,6 @@ def test_polozka_a_vystaveni_v_okne():
     assert r.status_code == 204 and r.headers["HX-Redirect"].startswith("/faktury/")
 
 
-def test_uhrada_v_okne():
-    loc = _zakazka_s_polozkou()
-    client.post("/nastaveni", data={"nazev_servisu": "Autoservis Test", "ico": "12345678", "dic": "CZ12345678",
-                                    "mesto": "Brno", "platce_dph": "1", "rada_faktura": "FV{RRRR}", "rada_vyuctovani": "VY{RRRR}"})
-    # Přímý odkaz na formulář funguje dál, detail dokladu ho už nenabízí.
-    r = client.post(f"{loc}/vystavit", data={"typ": "faktura", "odb_nazev": "Jana Dvořáková", "forma_uhrady": "hotove"},
-                    follow_redirects=False)
-    fid = _doklad_z(r).rsplit("/", 1)[1]
-    detail = client.get(f"/faktury/{fid}").text
-    assert f'href="/faktury/{fid}/uhrady/nova"' not in detail
-    _je_okno(client.get(f"/faktury/{fid}/uhrady/nova", params={"okno": "1"}), f"/faktury/{fid}/uhrady")
-    r = client.post(f"/faktury/{fid}/uhrady", data={"castka": "999999", "okno": "1"})
-    assert r.status_code == 200 and "vyšší" in r.text and "<html" not in r.text
-    r = client.post(f"/faktury/{fid}/uhrady", data={"castka": "100", "zpusob": "hotove", "okno": "1"})
-    assert r.status_code == 204 and r.headers["HX-Refresh"] == "true"
-    assert "100,00" in client.get(f"/faktury/{fid}").text
-
-
 def test_material_pred_praci_v_tisku_a_dokladu():
     loc = _zakazka_s_polozkou()  # práce Diagnostika
     client.post(f"{loc}/polozky", data={"typ": "material", "nazev": "Olejový filtr", "mnozstvi": "1", "cena": "300"})
@@ -188,7 +163,7 @@ def test_material_pred_praci_v_tisku_a_dokladu():
 
 # ---------------------------------------------------------------- #55: vystavení bez přepínače, vyúčtování
 
-def test_vyuctovani_zapise_uhradu_bez_zaskrtavaciho_pole_a_zachova_qr(session):
+def test_vyuctovani_bez_evidence_uhrad_zachova_qr(session):
     client.post("/nastaveni", data={"nazev_servisu": "Autoservis Test", "ico": "12345678", "dic": "CZ12345678", "mesto": "Brno",
                                     "cislo_uctu": "19-2000145399/0800", "ucet_vyuctovani": "", "platce_dph": "1",
                                     "zaokrouhlit_hotovost": "1", "vychozi_dph": "21",
@@ -210,17 +185,16 @@ def test_vyuctovani_zapise_uhradu_bez_zaskrtavaciho_pole_a_zachova_qr(session):
     formular = client.get(f"{loc}/vystavit?typ=vyuctovani").text
     assert 'name="uhrazeno_ihned"' not in formular
 
-    # Webový formulář zapisuje při běžném vystavení vyúčtování úhradu celé částky.
+    # Při vystavení se už úhrada nezapisuje.
     r = client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "odb_nazev": "Jana Dvořáková"}, follow_redirects=False)
     assert r.status_code == 303
     doklad = _doklad_z(r)
     detail = client.get(doklad).text
     zaznam = faktury.ziskej(session, int(doklad.rsplit("/", 1)[1]))
-    assert zaznam.je_uhrazena and len(zaznam.uhrady) == 1
-    assert zaznam.uhrady[0].castka == zaznam.celkem
-    assert '<details id="uhrady">' in detail and "Historie úhrad" in detail
+    assert not zaznam.uhrady
+    assert "Historie úhrad" not in detail
     assert "Neuhrazeno" not in detail and f'action="{doklad}/uhrazeno"' not in detail
-    assert "Forma úhrady" not in detail
+    assert "Způsob platby" not in detail
     assert "Zapsat úhradu" not in detail
     assert f'href="{doklad}/tisk?tisk=1" target="_blank"' in detail
     assert 'class="secondary outline tlacitko-tisk">Tisk / PDF</a>' in detail
@@ -229,12 +203,10 @@ def test_vyuctovani_zapise_uhradu_bez_zaskrtavaciho_pole_a_zachova_qr(session):
     assert "Zbývá" not in seznam and "Neuhrazeno" not in seznam and "Uhrazeno</span>" not in seznam
 
     # tisk: QR z účtu pro vyúčtování na celou částku, bez formy a stavu úhrady
-    for stav in ("0", "1"):
-        client.post(f"{doklad}/uhrazeno", data={"uhrazeno": stav})
-        tisk = client.get(f"{doklad}/tisk").text
-        assert "CZ4720100000002001234567" in tisk and "2001234567/2010" in tisk and "<svg" in tisk
-        assert "19-2000145399/0800" not in tisk and "CZ6508000000192000145399" not in tisk
-        assert "Forma úhrady" not in tisk and "neplaťte" not in tisk and "Hotově" not in tisk
+    tisk = client.get(f"{doklad}/tisk").text
+    assert "CZ4720100000002001234567" in tisk and "2001234567/2010" in tisk and "<svg" in tisk
+    assert "19-2000145399/0800" not in tisk and "CZ6508000000192000145399" not in tisk
+    assert "Způsob platby" not in tisk and "neplaťte" not in tisk and "Hotově" not in tisk
 
 
 def test_vyuctovani_bez_uctu_vystavi_bez_qr():
@@ -322,37 +294,25 @@ def test_tisk_dokladu_neplatce_bez_sloupce_s_dph():
     assert "<th>Kód</th>" in tisk and "S DPH</th>" not in tisk
 
 
-def test_stav_tisku_dokladu():
-    """#167: sloupec Tisk v seznamu, otevření náhledu stav nemění, potvrzení / zrušení ručně."""
-    client.post("/nastaveni", data={"nazev_servisu": "Autoservis Test", "platce_dph": "1", "vychozi_dph": "21",
-                                    "rada_faktura": "FV{RRRR}", "rada_vyuctovani": "VY{RRRR}"})
+def test_tisk_bez_evidence_a_dotazu(session):
     loc = _zakazka_s_polozkou(spz="1TI1670")
-    r = client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "uhrazeno_ihned": "1"}, follow_redirects=False)
-    doklad = _doklad_z(r)
-    seznam = client.get("/faktury", params={"rok": "vse"}).text
-    assert "<th>Tisk</th>" in seznam and 'class="stav-tisku nevytisteno"' in seznam
-    tisk = client.get(f"{doklad}/tisk", params={"tisk": "1"}).text
-    assert 'id="po-tisku" hidden' in tisk and "Ano, označit jako vytištěné" in tisk
-    assert 'class="stav-tisku nevytisteno"' in client.get(doklad).text  # náhled stav nezměnil
-    client.post(f"{doklad}/vytisteno", data={"vytisteno": "1"})
-    detail = client.get(doklad).text
-    assert 'class="stav-tisku vytisteno" title="Vytištěno ' in detail and "Zrušit označení tisku" in detail
-    assert 'class="stav-tisku vytisteno"' in client.get("/faktury", params={"rok": "vse"}).text
-    client.post(f"{doklad}/vytisteno", data={"vytisteno": "0"})
-    assert "Označit jako vytištěné" in client.get(doklad).text
-
-
-def test_stare_doklady_oznaci_jako_vytistene(engine, session):
-    """#167: při zavedení stavu tisku se doklady ze starého systému označí jako vytištěné, ostatní ne."""
-    from app.db import oznacit_stare_doklady_vytistene
-    from app.models import Faktura
-    session.add(Faktura(cislo="SS1", odb_nazev="A", poznamka="Importováno ze starého systému"))
-    session.add(Faktura(cislo="FV1", odb_nazev="B", poznamka="vlastní"))
+    doklad = _doklad_z(client.post(f"{loc}/vystavit", data={"typ": "vyuctovani"}, follow_redirects=False))
+    zaznam = faktury.ziskej(session, int(doklad.rsplit("/", 1)[1]))
+    zaznam.vytisteno = True  # dřívější stav se v rozhraní nezobrazuje
     session.commit()
-    assert oznacit_stare_doklady_vytistene(engine) == 1
-    session.expire_all()
-    stav = {f.cislo: f.vytisteno for f in session.exec(__import__("sqlmodel").select(Faktura)).all()}
-    assert stav == {"SS1": True, "FV1": False}
+    seznam = client.get("/faktury", params={"filtr": "vyuctovani", "rok": "vse"}).text
+    detail = client.get(doklad).text
+    assert doklad in seznam and "<th>Tisk</th>" not in seznam
+    for html in (seznam, detail):
+        assert "Vytištěno" not in html and "Nevytištěno" not in html
+        assert "Označit jako vytištěné" not in html and "Zrušit označení tisku" not in html
+    assert f'href="{doklad}/tisk?tisk=1"' in detail and f'href="{doklad}/pdf"' in detail
+    tisk = client.get(f"{doklad}/tisk", params={"tisk": "1"}).text
+    assert "Vytiskl se" not in tisk and "/vytisteno" not in tisk
+    assert 'window.addEventListener("afterprint", () => window.close()' in tisk and "window.print()" in tisk
+    assert client.post(f"{doklad}/vytisteno", data={"vytisteno": "0"}).status_code == 404
+    session.refresh(zaznam)
+    assert zaznam.vytisteno
 
 
 def test_tisk_dokladu_mensi_pismo_polozek():
@@ -366,17 +326,23 @@ def test_tisk_dokladu_mensi_pismo_polozek():
     assert "table.polozky td { font-size: 8pt;" not in client.get(f"{loc}/tisk").text
 
 
-def test_tisk_faktury_bez_napisu_uhrazeno():
-    """#181: uhrazená faktura se tiskne bez nápisu „Uhrazeno – neplaťte.“"""
-    client.post("/nastaveni", data={"nazev_servisu": "Autoservis Test", "ico": "12345678", "dic": "CZ12345678", "mesto": "Brno",
-                                    "cislo_uctu": "19-2000145399/0800", "platce_dph": "1", "vychozi_dph": "21",
-                                    "rada_faktura": "FV{RRRR}", "rada_vyuctovani": "VY{RRRR}"})
+def test_drivejsi_uhrady_nejsou_videt_a_nelze_je_menit(session):
     loc = _zakazka_s_polozkou(spz="1NP1810")
-    r = client.post(f"{loc}/vystavit", data={"typ": "faktura", "odb_nazev": "Jana", "forma_uhrady": "hotove",
-                                             "uhrazeno_ihned": "1"}, follow_redirects=False)
-    doklad = _doklad_z(r)
-    assert '<details id="uhrady">' in client.get(doklad).text
-    assert "neplaťte" not in client.get(f"{doklad}/tisk").text
+    doklad = _doklad_z(client.post(f"{loc}/vystavit", data={"typ": "vyuctovani"}, follow_redirects=False))
+    zaznam = faktury.ziskej(session, int(doklad.rsplit("/", 1)[1]))
+    uhrada = Uhrada(faktura_id=zaznam.id, castka=Decimal("10"), poznamka="Starý zápis platby")
+    session.add(uhrada)
+    session.commit()
+    for url in (doklad, f"{doklad}/tisk", loc, f"/zakaznici/{zaznam.zakaznik_id}"):
+        odpoved = client.get(url)
+        assert odpoved.status_code == 200 and "Starý zápis platby" not in odpoved.text
+        assert "Historie úhrad" not in odpoved.text and "úhrady se smažou s ním" not in odpoved.text
+    assert client.get(f"{doklad}/uhrady/nova").status_code == 404
+    assert client.post(f"{doklad}/uhrady", data={"castka": "1"}).status_code == 404
+    assert client.post(f"{doklad}/uhrazeno", data={"uhrazeno": "0"}).status_code == 404
+    assert client.post(f"/uhrady/{uhrada.id}/smazat").status_code == 404
+    session.refresh(zaznam)
+    assert zaznam.uhrady == [uhrada] and uhrada.zruseno is None
 
 
 def test_prehled_faktur_pamatuje_typ_dokladu():

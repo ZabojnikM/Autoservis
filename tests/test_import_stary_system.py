@@ -112,21 +112,21 @@ def test_import_zakazky_vozidla_zakaznici(session):
     assert len(session.exec(select(PolozkaCeniku)).all()) == 2  # olej + práce MECH
 
 
-def test_import_dokladu_uhrazene_a_castka_ze_stareho_systemu(session):
+def test_import_castky_dokladu_bez_evidence_uhrady_a_tisku(session):
     importuj(session, deepcopy(DATA))
     faktura = session.exec(select(Faktura).where(Faktura.cislo == "26020001")).one()
     assert faktura.typ == TypDokladu.FAKTURA and faktura.forma_uhrady == "prevod"
     assert faktura.celkem == Decimal("2420.00")
     # položky 2000 Kč + 21 % = 2420 → bez zaokrouhlení
     assert faktura.zaokrouhleni == Decimal("0")
-    assert faktura.je_uhrazena and faktura.uhrady[0].castka == Decimal("2420.00")
+    assert not faktura.uhrady and not faktura.vytisteno
     assert faktura.zakazka.cislo == "ZAK2026/0001" and faktura.spz == "1AB2345"
 
     vyuctovani = session.exec(select(Faktura).where(Faktura.cislo == "260001VYUC")).one()
     assert vyuctovani.typ == TypDokladu.VYUCTOVANI and vyuctovani.forma_uhrady == "hotove"
     assert [p.nazev for p in vyuctovani.polozky] == ["Doklad ze starého systému bez rozpisu položek"]
     assert vyuctovani.celkem == Decimal("1210.00") and vyuctovani.zaokrouhleni == Decimal("0")
-    assert vyuctovani.uhrady[0].datum == date(2026, 9, 2)
+    assert not vyuctovani.uhrady and not vyuctovani.vytisteno
 
 
 def test_opakovany_import_nic_nezdvoji(session):
