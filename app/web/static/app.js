@@ -155,9 +155,29 @@ function odesliPost(url) {
   document.body.appendChild(f); f.submit();
 }
 let vybranyRadek = null;
-const obnovTlacitkaRadku = () => document.querySelectorAll(".akce [data-radek]").forEach((b) => {
-  b.disabled = !(vybranyRadek && cilRadku(vybranyRadek, b.dataset.radek));
-});
+const obnovTlacitkaRadku = () => {
+  document.querySelectorAll(".akce [data-radek]").forEach((b) => {
+    b.disabled = !(vybranyRadek && cilRadku(vybranyRadek, b.dataset.radek));
+  });
+  obnovAkciPrijmu();
+};
+// Návrh 11, etapa 4 (#264): Příjem vozidel – tlačítko vlevo podle vybraného řádku (Nová zakázka / Otevřít zakázku /
+// Založit vozidlo), nad ním SPZ řádku. Řádek bez akce (konflikt SPZ / VIN) tlačítko skryje a ukáže poznámku.
+function obnovAkciPrijmu() {
+  const odkaz = document.querySelector(".akce [data-akce-prijmu]");
+  const tr = vybranyRadek && document.contains(vybranyRadek) && "prijem" in vybranyRadek.dataset ? vybranyRadek : null;
+  if (!odkaz || !tr) return;
+  const spz = document.querySelector(".akce [data-spz-vybraneho]");
+  if (spz) spz.textContent = tr.dataset.spz || "–";
+  const url = tr.dataset.akce;
+  odkaz.hidden = !url;
+  const bez = document.querySelector(".akce [data-bez-akce]");
+  if (bez) bez.hidden = !!url;
+  if (!url) return;
+  odkaz.href = url;
+  odkaz.textContent = tr.dataset.akceText;
+  odkaz.toggleAttribute("data-okno", tr.dataset.akceOkno === "1");
+}
 document.addEventListener("DOMContentLoaded", obnovTlacitkaRadku);
 // seznam vyměněný přes HTMX (hledání, řazení): vybraný řádek už neplatí
 document.addEventListener("htmx:afterSettle", (e) => {
@@ -387,7 +407,7 @@ async function nactiZAres(tlacitko, predpona) {
 const mrizkaPolozek = () => document.querySelector(".obsah table.mrizka-polozek");
 function radkyKlavesnici() {
   if (mrizkaPolozek()) return [...document.querySelectorAll(".obsah table.mrizka-polozek tbody tr")];
-  const t = document.querySelector("#seznam table.klik-otevre, .obsah table.klik-otevre");
+  const t = document.querySelector("#seznam table.klik-otevre, .obsah table.klik-otevre, .obsah table.klik-vybere");
   return t ? [...t.querySelectorAll("tbody tr")].filter((tr) => cilRadku(tr, "otevrit")) : [];
 }
 function vyberRadekKlavesnici(tr) {
@@ -435,7 +455,7 @@ function otevriInsert() {
     document.querySelector(`.akce [data-insert-sekce="${(sekce || material).id}"]`)?.click();
     return;
   }
-  document.querySelector(".obsah [data-insert]")?.click();
+  document.querySelector(".obsah [data-insert], .akce [data-insert]")?.click();
 }
 // Nápověda v liště: klávesy jen té obrazovky (nebo otevřeného okna), ne nová stránka.
 const RADKY_NAPOVEDY = {
@@ -516,6 +536,18 @@ const RADKY_NAPOVEDY = {
     ["Enter", "další pole"],
     ["Ctrl+Enter", "uloží"],
   ],
+  prijem: [
+    ["↑  ↓", "vybere řádek; tlačítko vlevo se změní podle řádku"],
+    ["klik", "vybere řádek"],
+    ["Enter / dvojklik", "otevře podrobnosti příjmu"],
+    ["←  →", "další a předchozí záložka menu, dokola"],
+    ["Home / End", "první a poslední řádek"],
+    ["Page Up / Page Down", "o deset řádků"],
+    ["Insert", "tady nic nedělá"],
+  ],
+  detail: [
+    ["Esc", "zpět (tlačítko vlevo nahoře); z pole nejdřív vyskočí"],
+  ],
   obecne: [
     ["?", "na této obrazovce nejsou zvláštní klávesy"],
   ],
@@ -531,7 +563,9 @@ function polozkyNapovedy() {
   if (document.querySelector(".obsah .stranka-pridat")) return RADKY_NAPOVEDY.pridat;
   const p = location.pathname;
   if (["/zakazky", "/vozidla", "/zakaznici", "/cenik", "/prace"].includes(p)) return RADKY_NAPOVEDY.seznam;
-  if (p === "/faktury" || p === "/prijem") return RADKY_NAPOVEDY.seznamBez;
+  if (p === "/faktury") return RADKY_NAPOVEDY.seznamBez;
+  if (p === "/prijem") return RADKY_NAPOVEDY.prijem;
+  if (/^\/faktury\/\d+$/.test(p) || /^\/prijem\/[^/]+$/.test(p) || p === "/hledat") return RADKY_NAPOVEDY.detail;
   if (/^\/zakazky\/\d+$/.test(p)) return RADKY_NAPOVEDY.zakazka;
   if (/^\/vozidla\/\d+$/.test(p) || /^\/zakaznici\/\d+$/.test(p)) return RADKY_NAPOVEDY.karta;
   if (p.startsWith("/nastaveni")) return RADKY_NAPOVEDY.nastaveni;
@@ -573,7 +607,7 @@ document.addEventListener("keydown", (e) => {
     if (document.querySelector("dialog[open]")) return;
     if (e.target.closest("input, textarea, select, [contenteditable]")) return;
     if (!["/zakazky", "/vozidla", "/zakaznici", "/cenik", "/prace"].includes(location.pathname)) return;
-    document.querySelector(".obsah [data-insert]")?.click();
+    document.querySelector(".obsah [data-insert], .akce [data-insert]")?.click();
     return;
   }
   if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey
@@ -601,7 +635,8 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {  // detail zakázky, vozidla a zákazníka: Esc = tlačítko Zpět
     const pole = e.target.closest("input, textarea, select, [contenteditable]");
     if (pole) { e.preventDefault(); pole.blur(); return; }
-    if (/^\/(zakazky|vozidla|zakaznici)\/\d+$/.test(location.pathname)) {
+    if (/^\/(zakazky|vozidla|zakaznici|faktury)\/\d+$/.test(location.pathname)
+        || /^\/prijem\/[^/]+$/.test(location.pathname) || location.pathname === "/hledat") {
       const zpet = document.querySelector(".akce a.zpet");
       if (zpet) { e.preventDefault(); zpet.click(); }
     }
@@ -631,7 +666,7 @@ document.addEventListener("keydown", (e) => {
     const krok = e.key === "PageDown" ? 10 : -10;
     vyberRadekKlavesnici(radky[Math.min(Math.max(od + krok, 0), radky.length - 1)]);
   } else if (e.key === "Insert") {
-    if (mrizkaPolozek() || document.querySelector(".obsah [data-insert], .akce [data-insert-sekce]")) {
+    if (mrizkaPolozek() || document.querySelector(".obsah [data-insert], .akce [data-insert], .akce [data-insert-sekce]")) {
       e.preventDefault();
       otevriInsert();
     }

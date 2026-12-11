@@ -54,6 +54,8 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
 - **Nastavení → Doplnit údaje vozidel z registru** načte u všech vozidel s VIN kód motoru, stav v registru a platnost STK (na pozadí, asi 22 vozidel za minutu, s průběhem a přehledem). Vozidlo mimo provoz má místo STK šedě svůj stav.
 - **Datum** se píše do obyčejného pole jako `20.11.2026` (bez kalendáře). Stačí i zkráceně: `20.11.` = letošní rok, `20.11.26` nebo `20112026`. Po opuštění pole se datum doplní celé, neplatné datum aplikace odmítne.
 - **Seznamy**: jedním **kliknutím** na řádek záznam otevřete (Ctrl+klik = nová karta), stejně i u zakázek ve vyhledávání. Nápověda dole i bublina na řádku to říkají stejně.
+  Vlevo je hlavní akce (Nová …), filtry (Všechny / Otevřené, Rok, Katalog, i vyřazené, Doklady) a klávesové zkratky;
+  nad tabulkou název s počtem záznamů, který se mění při hledání (Návrh 11, #264).
   Klik na **hlavičku sloupce** seřadí (znovu = opačně), hledání filtruje **při psaní**, zobrazí se 100 řádků
   a další přes **Načíst další / Načíst vše** ve stavovém řádku. Text se řadí podle české abecedy.
 - Formuláře ze seznamů a karet (nová zakázka, vozidlo, zákazník, ceník) se otevírají jako **okno**
@@ -82,7 +84,13 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
     **Delete** položku odebere. **Home** / **End** a **Page Up** / **Page Down** platí i tady.
     **Esc** vrátí na seznam zakázek. Když je kurzor v poli, první Esc z pole vyskočí a další vrátí na seznam.
     Otevřené okno (potvrzení) Esc nejdřív zavře.
-  - **Karta vozidla a zákazníka**: **Esc** stejně vrátí na seznam vozidel nebo zákazníků.
+  - **Karta vozidla a zákazníka**: **Esc** stejně vrátí na seznam vozidel nebo zákazníků. Vlevo nahoře je
+    **Zpět na vozidla** / **Zpět na zákazníky**; stejně **Zpět na faktury** na detailu faktury a **Zpět na příjem**
+    na detailu příjmu, kde Esc také vrací zpět. Z **Hledání** vrátí Esc na předchozí stránku (#264).
+  - **Příjem vozidel** (#264): **klik** řádek **vybere**, **dvojklik** nebo **Enter** otevře podrobnosti příjmu,
+    **↑/↓** mění výběr. Vlevo je „Vybraný řádek · SPZ“ a tlačítko podle řádku (**Nová zakázka**,
+    **Otevřít zakázku** nebo **Založit vozidlo**; u konfliktu SPZ / VIN jen upozornění), pak **Otevřít příjem**
+    a **Obnovit**. Sloupec **Další krok** říká, co tlačítko udělá. **Insert** tu nic nedělá.
   - **Tisk / PDF na kartě vozidla** otevře samostatný list A4 s podrobnostmi vozidla a vybranou záložkou historie.
   - **Otazník** v horní liště, vlevo od ozubeného kola, otevře okno s klávesami právě otevřené obrazovky. **Esc** ho zavře
     a šipky zase ovládají seznam.

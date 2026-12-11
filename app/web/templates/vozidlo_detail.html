@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% from "_makra.html" import tlacitko_smazat %}
+{% from "_makra.html" import tlacitko_smazat, klavesy_detailu %}
 {% block title %}{{ vozidlo.spz }}{% endblock %}
 {% block akce %}
-  <a href="/vozidla" role="button" class="zpet">Zpět</a>
+  <a href="/vozidla" role="button" class="zpet">Zpět na vozidla</a>
   <hr>
   <a href="/zakazky/nova?vozidlo_id={{ vozidlo.id }}" role="button" data-okno>Nová zakázka</a>
   <a href="/vozidla/{{ vozidlo.id }}/upravit" role="button" class="secondary" data-okno>Upravit vozidlo</a>
@@ -12,6 +12,7 @@
   {{ tlacitko_smazat('/vozidla/%d/smazat' % vozidlo.id, 'Smazat vozidlo',
                      'Opravdu smazat vozidlo %s? Smazání nejde vrátit.' % vozidlo.spz,
                      'Vozidlo má zakázky (historii) – nejde smazat.' if historie else None) }}
+  {{ klavesy_detailu('vozidla') }}
 {% endblock %}
 {% block content %}
 <div class="nadpis-radek">

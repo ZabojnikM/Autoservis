@@ -1630,3 +1630,22 @@ button.smazat-akce { border-radius: 4px; }
 .stranka-pridat .tabulka-importu td.hlavni { white-space: normal; overflow-wrap: anywhere; min-width: 7rem; }
 .stranka-pridat .tabulka-importu td.lkq-list, .stranka-pridat .tabulka-importu th.cislo { white-space: normal; }
 .stranka-pridat .tabulka-importu td.cislo .stara-cena { display: block; }
+
+/* ---- Návrh 11, etapa 4 (#264): seznamy s levým sloupcem, hlava s počtem, Příjem s výběrem řádku ---- */
+.akce [hidden] { display: none !important; }
+.str-radek h1 .pocet { font-size: 15px; color: var(--text-vedlejsi); font-weight: 400; }
+.akce .akce-select { display: flex; flex-direction: column; gap: 3px; margin: 4px 0 0; color: var(--lista-nadpis); font-size: 12px; }
+.akce .akce-select select { height: 34px; margin: 0; padding: 0 8px; border: 1px solid rgba(255,255,255,.45); border-radius: 2px;
+  background-color: var(--lista); color: #fff; font: inherit; font-size: 14px; }
+.akce .akce-select select option { background: var(--lista); color: #fff; }
+.akce .akce-select select:focus-visible { outline: 2px solid var(--hlavni-akce); outline-offset: 1px; }
+.akce form.vyber-roku { margin: 0; }
+.akce .akce-zaskrtavatko { display: flex; align-items: center; gap: 8px; min-height: 34px; margin: 0; padding: 0 10px;
+  border: 1px solid rgba(255,255,255,.25); color: #fff; font-size: .9rem; cursor: pointer; }
+.akce .akce-zaskrtavatko:hover { background: var(--lista-tlacitko-hover); }
+.akce .akce-zaskrtavatko input { margin: 0; }
+.akce .vybrany-prijem .spz { margin-top: 3px; padding: 0 4px; font-size: 11px; letter-spacing: .02em; text-transform: none;
+  color: #1b1d20; background: #fff; border: 1px solid #fff; }
+.prijem-seznam .pr-krok { font-weight: 600; color: var(--lista); }
+.prijem-seznam td.stav-prijmu .stav-radku { min-width: 0; font-size: .85rem; color: var(--text); }
+:root[data-vzhled="dark"] .prijem-seznam .pr-krok { color: var(--akcent-tmavy); }

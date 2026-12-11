@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% from "_makra.html" import spz, adresa, tlacitko_smazat, stav_tisku %}
+{% from "_makra.html" import spz, adresa, tlacitko_smazat, stav_tisku, klavesy_detailu %}
 {% block title %}{{ f.nazev_typu }} {{ f.cislo }}{% endblock %}
 {% block akce %}
-  <a href="/faktury" role="button" class="zpet">Zpět</a>
+  <a href="/faktury" role="button" class="zpet">Zpět na faktury</a>
   <hr>
   {% if f.typ == 'vyuctovani' %}
   {# #55: vyúčtování má jen stav Uhrazeno / Neuhrazeno – přepíná se oběma směry #}
@@ -34,6 +34,7 @@
   {% set potvrzeni = potvrzeni ~ '\n\nČíslo zůstane v přehledu jako volné, zakázka se znovu otevře k úpravám.' %}
   {{ tlacitko_smazat('/faktury/%d/smazat' % f.id, 'Smazat ' ~ co, potvrzeni) }}
   <p class="tlumene poznamka">Při chybě: smazat, opravit zakázku a vystavit znovu (i se stejným číslem).</p>
+  {{ klavesy_detailu('faktury') }}
 {% endblock %}
 {% block content %}
 <div class="nadpis-radek">

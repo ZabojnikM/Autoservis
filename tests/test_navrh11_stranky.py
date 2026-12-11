@@ -1,12 +1,15 @@
 """Návrh 11, etapa 3 (#263): přidávání do zakázky a formuláře z detailu zakázky jsou stránky, ne okna.
-Po uložení zpět na detail zakázky s hláškou nahoře; Esc a Zpět vracejí na zakázku."""
+Po uložení zpět na detail zakázky s hláškou nahoře; Esc a Zpět vracejí na zakázku.
+Etapa 4 (#264): seznamy mají vlevo hlavní akci, filtry a klávesy, nad tabulkou hlavu s počtem;
+detaily „Zpět na …“ nahoře a Esc dole."""
 import re
+from pathlib import Path
 from urllib.parse import unquote
 
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services import cenik, polozky, zakazky
+from app.services import cenik, nastaveni, polozky, vozidla, zakazky
 
 
 def _zakazka(session, spz="1NS1111"):
@@ -267,3 +270,71 @@ def test_formulare_u_zakazky_maji_hlavu_jako_stranky_pridat(session):
     assert "2 položky · <strong>" in doklad.split('class="str-kontext"', 1)[1].split("</div>", 1)[0]
     # v okně dál starý nadpis
     assert "str-hlava" not in klient.get(f"/zakazky/{z.id}/upravit", params={"okno": "1"}).text
+
+
+# --- Etapa 4 (#264) ---
+
+def test_seznamy_levy_sloupec_akce_filtry_klavesy(session):
+    """Vlevo: hlavní akce (Insert) → filtry → klávesy; vyhledávání zůstává nad tabulkou."""
+    _zakazka(session, "1NS3333")
+    klient = TestClient(app)
+    for adresa, nova, insert in (("/zakazky", "/zakazky/nova", "nová zakázka"),
+                                 ("/vozidla", "/vozidla/nove", "nové vozidlo"),
+                                 ("/zakaznici", "/zakaznici/novy", "nový zákazník"),
+                                 ("/prace", "/prace/nova", "nová práce"),
+                                 ("/cenik", "/cenik/nova", "nový materiál")):
+        html = klient.get(adresa).text
+        akce = _akce(html)
+        assert f'href="{nova}"' in akce and "data-insert" in akce and akce.index("data-insert") < akce.index('class="tlumene poznamka klavesy"'), adresa
+        assert f"<kbd>Insert</kbd> {insert}<br><kbd>↑ ↓</kbd> pohyb<br><kbd>Enter</kbd>" in akce, adresa
+        obsah = html.split('<main class="obsah">', 1)[1].split("</main>", 1)[0]
+        assert 'name="q"' not in akce and 'name="q"' in obsah and "str-hlava" in obsah, adresa
+        assert 'hx-select-oob="#pocet-seznamu"' in html, adresa  # počet v hlavě se mění při psaní
+        assert "↑↓ výběr · Enter otevřít" not in html, adresa  # stará nápověda ve stavovém řádku
+    zak = _akce(klient.get("/zakazky").text)  # výchozí jsou otevřené
+    assert zak.index("data-insert") < zak.index("Zobrazit") < zak.index(">Všechny<") < zak.index('name="rok"')
+    assert 'form="filtr-zakazek"' in zak and re.search(r'class="secondary volba katalog-tlacitko aktivni"[^>]*>Otevřené', zak)
+    assert 'name="neaktivni" value="1" form="filtr-praci"' in _akce(klient.get("/prace").text)
+    cen = _akce(klient.get("/cenik").text)
+    assert "Katalog" in cen and 'name="neaktivni" value="1" form="filtr-materialu"' in cen and "<kbd>Enter</kbd> otevřít kartu" in cen
+    fak = _akce(klient.get("/faktury").text)
+    assert "Doklady" in fak and 'form="filtr-dokladu">' in fak and 'name="rok"' in fak and "data-insert" not in fak
+
+
+def test_seznamy_hlava_s_poctem(session):
+    vozidla.vytvor(session, {"spz": "1NS4444"})
+    html = TestClient(app).get("/vozidla").text
+    hlava = html.split('<div class="str-hlava">', 1)[1].split("</div>\n</div>", 1)[0]
+    assert '<b>Vozidla</b>' in hlava and '<h1>Vozidla <span class="pocet" id="pocet-seznamu">1</span></h1>' in hlava
+    assert "Všechna vozidla v databázi" in hlava
+    # odpověď hledání nese nový počet pro hx-select-oob
+    assert 'id="pocet-seznamu">0</span>' in TestClient(app).get("/vozidla", params={"q": "NEEXISTUJE"}).text
+
+
+def test_detaily_zpet_nahoru_a_esc_dole(session):
+    v = vozidla.vytvor(session, {"spz": "1NS5555"})
+    akce = _akce(TestClient(app).get(f"/vozidla/{v.id}").text)
+    assert akce.lstrip().startswith('neni-tisk" aria-label="Akce"><a href="/vozidla" role="button" class="zpet">')
+    assert akce.index("Zpět na vozidla") < akce.index("<kbd>Esc</kbd> zpět na vozidla")
+    sablony = Path("app/web/templates")
+    for soubor, kam in (("zakaznik_detail.html", "zákazníky"), ("faktura_detail.html", "faktury"),
+                        ("prijem_detail.html", "příjem")):
+        text = (sablony / soubor).read_text(encoding="utf-8")
+        assert f"Zpět na {kam}<" in text and f"klavesy_detailu('{kam}')" in text, soubor
+
+
+def test_statistiky_hledani_sprava_maji_hlavu(session):
+    nastaveni.uloz(session, {"statistiky": "1", "sprava_dat": "1"})
+    klient = TestClient(app)
+    stat = klient.get("/statistiky").text
+    assert 'name="rok"' in _akce(stat) and '<div class="str-hlava">' in stat and "Částky bez DPH" in stat
+    hledat = klient.get("/hledat", params={"q": "1NS"}).text
+    assert '<div class="str-hlava">' in hledat and "<kbd>Esc</kbd> zpět" in _akce(hledat)
+    assert '<div class="str-hlava">' in klient.get("/sprava-dat").text
+
+
+def test_app_js_etapa4():
+    js = Path("app/web/static/app.js").read_text(encoding="utf-8")
+    assert js.count(".akce [data-insert]") >= 3  # Insert, Ctrl+N i otevření hledají akci vlevo
+    assert "function obnovAkciPrijmu" in js and ".obsah table.klik-vybere" in js
+    assert "(zakazky|vozidla|zakaznici|faktury)" in js and "prijem" in js

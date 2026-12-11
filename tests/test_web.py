@@ -53,12 +53,14 @@ def test_mazani_s_potvrzenim_v_okne_aplikace():
         assert 'onsubmit="return confirm' not in client.get(url).text, url
 
 def test_tlacitko_zpet_je_vsude_stejne():
-    # jednotné „Zpět“ – žádné „Zpět na seznam“, „Zpět do ceníku“…; jediná výjimka je schválené
-    # „Zpět na zakázku“ na stránkách Přidat do zakázky (Návrh 11, #263)
+    # jednotné „Zpět“ – žádné „Zpět na seznam“, „Zpět do ceníku“…; výjimky jsou schválené podle Návrhu 11:
+    # „Zpět na zakázku“ na stránkách Přidat do zakázky (#263) a „Zpět na vozidla / zákazníky / faktury / příjem“
+    # na detailech (#264)
     from pathlib import Path
     sablony = Path(__file__).resolve().parent.parent / "app" / "web" / "templates"
     for soubor in sablony.glob("*.html"):
-        assert not re.search(r">\s*Zpět (?!na zakázku<)\w", soubor.read_text(encoding="utf-8")), soubor.name
+        assert not re.search(r">\s*Zpět (?!na (zakázku|vozidla|zákazníky|faktury|příjem)<)\w",
+                             soubor.read_text(encoding="utf-8")), soubor.name
 
 
 def test_kontrola_spz_a_prodej_pod_nakupem_v_sablonach():
@@ -200,7 +202,7 @@ def test_ovladani_sipkami_znacky_v_sablonach():
             rf'cenik\?typ={oddil}" role="button" class="secondary" data-insert-sekce="polozky-{oddil}"', akce
         )
     assert "<kbd>Insert</kbd> ceník oddílu" in akce
-    assert "↑↓ výběr · Enter otevřít" in client.get("/vozidla").text
+    assert "<kbd>Insert</kbd> nové vozidlo<br><kbd>↑ ↓</kbd> pohyb" in client.get("/vozidla").text  # #264: vlevo
     assert "radkyKlavesnici" in detail  # obsluha kláves je v static/app.js (#233)
     # Nápověda v liště vlevo od ozubeného kola, okno není stránka menu.
     assert zakazky.index('aria-label="Nápověda"') < zakazky.index('aria-label="Nastavení"')

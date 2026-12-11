@@ -1,9 +1,14 @@
 {% extends "base.html" %}
-{% from "_makra.html" import spz, zahlavi, hledani_seznamu, stavovy_radek, stk with context %}
+{% from "_makra.html" import spz, zahlavi, hledani_seznamu, stavovy_radek, stk, hlava_seznamu, klavesy_seznamu with context %}
 {% block title %}Vozidla{% endblock %}
-{% block content %}
-<div class="lista-filtru-seznamu">
+{# Návrh 11, etapa 4 (#264): vlevo Nové vozidlo a zkratky, nahoře nadpis s počtem #}
+{% block akce %}
   <a href="/vozidla/nove" role="button" data-okno data-insert title="Klávesa Insert">Nové vozidlo</a>
+  {{ klavesy_seznamu('nové vozidlo') }}
+{% endblock %}
+{% block content %}
+{{ hlava_seznamu('Vozidla', stranka.celkem, 'Všechna vozidla v databázi') }}
+<div class="lista-filtru-seznamu">
   <form method="get" class="filtr">
     {{ hledani_seznamu('SPZ, VIN, model, majitel…', autofocus=False, napoveda='SPZ, VIN, značka, model, typ vozidla, kód motoru, majitel') }}
   </form>

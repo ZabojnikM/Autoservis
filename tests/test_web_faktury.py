@@ -118,7 +118,7 @@ def test_filtry_a_odebrane_doklady():
     prehled = client.get("/faktury").text
     prepinac = prehled.split('aria-label="Typ dokladu"', 1)[1].split("</nav>", 1)[0]
     assert re.findall(r'filtr=(\w+)', prepinac) == ["vyuctovani", "faktury"] and "Všechny" not in prepinac
-    assert re.search(r'class="katalog-tlacitko aktivni"\s+aria-current="true">Vyúčtování', prepinac)
+    assert re.search(r'class="secondary volba katalog-tlacitko aktivni"\s+aria-current="true">Vyúčtování', prepinac)
     assert "<select name=\"filtr\"" not in prehled
     roky = client.get("/faktury", params={"filtr": "faktury", "rok": "2026", "q": "Jana"}).text
     assert "filtr=vyuctovani&amp;q=Jana&amp;rok=2026" in roky

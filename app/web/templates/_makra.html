@@ -57,7 +57,7 @@
   <button type="submit" form="{{ id }}" {% if zakazano %}disabled title="{{ zakazano }}"{% endif %}>{{ ok }}</button>
   {% if dalsi %}<button type="submit" form="{{ id }}" name="dalsi" value="1" class="secondary">Uložit a další</button>{% endif %}
   {% if zakazano %}<p class="poznamka chyba-text">{{ zakazano }}</p>{% endif %}
-  <p class="tlumene poznamka klavesy">Enter = další pole · Ctrl+Enter = uložit · Esc = zrušit</p>
+  <p class="tlumene poznamka klavesy"><kbd>Enter</kbd> další pole<br><kbd>Ctrl+Enter</kbd> uložit<br><kbd>Esc</kbd> zrušit</p>
 {%- endmacro %}
 
 {% macro tlacitka_karty_z_ceniku(id, z_ceniku, q, typ='') -%}
@@ -66,7 +66,7 @@
           hx-vals='{{ {"okno": "1", "q": q or "", "typ": typ}|tojson }}'>Zpět</button>
   <hr>
   <button type="submit" form="{{ id }}">Uložit</button>
-  <p class="tlumene poznamka klavesy">Enter = další pole · Ctrl+Enter = uložit · Esc = zrušit</p>
+  <p class="tlumene poznamka klavesy"><kbd>Enter</kbd> další pole<br><kbd>Ctrl+Enter</kbd> uložit<br><kbd>Esc</kbd> zrušit</p>
 {%- endmacro %}
 
 {% macro radek_zakazky_pole(radek) -%}
@@ -137,17 +137,55 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
        aria-label="Hledat jen v tomto seznamu" title="Hledá jen v tomto seznamu{% if napoveda %}: {{ napoveda }}{% endif %}"
        {% if autofocus %}autofocus{% endif %} autocomplete="off"
        hx-get="{{ request.url.path }}" hx-trigger="input changed delay:300ms, search" hx-include="closest form"
-       hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" hx-push-url="true">
+       hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" hx-push-url="true" hx-select-oob="#pocet-seznamu">
 {# řazení: po kliknutí na hlavičku ho base.html doplní z adresy (prázdné = vypnuté, aby nebylo v URL) #}
 <input type="hidden" name="razeni" value="{{ request.query_params.get('razeni', '') }}"
        {% if not request.query_params.get('razeni') %}disabled{% endif %}>
 {%- endmacro %}
 
-{% macro vyber_roku(roky, rok) -%}
-<select name="rok" onchange="this.form.submit()" aria-label="Rok">
+{% macro vyber_roku(roky, rok, form='') -%}
+<select name="rok" onchange="this.form.submit()" aria-label="Rok"{% if form %} form="{{ form }}"{% endif %}>
   <option value="vse" {% if not rok %}selected{% endif %}>všechny roky</option>
   {% for r in roky %}<option value="{{ r }}" {% if rok == r|string %}selected{% endif %}>{{ r }}</option>{% endfor %}
 </select>
+{%- endmacro %}
+
+{# ---------- Návrh 11, etapa 4 (#264): seznamy s levým sloupcem ----------
+   Nahoře hlava stránky (drobky, nadpis s počtem, kontext), vlevo hlavní akce, filtry a zkratky. #}
+{% macro hlava_seznamu(nazev, pocet=None, kontext='') -%}
+<div class="str-hlava">
+  <nav class="drobky" aria-label="Kde jste"><b>{{ nazev }}</b></nav>
+  <div class="str-radek">
+    <h1>{{ nazev }}{% if pocet is not none %} <span class="pocet" id="pocet-seznamu">{{ pocet|cislo if pocet is number else pocet }}</span>{% endif %}</h1>
+    {% if kontext %}<div class="str-kontext">{{ kontext }}</div>{% endif %}
+  </div>
+</div>
+{%- endmacro %}
+
+{# Rok v levém sloupci: výběr patří k formuláři hledání (`form`), změna stránku znovu načte #}
+{% macro rok_vlevo(roky, rok, form) -%}
+  <label class="akce-select">Rok {{ vyber_roku(roky, rok, form) }}</label>
+{%- endmacro %}
+
+{# Přepínač v levém sloupci (Všechny / Otevřené, katalog, doklady): odkazy, vybraná volba je bílá #}
+{% macro volby_vlevo(nadpis, volby, popis_skupiny='') -%}
+  <p class="nadpis-akci">{{ nadpis }}</p>
+  <nav class="prepinac-katalogu" aria-label="{{ popis_skupiny or nadpis }}">
+    {% for adresa, nazev, aktivni in volby %}
+    <a href="{{ adresa }}" role="button" class="secondary volba{% if aktivni %} aktivni{% endif %}"
+       {% if aktivni %}aria-current="true"{% endif %}>{{ nazev }}</a>
+    {% endfor %}
+  </nav>
+{%- endmacro %}
+
+{# Zkratky dole v levém sloupci seznamu. insert = co založí Insert (prázdné = Insert tu nic nedělá). #}
+{% macro klavesy_seznamu(insert='', enter='otevřít') -%}
+  <p class="tlumene poznamka klavesy">{% if insert %}<kbd>Insert</kbd> {{ insert }}<br>{% endif %}<kbd>↑ ↓</kbd> pohyb<br><kbd>Enter</kbd> {{ enter }}</p>
+{%- endmacro %}
+
+{# Zkratky dole v levém sloupci detailu: Esc = tlačítko Zpět nahoře #}
+{% macro klavesy_detailu(kam) -%}
+  <p class="tlumene poznamka klavesy"><kbd>Esc</kbd> zpět na {{ kam }}</p>
 {%- endmacro %}
 
 {% macro zahlavi(klic, popisek, stranka, trida='') -%}
@@ -176,7 +214,6 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
     {% endif %}
   </span>
   {% if poznamka %}<span>{{ poznamka }}</span>{% endif %}
-  <span class="napoveda-klaves" title="Ovládání z klávesnice (#185)">↑↓ výběr · Enter otevřít · ←→ další záložka menu · Insert nový · psaním do hledání</span>
 </div>
 {%- endmacro %}
 

@@ -1,9 +1,14 @@
 {% extends "base.html" %}
-{% from "_makra.html" import spz, adresa, zahlavi, hledani_seznamu, stavovy_radek with context %}
+{% from "_makra.html" import spz, adresa, zahlavi, hledani_seznamu, stavovy_radek, hlava_seznamu, klavesy_seznamu with context %}
 {% block title %}Zákazníci{% endblock %}
-{% block content %}
-<div class="lista-filtru-seznamu">
+{# Návrh 11, etapa 4 (#264): vlevo Nový zákazník a zkratky, nahoře nadpis s počtem #}
+{% block akce %}
   <a href="/zakaznici/novy" role="button" data-okno data-insert title="Klávesa Insert">Nový zákazník</a>
+  {{ klavesy_seznamu('nový zákazník') }}
+{% endblock %}
+{% block content %}
+{{ hlava_seznamu('Zákazníci', stranka.celkem, 'Všichni zákazníci v databázi') }}
+<div class="lista-filtru-seznamu">
   <form method="get" class="filtr">
     {{ hledani_seznamu('Jméno, telefon, IČO, město…', autofocus=False, napoveda='jméno, telefon, e-mail, IČO, ulice, město') }}
   </form>
