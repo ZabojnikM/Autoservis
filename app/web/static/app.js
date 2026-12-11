@@ -425,13 +425,13 @@ function radkyKlavesnici() {
   const t = document.querySelector("#seznam table.klik-otevre, .obsah table.klik-otevre, .obsah table.klik-vybere");
   return t ? [...t.querySelectorAll("tbody tr")].filter((tr) => cilRadku(tr, "otevrit")) : [];
 }
-function vyberRadekKlavesnici(tr) {
+function vyberRadekKlavesnici(tr, posun = "nearest") {
   if (!tr) return;
   document.querySelectorAll(".obsah tbody tr.vybrany").forEach((r) => r.classList.remove("vybrany"));
   tr.classList.add("vybrany");
   vybranyRadek = tr;
   obnovTlacitkaRadku();
-  tr.scrollIntoView({block: "nearest"});
+  tr.scrollIntoView({block: posun});
 }
 const poleHledani = () => document.querySelector(".obsah .filtr input[type=search]");
 function otevriRadekKlavesnici(tr) {
@@ -454,9 +454,10 @@ function prepniZalozku(smer) {
 document.addEventListener("DOMContentLoaded", () => {
   if (vybranyRadek || mrizkaPolozek()) return;
   const radky = radkyKlavesnici();
-  const puvodni = location.hash.startsWith("#radek-")
-    ? radky.find((tr) => tr.id === location.hash.slice(1)) : null;
-  vyberRadekKlavesnici(puvodni || radky[0]);
+  const id = new URLSearchParams(location.search).get("vybrat");
+  const puvodni = id && radky.find((tr) => tr.id === `radek-${id}`);
+  if (puvodni) vyberRadekKlavesnici(puvodni, "center");
+  else vyberRadekKlavesnici(radky[0]);
 });
 document.addEventListener("htmx:afterSettle", (e) => {
   if (e.detail.target.id === "seznam" && !vybranyRadek) {

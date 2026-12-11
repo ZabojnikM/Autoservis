@@ -183,7 +183,7 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
 {% set nove = ('-' ~ klic) if (aktivni and not sestupne) else klic %}
 <th class="razeni {{ trida }}{% if aktivni %} serazeno{% endif %}"
     {% if aktivni %}aria-sort="{{ 'descending' if sestupne else 'ascending' }}"{% endif %}>
-  <a href="{{ url_s(request, razeni=nove, od=None, nacteno=None) }}" {{ hx_seznam(url_s(request, razeni=nove, od=None, nacteno=None)) }}
+  <a href="{{ url_s(request, razeni=nove, od=None, nacteno=None, vybrat=None) }}" {{ hx_seznam(url_s(request, razeni=nove, od=None, nacteno=None, vybrat=None)) }}
      title="Seřadit">{{ popisek }}{% if aktivni %}<span class="sipka">{{ '▼' if sestupne else '▲' }}</span>{% endif %}</a>
 </th>
 {%- endmacro %}
@@ -193,10 +193,10 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
 <div class="stavovy-radek" id="stav-seznamu">
   <span>Zobrazeno {{ stranka.do }} z {{ stranka.celkem }}
     {% if stranka.dalsi is not none %}
-    <button type="button" class="nacist-dalsi" hx-get="{{ url_s(request, od=stranka.dalsi, nacteno=None) }}"
+    <button type="button" class="nacist-dalsi" hx-get="{{ url_s(request, od=stranka.dalsi, nacteno=None, vybrat=None) }}"
             hx-select="#seznam tbody > tr" hx-target="#seznam tbody" hx-swap="beforeend"
             hx-select-oob="#stav-seznamu">Načíst další ({{ [stranka.celkem - stranka.do, velikost_stranky]|min }})</button>
-    <button type="button" class="nacist-dalsi" hx-get="{{ url_s(request, od=stranka.dalsi, vse_radky=1, nacteno=None) }}"
+    <button type="button" class="nacist-dalsi" hx-get="{{ url_s(request, od=stranka.dalsi, vse_radky=1, nacteno=None, vybrat=None) }}"
             hx-select="#seznam tbody > tr" hx-target="#seznam tbody" hx-swap="beforeend"
             hx-select-oob="#stav-seznamu">Načíst vše</button>
     {% endif %}

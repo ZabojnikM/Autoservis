@@ -46,9 +46,9 @@ def test_navrat_z_detailu_zachova_hledani_razeni_a_filtry(session, seznam, razen
     query = parse_qs(urlsplit(zpet).query)
     if seznam == "faktury":
         assert query.pop("filtr") == ["vyuctovani"]  # platí i při jiné volbě v cookie v další kartě
+    assert query.pop("vybrat") == [radek[2].removeprefix("radek-")]
     assert query == {k: [v] for k, v in parametry.items()}
     assert urlsplit(zpet).path == url
-    assert urlsplit(zpet).fragment == radek[2]
     klient.cookies.set("doklady", "faktury")
     assert f'id="{radek[2]}"' in klient.get(zpet).text
     detail = urlsplit(cil).path
@@ -69,6 +69,9 @@ def test_navrat_na_radek_nacteny_v_dalsi_davce(monkeypatch, session):
     radek = re.search(r'data-otevrit="([^"]+)" id="(radek-\d+)"', dalsi)
     assert f'id="{radek[2]}"' not in prvni
     zpet = _odkaz_zpet(klient.get(unescape(radek[1])).text)
-    assert parse_qs(urlsplit(zpet).query) == {"razeni": ["cislo"], "q": ["Test"], "nacteno": ["4"]}
+    assert parse_qs(urlsplit(zpet).query) == {
+        "razeni": ["cislo"], "q": ["Test"], "nacteno": ["4"],
+        "vybrat": [radek[2].removeprefix("radek-")],
+    }
     nacteny = klient.get(zpet).text
     assert f'id="{radek[2]}"' in nacteny and "Zobrazeno 4 z 5" in nacteny

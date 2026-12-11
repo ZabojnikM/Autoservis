@@ -122,8 +122,8 @@ def _odkaz_na_detail(request, id_radku: int, stranka, **filtry) -> str:
     """Detail si nese stav seznamu včetně dávky, ve které je otevřený řádek."""
     cil = f"{request.url.path}/{id_radku}"
     nacteno = stranka.do if stranka.do > VELIKOST_STRANKY else None
-    seznam = _url_s(request, od=None, vse_radky=None, nacteno=nacteno, **filtry)
-    return _s_navratem(cil, f"{seznam}#radek-{id_radku}")
+    seznam = _url_s(request, od=None, vse_radky=None, nacteno=nacteno, vybrat=id_radku, **filtry)
+    return _s_navratem(cil, seznam)
 
 
 def _zpet_na_seznam(navrat: str | None, seznam: str) -> str:
