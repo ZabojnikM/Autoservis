@@ -32,6 +32,8 @@ Stejné pořadí na každé obrazovce, shora dolů:
    (čárkovaný rámeček) a pod ním je důvod.
 5. Klávesové zkratky (`.klavesy`), vždy poslední.
 
+V detailu zakázky má **Zpět** světlý rámeček. **Faktura** a **Vyúčtování** jsou ve skupině **Uzavřít** se stejným stylem jako akce u materiálu.
+
 Sloupec je široký 170 px, drží se pod lištou (`position: sticky`, `top: 58px`) a na plnou výšku okna.
 Když se akce nevejdou, sloupec se posouvá sám. V okně nad stránkou (`.okno-formular`) je sloupec bez pevné výšky.
 

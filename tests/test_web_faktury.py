@@ -27,7 +27,7 @@ def test_faktura_cely_tok():
     akce = detail_zakazky.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
     tlacitka = re.findall(r'<a [^>]*role="button"[^>]*>([^<]+)</a>', akce)
     assert tlacitka == [
-        "Zpět", "Vystavit fakturu", "Vyúčtování",
+        "Zpět", "Faktura", "Vyúčtování",
         "Z ceníku", "Nový materiál",
         "Z ceníku", "Nová práce", "Upravit zakázku", "Tisk / PDF",
     ]  # #268: V detailu otevřené zakázky není Nová zakázka
@@ -60,7 +60,7 @@ def test_faktura_cely_tok():
     vse = client.get("/faktury", params={"filtr": "vse"}).text
     assert f'<td class="hlavni doklad-faktura"><a href="/faktury/{fid}">FV' in vse  # faktura fialově (#57)
     zakazka = client.get(loc).text
-    assert "Vystavit fakturu" not in zakazka and "vyúčtovaná" in zakazka
+    assert f'href="{loc}/vystavit?typ=faktura"' not in zakazka and "vyúčtovaná" in zakazka
     assert "data-insert-sekce" not in zakazka and 'role="group" aria-label="Stav zakázky"' not in zakazka
 
     r = client.post(f"/faktury/{fid}/uhrady", data={"castka": "5000"})
@@ -91,7 +91,7 @@ def test_faktura_cely_tok():
     r = client.post(f"/faktury/{fid}/smazat", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == loc
     assert client.get(f"/faktury/{fid}").status_code == 404
-    assert "Vystavit fakturu" in client.get(loc).text
+    assert f'href="{loc}/vystavit?typ=faktura"' in client.get(loc).text
 
 
 def test_vystaveni_chyba_a_prazdna_zakazka():

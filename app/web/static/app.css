@@ -1498,6 +1498,8 @@ h1, .obsah > .nadpis-radek h1 { font-size: 1.45rem; letter-spacing: 0; }
 .akce :is(a, button).zpet { background: transparent; border-color: transparent; color: #fff; font-weight: 700; }
 .akce :is(a, button).zpet::before { content: "‹"; content: "‹" / ""; font-size: 1.25rem; line-height: 1; margin-right: .45rem; }
 .akce :is(a, button).zpet:hover { background: var(--lista-tlacitko); border-color: transparent; }
+.akce a.zpet.zpet-zakazka { background: var(--lista-tlacitko); border-color: var(--lista-nadpis); }
+.akce a.zpet.zpet-zakazka:is(:hover, :focus-visible) { background: var(--lista-tlacitko-hover); }
 .akce .zpet.oddelene { margin-top: 0; }
 /* zakázané tlačítko: čárkovaný rámeček */
 .akce button:disabled, .akce [role=button][disabled] { opacity: 1; background: transparent !important; color: #cfd8da !important;

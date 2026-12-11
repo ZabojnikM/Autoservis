@@ -60,7 +60,7 @@ def test_prijem_bez_zakaznika_a_doplneni_web():
 
     # vyúčtování jde i bez zákazníka, faktura jen s odběratelem (#208: vybere se v okně vystavení)
     client.post(f"{loc}/polozky", data={"typ": "material", "nazev": "Díl", "mnozstvi": "1", "cena": "100"})
-    assert "Vystavit fakturu" in client.get(loc).text
+    assert f'href="{loc}/vystavit?typ=faktura"' in client.get(loc).text
     okno = client.get(f"{loc}/vystavit?typ=faktura").text
     assert "Zakázka nemá zákazníka" in okno and 'id="panel-odberatel"' in okno
     r = client.post(f"{loc}/vystavit", data={"typ": "faktura", "odb_nazev": "", "zakaznik_id": ""})
@@ -71,7 +71,7 @@ def test_prijem_bez_zakaznika_a_doplneni_web():
     zid = client.post("/zakaznici/novy", data={"nazev": "Pozdější Majitel"},
                       follow_redirects=False).headers["location"].rsplit("/", 1)[1]
     r = client.post(f"{loc}/upravit", data={"pozadavek": "Bez majitele", "zakaznik_id": zid}, follow_redirects=True)
-    assert "Pozdější Majitel" in r.text and "Vystavit fakturu" in r.text
+    assert "Pozdější Majitel" in r.text and f'href="{loc}/vystavit?typ=faktura"' in r.text
     vid = re.search(r'href="/vozidla/(\d+)"', r.text).group(1)
     assert "Pozdější Majitel" in client.get(f"/vozidla/{vid}").text  # vozidlu se přiřadil taky
     r = client.post(f"/vozidla/{vid}/upravit", data={"spz": "4DD4444", "zakaznik_id": "bez"}, follow_redirects=True)

@@ -41,6 +41,21 @@ def test_detail_zakazky_bez_oken(session):
         assert f'href="{adresa}"' not in detail, adresa
 
 
+def test_detail_zakazky_skupina_uzavrit(session):
+    z = _zakazka(session)
+    klient = TestClient(app)
+    assert ">Uzavřít<" not in _akce(klient.get(f"/zakazky/{z.id}").text)
+
+    polozky.pridej_rucne(session, z.id, {"typ": "prace", "nazev": "Diagnostika", "cena": "500", "mnozstvi": "1"})
+    akce = _akce(klient.get(f"/zakazky/{z.id}").text)
+    zpet = akce.index('href="/zakazky" role="button" class="zpet zpet-zakazka">Zpět</a>')
+    nadpis = akce.index('class="nadpis-akci">Uzavřít</p>')
+    faktura = akce.index(f'href="/zakazky/{z.id}/vystavit?typ=faktura" role="button" class="secondary">Faktura</a>')
+    vyuctovani = akce.index(f'href="/zakazky/{z.id}/vystavit?typ=vyuctovani" role="button" class="secondary">Vyúčtování</a>')
+    material = akce.index(">Přidat materiál<")
+    assert zpet < nadpis < faktura < vyuctovani < material
+
+
 def test_stranka_z_ceniku_rozlozeni(session):
     """Levý sloupec: Zpět na zakázku → Vložit vybrané (N) → Odkud → Výběr → Nový materiál → zkratky."""
     cenik.vytvor(session, {"kod": "NS 1", "nazev": "Filtr TEST", "cena": "100"})
