@@ -17,8 +17,7 @@
 {% endblock %}
 {% block content %}
 {% if not okno %}
-{# Návrh 11 (#263): stránka u zakázky – hlava jako stránky Přidat (cesta, nadpis, vozidlo · zákazník) #}
-{{ pridat.hlava(zakazka, nadpis, 'ruční položka' if radek else '') }}
+{{ pridat.skryty_nadpis(nadpis ~ (' – ruční položka' if radek else '')) }}
 {% else %}
 <div class="nadpis-radek">
   <h1>{{ nadpis }} <span class="oznaceni">{% if radek %}ruční položka · {% endif %}zakázka

@@ -80,7 +80,7 @@
 {% endblock %}
 {% block content %}
 {% if stranka %}
-{{ pridat.hlava(zakazka, 'Přidat materiál', 'z dodacího listu LKQ') }}
+{{ pridat.skryty_nadpis('Přidat materiál z dodacího listu LKQ') }}
 <div class="stranka-pridat">
 {% if dodaci_list %}
 <p class="hlavicka-listu">Dodací list <strong>{{ dodaci_list.cislo or '—' }}</strong>{% if dodaci_list.datum %} · {{ dodaci_list.datum }}{% endif %}{% if dodaci_list.dodavatel %} · {{ dodaci_list.dodavatel }}{% endif %}

@@ -68,6 +68,7 @@ commitů, issues ani release notes **nepiš**:
   formuláře jako stránky s Uložit a Zrušit vlevo (Návrh 11, #263, #268), Enter přejde na další pole, Ctrl+Enter uloží
   a Esc = Zrušit (vrátí tam, odkud se formulář otevřel). Odkaz na formulář má `data-formular`, návrat nese parametr `zpet`. Podrobnosti jsou
   v `VZHLED.md`, `UX_PROBLEMY.md` a v README v části „Ovládání“. Detail otevřené zakázky nemá tlačítko Nová zakázka.
+- Hledání je přímo v seznamech a cenících. Přidávání a formuláře ze zakázky začínají rovnou obsahem, s nadpisem pro čtečku obrazovky (#269).
 - Změnu UI ověř v prohlížeči (náhled nad kopií DB), ne jen testy.
 - Barvy společných prvků ber z proměnných v `app/web/static/app.css`. Ověř čitelnost ve světlém i tmavém režimu. Tmavé barvy patří do `@media screen`.
 

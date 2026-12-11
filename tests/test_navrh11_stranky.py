@@ -69,9 +69,8 @@ def test_stranka_z_ceniku_rozlozeni(session):
     assert f'href="/zakazky/{z.id}#polozky-material" role="button" class="zpet" data-esc' in akce
     assert 'form="vlozit-vybrane"' in akce and "data-pocet-vybranych" in akce
     assert 'aria-current="page">Ceník</a>' in akce
-    # hlava stránky: drobečky, nadpis se zdrojem, vozidlo · zákazník
-    assert 'class="drobky"' in r.text and "Přidat materiál" in r.text and 'class="h1-zdroj">z ceníku' in r.text
-    assert "1NS1111" in r.text and "Zákazník TEST" in r.text
+    assert '<h1 class="jen-pro-ctecky">Přidat materiál z ceníku</h1>' in r.text
+    assert 'class="str-hlava"' not in r.text and 'class="drobky"' not in r.text
     # výsledky se zaškrtávátky, bez formuláře v řádku
     assert re.search(r'<tr data-vyber [^>]*data-cena="100', r.text)
     assert 'name="vybrano"' in r.text and "radek-pridat" not in r.text
@@ -124,7 +123,8 @@ def test_stranka_z_historie_vlozi_a_vrati_na_zakazku(session):
     akce = _akce(stranka)
     assert "Zpět na zakázku" in akce and 'form="vlozit-historii"' in akce
     assert 'aria-current="page">Historie vozidla</a>' in akce and "data-zavrit-okno" not in stranka
-    assert 'class="h1-zdroj">z historie vozidla' in stranka and "data-vyber" in stranka
+    assert '<h1 class="jen-pro-ctecky">Přidat materiál z historie vozidla</h1>' in stranka
+    assert 'class="str-hlava"' not in stranka and "data-vyber" in stranka
     r = klient.post(f"/zakazky/{nova.id}/historie/vlozit", data={}, follow_redirects=False)
     assert r.status_code == 422 and "Označte aspoň jeden řádek" in r.text
     r = klient.post(f"/zakazky/{nova.id}/historie/vlozit",
@@ -139,7 +139,8 @@ def test_stranka_lkq_ma_rozlozeni_pridat(session):
     akce = _akce(r.text)
     assert "Zpět na zakázku" in akce and 'aria-current="page">Dodací listy LKQ</a>' in akce
     assert ">Dodací listy<" in akce and "Vybrat soubor" in akce and "Nový materiál" in akce
-    assert 'class="h1-zdroj">z dodacího listu LKQ' in r.text
+    assert '<h1 class="jen-pro-ctecky">Přidat materiál z dodacího listu LKQ</h1>' in r.text
+    assert 'class="str-hlava"' not in r.text
 
 
 def test_nova_polozka_a_uprava_jako_stranka_vraci_na_zakazku(session):
@@ -264,8 +265,7 @@ def test_stranka_cenik_prace_ma_mj_a_material_zamenitelny_dil(session):
     assert "Zaměnitelný díl" not in okno
 
 
-def test_formulare_u_zakazky_maji_hlavu_jako_stranky_pridat(session):
-    """Nová položka / práce, úprava řádku, Upravit zakázku, Vystavit doklad: cesta, nadpis, vozidlo · zákazník."""
+def test_formulare_u_zakazky_bez_viditelne_hlavicky(session):
     z = _zakazka(session, "1NS7777")
     polozky.pridej_rucne(session, z.id, {"typ": "prace", "nazev": "Diagnostika", "cena": "500", "mnozstvi": "1"})
     dil = cenik.vytvor(session, {"kod": "NS 7", "nazev": "Žárovka TEST", "cena": "50"})
@@ -274,16 +274,16 @@ def test_formulare_u_zakazky_maji_hlavu_jako_stranky_pridat(session):
     klient = TestClient(app)
     for adresa, nadpis in ((f"/zakazky/{z.id}/polozky/nova?typ=material", "Nový materiál"),
                            (f"/zakazky/{z.id}/polozky/nova?typ=prace", "Nová práce"),
-                           (f"/polozky/{rucni.id}/upravit", "Upravit práci"),
+                           (f"/polozky/{rucni.id}/upravit", "Upravit práci – ruční položka"),
                            (f"/polozky/{r_dil.id}/upravit", "Upravit materiál"),
                            (f"/zakazky/{z.id}/upravit", "Upravit zakázku"),
                            (f"/zakazky/{z.id}/vystavit?typ=faktura", "Vystavit fakturu")):
         html = klient.get(adresa).text
-        hlava = html.split('<div class="str-hlava">', 1)[1].split('</div>\n</div>', 1)[0]
-        assert f'<a href="/zakazky/{z.id}">{z.cislo}</a>' in hlava and f"<b>{nadpis}</b>" in hlava, adresa
-        assert f"<h1>{nadpis}" in hlava and "1NS7777" in hlava and "Zákazník TEST" in hlava, adresa
+        assert 'class="str-hlava"' not in html and 'class="drobky"' not in html, adresa
+        assert f'<h1 class="jen-pro-ctecky">{nadpis}</h1>' in html, adresa
     doklad = klient.get(f"/zakazky/{z.id}/vystavit", params={"typ": "faktura"}).text
-    assert "2 položky · <strong>" in doklad.split('class="str-kontext"', 1)[1].split("</div>", 1)[0]
+    assert '<p class="tlumene souhrn-dokladu">2 položky · <strong>' in doklad
+    assert doklad.index("<legend>Doklad a úhrada</legend>") < doklad.index('class="tlumene souhrn-dokladu"')
     # v okně dál starý nadpis
     assert "str-hlava" not in klient.get(f"/zakazky/{z.id}/upravit", params={"okno": "1"}).text
 

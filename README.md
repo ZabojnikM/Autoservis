@@ -65,7 +65,7 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
   zvýrazní. Nová zakázka po uložení otevře zakázku, nové vozidlo kartu vozidla. V detailu **otevřené zakázky**
   tlačítko **Nová zakázka** není.
 - Z **detailu zakázky** se vše otevírá jako **stránka** (Návrh 11, #263): přidání materiálu a práce, úprava položky,
-  Upravit zakázku a vystavení dokladu. Nahoře je cesta (Zakázky / číslo / co), nadpis a SPZ · vozidlo · zákazník.
+  Upravit zakázku a vystavení dokladu. Pod menu začíná rovnou formulář nebo seznam položek (#269).
   Vlevo nahoře je **Zrušit** / **Zpět na zakázku**, **Esc** dělá totéž i z pole
   (při neuložených změnách ve formuláři se zeptá). Po uložení se vrátíte na **stejnou zakázku** a nahoře se ukáže
   hláška („Přidáno: Olejový filtr (1 ks)“, „Vystaven doklad …“). Okénka zůstávají jen pro potvrzení a nápovědu.
@@ -187,7 +187,7 @@ tests/
   (předtím záloha `data/backups/pred-migraci-*.db`). API a MCP filtrují `stav=otevrene` / `zavrene`. Seznam zakázek i faktur se otevře na aktuální rok, volba „všechny roky“
   ukáže i starší. Termín dokončení (po termínu červeně), tisk zakázkového listu (tlačítko Tisk).
 - **Vozidla** a **Zákazníci**: seznam, hledání, detail, úpravy, historie zakázek.
-- **Hledání** v horní liště: SPZ, VIN, jméno, telefon, IČO, číslo zakázky.
+- **Hledání** je přímo v seznamech a cenících. Každé pole hledá jen v právě otevřeném seznamu.
 
 ## Ceník a položky zakázky (fáze 2a)
 

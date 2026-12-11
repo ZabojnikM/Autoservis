@@ -30,7 +30,7 @@ Stejné pořadí na každé obrazovce, shora dolů:
 3. Skupiny dalších akcí (Tisk/PDF, odkazy na související doklady …), oddělené čarou, případně s nadpisem `.nadpis-akci`.
 4. **Smazat** úplně dole, za čárkovanou čarou, červeným textem. Když smazat nejde, tlačítko je zakázané
    (čárkovaný rámeček) a pod ním je důvod.
-5. Klávesové zkratky (`.klavesy`), vždy poslední.
+5. Klávesové zkratky (`.klavesy`), vždy poslední. Zkratky i vysvětlivky v levém sloupci mají velikost `.75rem` (#269).
 
 V detailu zakázky má **Zpět** světlý rámeček. **Faktura** a **Vyúčtování** jsou ve skupině **Uzavřít** se stejným stylem jako akce u materiálu.
 
@@ -63,15 +63,14 @@ Okénka slouží pro potvrzení (Ano / Ne), výběr z databáze ve formuláři a
 
 Stránky Přidat (ceník, historie, LKQ, práce) sdílejí makra v `_pridat_makra.html`:
 
-- nahoře `.str-hlava`: drobečky `.drobky` (Zakázky / číslo / co), nadpis se zdrojem `.h1-zdroj` a `.str-kontext`
-  (SPZ, vozidlo · zákazník),
+- pod menu začíná hledání nebo obsah. Nadpis je k dispozici čtečce obrazovky (`pridat.skryty_nadpis`, #269),
 - vlevo v tomto pořadí: `.zpet` (Zpět na zakázku, `data-esc`), hlavní akce Vložit vybrané (N), skupiny Odkud,
   Katalog a Výběr (`.nadpis-akci`), Nový materiál / Nová práce, zkratky `.klavesy`,
 - volby Odkud a Katalog jsou `.volba`: obrysové, aktivní papírově bílá (`.volba.aktivni`),
 - pod tabulkou `.pata-vyberu` s počtem a součtem označených řádků.
 
-Stejnou hlavu (`pridat.hlava`, bez zdroje) mají formuláře u zakázky: nová / upravit položku, Upravit zakázku
-a Vystavit doklad (kontext doplní počet položek a celkem). Sloupce tabulek podle předlohy: ceník prací s MJ,
+Stejně začínají formuláře u zakázky: nová / upravit položku, Upravit zakázku a Vystavit doklad.
+Počet položek a částka při vystavení jsou v panelu **Doklad a úhrada**. Sloupce tabulek podle předlohy: ceník prací s MJ,
 ceník materiálu vždy se Zaměnitelným dílem, LKQ Kód, Název, Dodací list, Stav, Nákup, Cena bez / s DPH, Množství.
 
 Odkaz s `data-esc` v levém sloupci je cíl klávesy Esc; s `data-hlidat-zmeny` se při neuložených změnách zeptá.

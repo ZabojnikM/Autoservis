@@ -20,8 +20,7 @@
 {% endblock %}
 {% block content %}
 {% if radek_zakazky and not okno %}
-{# Návrh 11 (#263): úprava řádku zakázky jako stránka – hlava jako stránky Přidat #}
-{{ pridat.hlava(radek_zakazky.zakazka, 'Upravit materiál') }}
+{{ pridat.skryty_nadpis('Upravit materiál') }}
 {% else %}
 <div class="nadpis-radek">
   {# #70: nový materiál – katalog se volí ve formuláři (výchozí hlavní); s jediným katalogem jen v nadpisu #}

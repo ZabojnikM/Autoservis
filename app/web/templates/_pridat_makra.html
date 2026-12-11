@@ -1,26 +1,6 @@
-{% from "_makra.html" import spz %}
-{# Návrh 11, etapa 3 (#263): společný rámec stránek „Přidat do zakázky“ – ceník materiálu a prací,
-   historie vozidla a dodací listy LKQ. Nahoře drobečková navigace, nadpis se zdrojem a vozidlo · zákazník,
-   vlevo Zpět na zakázku → Vložit vybrané (N) → skupiny Odkud / Katalog / Výběr → Nový … → zkratky.
-   Po vložení se vrací na detail zakázky s hláškou „Přidáno: …“. #}
-
-{# Stejná hlava mají i formuláře u zakázky (nová / upravit položku, upravit zakázku, vystavit doklad);
-   bez `zdroj` jen nadpis, `caller` doplní kontext (např. počet položek a celkem u dokladu). #}
-{% macro hlava(zakazka, co, zdroj='') -%}
-<div class="str-hlava">
-  <nav class="drobky" aria-label="Kde jste">
-    <a href="/zakazky">Zakázky</a> <span aria-hidden="true">/</span>
-    <a href="/zakazky/{{ zakazka.id }}">{{ zakazka.cislo }}</a> <span aria-hidden="true">/</span>
-    <b>{{ co }}</b>
-  </nav>
-  <div class="str-radek">
-    <h1>{{ co }}{% if zdroj %} <span class="h1-zdroj">{{ zdroj }}</span>{% endif %}</h1>
-    <div class="str-kontext">
-      {%- set v = zakazka.vozidlo %}{% set k = zakazka.zakaznik %}
-      {% if v %}{{ spz(v.spz) }}{% if v.znacka or v.model %} {{ v.popis }}{% endif %}{% else %}bez vozidla{% endif %}
-      · {{ k.nazev if k else 'bez zákazníka' }}{% if caller is defined %}{{ caller() }}{% endif %}</div>
-  </div>
-</div>
+{# Společný rámec stránek „Přidat do zakázky“: akce vlevo, hledání a tabulka v obsahu. #}
+{% macro skryty_nadpis(text) -%}
+<h1 class="jen-pro-ctecky">{{ text }}</h1>
 {%- endmacro %}
 
 {# Zpět na zakázku: Esc z kteréhokoli místa stránky (data-esc), do oddílu materiálu / práce #}

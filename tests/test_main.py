@@ -28,6 +28,12 @@ def test_seznamy_bez_hlavy_a_filtry_zakazek():
     assert "<h1" not in client.get("/nastaveni").text
     zakazky = client.get("/zakazky").text
     assert 'class="lista-filtru-seznamu"' in zakazky
-    assert zakazky.count('name="q"') == 2  # globální hledání a filtr seznamu
     assert 'name="rok"' in zakazky
     assert 'class="lista-filtru-seznamu"' in client.get("/vozidla").text
+
+
+def test_hledani_je_v_seznamu_misto_horni_listy():
+    html = client.get("/zakazky", params={"q": "Test 269"}).text
+    header, main = html.split("</header>", 1)
+    assert 'action="/hledat"' not in header and 'type="search"' not in header
+    assert 'type="search" name="q" value="Test 269"' in main

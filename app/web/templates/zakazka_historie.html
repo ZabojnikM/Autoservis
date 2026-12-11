@@ -14,7 +14,7 @@
 {% endif %}{% endblock %}
 {% block content %}
 {% if not okno %}
-{{ pridat.hlava(zakazka, 'Přidat materiál', 'z historie vozidla') }}
+{{ pridat.skryty_nadpis('Přidat materiál z historie vozidla') }}
 <div class="stranka-pridat okno-cenik okno-historie formular prijem siroky" data-bez-potvrzeni>
   {% if hlaseni_chyba %}<p class="chyba" role="alert">{{ hlaseni_chyba }}</p>{% endif %}
   <div class="radek-hledani-okna">

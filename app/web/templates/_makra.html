@@ -129,9 +129,8 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
 {%- endmacro %}
 
 {% macro hledani_seznamu(placeholder, autofocus=True, napoveda=None) -%}
-{# Pole hledání ve formuláři .filtr – výsledky se mění při psaní; zachová řazení.
-   #86: štítek „Hledat v seznamu“ odliší pole od hledání přes celý servis nahoře; krátká nápověda se vejde celá,
-   úplný výčet prohledávaných údajů je v bublině. #}
+{# Pole hledání ve formuláři .filtr: filtruje při psaní a zachová řazení.
+   Výčet prohledávaných údajů je v bublině. #}
 <span class="stitek-hledani-seznamu" aria-hidden="true">Hledat v seznamu</span>
 <input type="search" name="q" value="{{ request.query_params.get('q', '') }}" placeholder="{{ placeholder }}"
        aria-label="Hledat jen v tomto seznamu" title="Hledá jen v tomto seznamu{% if napoveda %}: {{ napoveda }}{% endif %}"

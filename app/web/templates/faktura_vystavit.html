@@ -13,8 +13,7 @@
 {% endblock %}
 {% block content %}
 {% if not okno %}
-{# Návrh 11 (#263): vystavení dokladu jako stránka – hlava jako stránky Přidat; kontext doplní počet položek a celkem #}
-{% call pridat.hlava(zakazka, 'Vystavit ' ~ nazev) %} · {{ zakazka.polozky|length|polozek }} · <strong>{{ rek.celkem|penize }} {{ nast.mena }}</strong>{% endcall %}
+{{ pridat.skryty_nadpis('Vystavit ' ~ nazev) }}
 {% else %}
 <div class="nadpis-radek">
   <h1>Vystavit {{ nazev }}
@@ -44,6 +43,7 @@
   <div class="uprava-panely">
     <fieldset class="panel">
       <legend>Doklad a úhrada</legend>
+      {% if not okno %}<p class="tlumene souhrn-dokladu">{{ zakazka.polozky|length|polozek }} · <strong>{{ rek.celkem|penize }} {{ nast.mena }}</strong></p>{% endif %}
       {# #55: typ dokladu se volí tlačítkem v detailu zakázky, tady se už nepřepíná #}
       <input type="hidden" name="typ" value="{{ typ }}">
       {# #15: předpona řady je pevná (rok podle data vystavení), přepsat jde jen pořadové číslo #}

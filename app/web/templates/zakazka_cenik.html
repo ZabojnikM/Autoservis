@@ -42,8 +42,7 @@
 {% endif %}{% endblock %}
 {% block content %}
 {% if not okno %}
-{% set co = 'Přidat práci' if typ_okna == 'prace' else 'Přidat materiál' %}
-{{ pridat.hlava(zakazka, co, 'z ceníku') }}
+{{ pridat.skryty_nadpis(nadpis_okna) }}
 <div class="stranka-pridat okno-cenik formular prijem siroky" data-bez-potvrzeni>
   {% if hlaseni_chyba %}<p class="chyba" role="alert">{{ hlaseni_chyba }}</p>{% endif %}
   <div class="radek-hledani-okna">

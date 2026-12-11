@@ -13,7 +13,7 @@
 </head>
 <body>
   {# jedna horní lišta: vlevo menu, uprostřed logo a název firmy (Nastavení → Horní lišta),
-     vpravo hledání a ozubené kolo (Nastavení) #}
+     vpravo vzhled, nápověda a Nastavení #}
   {% set lista = lista if lista is defined else {'nazev': 'Autoservis', 'logo': ''} %}
   <header class="horni-lista jedna-lista">
     <nav class="menu{% if lista.sprava_dat and lista.statistiky %} menu-husta{% endif %}" aria-label="Hlavní menu">
@@ -31,12 +31,6 @@
     </nav>
     {% include "_firma.html" %}
     <div class="lista-vpravo">
-      <form action="/hledat" method="get" class="hledani" role="search">
-        <input type="search" name="q" value="{{ hledany_text if hledany_text is defined else '' }}"
-               placeholder="Celý servis: SPZ, VIN, jméno, zakázka…" aria-label="Hledat v celém servisu"
-               title="Hledá v celém servisu: vozidla (SPZ, VIN), zákazníci a zakázky"
-               accesskey="f">
-      </form>
       <button type="button" class="ozubene-kolo" id="prepinac-vzhledu" aria-label="Tmavý režim"
               aria-pressed="false" title="Zapnout tmavý režim" hidden>
         <svg class="ikona-mesic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
