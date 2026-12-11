@@ -4,8 +4,8 @@
 {% block title %}Materiál{% endblock %}
 {# Návrh 11, etapa 4 (#264): vlevo Nový materiál, Import LKQ, Katalog, Zobrazit i vyřazené a zkratky #}
 {% block akce %}
-  <a href="/cenik/nova" role="button" data-okno data-insert title="Klávesa Insert">Nový materiál</a>
-  <a href="/cenik/import" role="button" class="secondary outline" data-okno
+  <a href="/cenik/nova" role="button" data-formular data-insert title="Klávesa Insert">Nový materiál</a>
+  <a href="/cenik/import" role="button" class="secondary outline" data-formular
      title="Načíst dodací list LKQ (CSV nebo PDF) – aktualizuje ceny v ceníku a založí chybějící díly">Import LKQ</a>
   {% if katalogy %}
   {# #62: přepínač katalogů – výběr si pamatuje prohlížeč (cookie), platí i pro okno Přidat materiál v zakázce #}
@@ -46,7 +46,7 @@
   </tr></thead>
   <tbody>
   {% for p in polozky %}
-    <tr data-otevrit="/cenik/{{ p.id }}/upravit" data-upravit="/cenik/{{ p.id }}/upravit" data-okno
+    <tr data-otevrit="/cenik/{{ p.id }}/upravit" data-upravit="/cenik/{{ p.id }}/upravit" data-formular
         class="{% if not p.aktivni %}vyrazeno{% endif %}{% if zvyraznit == p.id|string %} zvyrazneny{% endif %}">
       <td class="hlavni kod-dilu kod-s-kopii" title="{{ p.kod or '' }}">{% if p.kod %}{{ kopirovat(p.kod, 'kód') }}{% endif %}{{ p.kod|pomlcka }}</td>
       <td title="{{ p.nazev }}">{{ p.nazev }}{% if not p.aktivni %} <span class="tlumene">(vyřazeno)</span>{% endif %}</td>

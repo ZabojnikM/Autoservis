@@ -1,7 +1,7 @@
 """Jinja2 šablony a filtry pro český formát."""
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from fastapi.templating import Jinja2Templates
 
@@ -101,7 +101,24 @@ def _material_prvni(radky) -> list:
     return sorted(radky, key=lambda r: 0 if r.typ == TypPolozky.MATERIAL else 1)
 
 
+def bezpecny_navrat(zpet) -> str | None:
+    """#268: adresa pro návrat (Zrušit / Uložit) – jen cesta uvnitř aplikace, nic ven."""
+    zpet = (zpet or "").strip()
+    if not zpet.startswith("/") or zpet.startswith("//") or "\\" in zpet or any(ord(c) < 32 for c in zpet):
+        return None
+    return zpet
+
+
+def _s_navratem(url: str, navrat) -> str:
+    """#268: adresa formuláře s parametrem `zpet` (odeslání i chyba si návrat podrží)."""
+    navrat = bezpecny_navrat(navrat)
+    if not navrat:
+        return url
+    return f"{url}{'&' if '?' in url else '?'}zpet={quote(navrat, safe='/')}"
+
+
 templates.env.globals["url_s"] = _url_s
+templates.env.filters["s_navratem"] = _s_navratem
 templates.env.filters["material_prvni"] = _material_prvni
 templates.env.filters["datum"] = _datum
 templates.env.filters["datumcas"] = _datumcas

@@ -4,14 +4,14 @@
 {% block title %}PIN – Nastavení{% endblock %}
 {% block akce %}
   {% if okno %}<button type="button" class="zpet" data-zavrit-okno>Zrušit</button>
-  {% else %}<a href="/zakazky" class="zpet" role="button">Zpět</a>{% endif %}
+  {% else %}<a href="{{ navrat or '/zakazky' }}" class="zpet" role="button" data-esc>Zpět</a>{% endif %}
   <hr>
   <button type="submit" form="formular-pin" {% if blokace %}disabled{% endif %}>{{ 'Odemknout' if nastaven else 'Nastavit PIN' }}</button>
-  <p class="tlumene poznamka">Enter = potvrdit · Esc = zavřít</p>
+  <p class="tlumene poznamka">Enter = potvrdit · Esc = zpět</p>
 {% endblock %}
 {% block content %}
 <div class="nadpis-radek"><h1>{{ 'Nastavení je zamčené' if nastaven else 'Nastavte PIN pro Nastavení' }}</h1></div>
-<form method="post" action="/pin" class="formular pin-formular" id="formular-pin" data-bez-potvrzeni
+<form method="post" action="{{ '/pin'|s_navratem(navrat) }}" class="formular pin-formular" id="formular-pin" data-bez-potvrzeni
       {% if okno %}hx-post="/pin" hx-target="#okno-formular-obsah"{% endif %}>
   {% if okno %}<input type="hidden" name="okno" value="1">{% endif %}
   <input type="hidden" name="dalsi" value="{{ dalsi }}">

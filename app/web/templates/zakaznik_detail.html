@@ -5,9 +5,9 @@
   <a href="/zakaznici" role="button" class="zpet">Zpět na zákazníky</a>
   <hr>
   {# nová zakázka na zákazníka bez výběru vozidla – vozidlo jde v okně vybrat (Vybrat nabídne jeho vozidla), nebo nechat prázdné #}
-  <a href="/zakazky/nova?zakaznik_id={{ zakaznik.id }}" role="button" data-okno>Nová zakázka</a>
-  <a href="/zakaznici/{{ zakaznik.id }}/upravit" role="button" class="secondary" data-okno>Upravit zákazníka</a>
-  <a href="/vozidla/nove?zakaznik_id={{ zakaznik.id }}" role="button" class="secondary outline" data-okno>Přidat vozidlo</a>
+  <a href="/zakazky/nova?zakaznik_id={{ zakaznik.id }}" role="button" data-formular>Nová zakázka</a>
+  <a href="/zakaznici/{{ zakaznik.id }}/upravit" role="button" class="secondary" data-formular>Upravit zákazníka</a>
+  <a href="/vozidla/nove?zakaznik_id={{ zakaznik.id }}" role="button" class="secondary outline" data-formular>Přidat vozidlo</a>
   <hr>
   {{ tlacitko_smazat('/zakaznici/%d/smazat' % zakaznik.id, 'Smazat zákazníka',
                      'Opravdu smazat zákazníka %s? Smazání nejde vrátit.' % zakaznik.nazev, nelze_smazat) }}
@@ -71,7 +71,7 @@
         <td class="tlumene">{{ v.vin or '' }}</td>
         <td class="sl-stk">{{ stk(v.termin_stk, v.stav_registru) }}</td>
         <td>{% if posledni %}<a href="/zakazky/{{ posledni.id }}">{{ posledni.cislo }}</a> <span class="tlumene">{{ posledni.datum_prijeti|datum }}</span>{% endif %}</td>
-        <td class="neni-tisk"><a href="/zakazky/nova?vozidlo_id={{ v.id }}" class="maly" data-okno>+ zakázka</a></td>
+        <td class="neni-tisk"><a href="/zakazky/nova?vozidlo_id={{ v.id }}" class="maly" data-formular>+ zakázka</a></td>
       </tr>
     {% endfor %}
     </tbody>
@@ -79,7 +79,7 @@
   </div>
   <div class="stavovy-radek"><span>Vozidel: {{ vozidla_zakaznika|length }}</span></div>
   {% else %}
-  <p class="prazdna-mrizka tlumene">Žádná vozidla. <a href="/vozidla/nove?zakaznik_id={{ k.id }}" data-okno>Přidat vozidlo</a></p>
+  <p class="prazdna-mrizka tlumene">Žádná vozidla. <a href="/vozidla/nove?zakaznik_id={{ k.id }}" data-formular>Přidat vozidlo</a></p>
   {% endif %}
 
 {% elif zalozka == 'zakazky' %}

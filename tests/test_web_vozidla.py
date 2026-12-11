@@ -294,7 +294,7 @@ def test_detail_zakaznika_zalozky_historie():
     r = client.get(f"/zakaznici/{zid}")
     assert "Vozidla (1)" in r.text and "Zakázky (1)" in r.text and "Doklady (0)" in r.text
     # Nová zakázka na zákazníka bez výběru vozidla, bez tlačítek „Otevřít …“, tabulky otevírají jedním klikem
-    assert "1AB2345" in r.text and f'href="/zakazky/nova?zakaznik_id={zid}" role="button" data-okno>Nová zakázka</a>' in r.text
+    assert "1AB2345" in r.text and f'href="/zakazky/nova?zakaznik_id={zid}" role="button" data-formular>Nová zakázka</a>' in r.text
     assert 'data-radek="otevrit">' not in r.text and 'class="striped klik-otevre"' in r.text
     okno = client.get("/zakazky/nova", params={"zakaznik_id": zid, "okno": "1"}).text
     assert 'value="Jana Dvořáková"' in okno and re.search(r'name="spz" value=""', okno)

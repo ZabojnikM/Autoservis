@@ -16,7 +16,7 @@ from app.services import (
     zakazky, zalohy,
 )
 from app.services.strankovani import VELIKOST_STRANKY
-from app.web.sablony import _mnozstvi, templates
+from app.web.sablony import _mnozstvi, bezpecny_navrat, templates
 
 DB = Annotated[Session, Depends(get_session)]
 
@@ -54,7 +54,13 @@ def _udaje_listy(request: Request) -> dict:
 
 def _stranka(request: Request, sablona: str, status_code: int = 200, **kontext) -> HTMLResponse:
     kontext.setdefault("lista", _udaje_listy(request))
+    kontext.setdefault("navrat", _navrat(request))
     return templates.TemplateResponse(request, sablona, kontext, status_code=status_code)
+
+
+def _navrat(request: Request) -> str | None:
+    """#268: kam se formulář vrátí (Zrušit, u úprav i Uložit) – parametr `zpet`, jen cesta uvnitř aplikace."""
+    return bezpecny_navrat(request.query_params.get("zpet"))
 
 
 def _se_zpravou(odpoved: Response, zprava: str | None, chyba: bool = False) -> Response:

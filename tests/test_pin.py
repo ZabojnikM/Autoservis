@@ -27,7 +27,7 @@ def test_prvni_nastaveni_pinu(k, session):
     r = k.get("/nastaveni", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/pin?dalsi=/nastaveni"
     stranka = k.get("/zakazky").text
-    assert 'href="/pin?dalsi=/nastaveni" data-okno' in stranka  # zamčené Nastavení otevře okno PINu
+    assert 'href="/pin?dalsi=/nastaveni" data-formular' in stranka  # #268: zamčené Nastavení otevře stránku PINu
     okno = k.get("/pin", params={"okno": "1"}).text
     assert "Nastavte PIN" in okno and 'name="pin_novy"' in okno and 'hx-post="/pin"' in okno
     r = k.post("/pin", data={"pin_novy": "12a4", "pin_znovu": "12a4", "okno": "1"})

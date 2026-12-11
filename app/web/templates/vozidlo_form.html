@@ -4,7 +4,7 @@
 {% set akce_url = '/vozidla/%d/upravit' % vozidlo.id if vozidlo else '/vozidla/nove' %}
 {% block title %}{{ 'Upravit vozidlo' if vozidlo else 'Nové vozidlo' }}{% endblock %}
 {% block akce %}
-  {{ tlacitka_formulare('formular-vozidla', okno, '/vozidla/%d' % vozidlo.id if vozidlo else '/vozidla') }}
+  {{ tlacitka_formulare('formular-vozidla', okno, navrat or ('/vozidla/%d' % vozidlo.id if vozidlo else '/vozidla')) }}
 {% endblock %}
 {% block content %}
 <div class="nadpis-radek">
@@ -12,7 +12,7 @@
       {% if vozidlo.znacka or vozidlo.model %}<span class="oznaceni tlumene">{{ vozidlo.popis }}</span>{% endif %}{% else %}Nové vozidlo{% endif %}</h1>
 </div>
 
-{{ zacatek_formulare(akce_url, 'formular-vozidla', okno) }}
+{{ zacatek_formulare(akce_url|s_navratem(navrat), 'formular-vozidla', okno) }}
   {% if hodnoty.z_prijmu %}<input type="hidden" name="z_prijmu" value="1">{% endif %}
   <div class="uprava-panely">
     <fieldset class="panel">

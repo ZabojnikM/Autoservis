@@ -1,7 +1,7 @@
 """Webové stránky – cenik (rozděleno z routes.py, #233)."""
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
-from urllib.parse import quote
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -12,7 +12,7 @@ from app.services import (
     ChybaValidace, cenik, cisty_text, katalogy, nastaveni, polozky, zakazky,
 )
 from app.web.spolecne import (
-    DB, HISTORIE, POLE_CENIKU, _adresa_ceniku, _davka, _formular, _formular_ceniku, _karta_ceniku, _katalog, _nova_polozka_ceniku, _okno_ceniku, _po_ulozeni, _presmeruj, _status_formulare, _stranka, _typ_ceniku, _vysledky_okna, _zapamatuj_katalog,
+    DB, HISTORIE, POLE_CENIKU, _adresa_ceniku, _davka, _formular, _navrat, _formular_ceniku, _karta_ceniku, _katalog, _nova_polozka_ceniku, _okno_ceniku, _po_ulozeni, _presmeruj, _status_formulare, _stranka, _typ_ceniku, _vysledky_okna, _zapamatuj_katalog,
 )
 
 router = APIRouter()
@@ -262,7 +262,13 @@ async def cenik_upravit_uloz(request: Request, db: DB, polozka_id: int):
     if okno and z_ceniku:  # karta otevřená z okna Přidat z ceníku → zpět do něj
         return _okno_ceniku(request, db, z_ceniku, q, okno=True, zprava=f"Karta uložena: {polozka.nazev}",
                             typ=polozka.typ)
-    return _po_ulozeni(okno, _adresa_ceniku(cenik.ziskej(db, polozka_id).typ), zprava="Položka ceníku uložena.")
+    # #268: zpět do seznamu, odkud se karta otevřela (hledání, řazení, stránka) a uložený řádek zvýrazněný
+    adresa = _adresa_ceniku(polozka.typ)
+    navrat = _navrat(request)
+    if navrat and urlsplit(navrat).path == adresa:
+        parametry = dict(parse_qsl(urlsplit(navrat).query)) | {"zvyraznit": str(polozka_id)}
+        navrat = f"{adresa}?{urlencode(parametry)}"
+    return _po_ulozeni(okno, navrat or adresa, zprava="Položka ceníku uložena.")
 
 
 @router.post("/cenik/{polozka_id}/smazat")

@@ -8,7 +8,7 @@
   {% if z_ceniku %}
   {{ tlacitka_karty_z_ceniku('prace-form', z_ceniku, q_ceniku, 'prace') }}
   {% else %}
-  {{ tlacitka_formulare('prace-form', okno, '/zakazky/%d#polozky-prace' % radek_zakazky.zakazka_id if radek_zakazky else '/prace') }}
+  {{ tlacitka_formulare('prace-form', okno, '/zakazky/%d#polozky-prace' % radek_zakazky.zakazka_id if radek_zakazky else navrat or '/prace') }}
   {% endif %}
   {% if polozka and not z_ceniku and not radek_zakazky %}
   <form method="post" action="/prace/{{ polozka.id }}/smazat" class="smazat"
@@ -28,7 +28,7 @@
 </div>
 {% endif %}
 
-{{ zacatek_formulare(akce_url, 'prace-form', okno, 'uzky') }}
+{{ zacatek_formulare(akce_url|s_navratem(navrat), 'prace-form', okno, 'uzky') }}
   <input type="hidden" name="typ" value="prace">
   {{ skryta_pole_z_ceniku(z_ceniku, q_ceniku) }}
   {{ radek_zakazky_pole(radek_zakazky) }}

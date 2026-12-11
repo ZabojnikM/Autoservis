@@ -13,7 +13,7 @@ from app.services import (
 )
 from app.web.sablony import templates
 from app.web.spolecne import (
-    DB, ROK_SEKUND, _davka, _formular, _najdi, _po_ulozeni, _presmeruj, _presmeruj_s_chybou, _status_formulare, _stranka, _udaje_listy, _vybrany_rok,
+    DB, ROK_SEKUND, _davka, _formular, _navrat, _najdi, _po_ulozeni, _presmeruj, _presmeruj_s_chybou, _status_formulare, _stranka, _udaje_listy, _vybrany_rok,
 )
 
 router = APIRouter()
@@ -219,7 +219,7 @@ async def faktura_uhrada(request: Request, db: DB, faktura_id: int):
     except ChybaValidace as e:
         db.rollback()
         return _formular_uhrady(request, db, faktura_id, data, okno, e)
-    return _po_ulozeni(okno, f"/faktury/{faktura_id}", zprava="Úhrada zapsána.")
+    return _po_ulozeni(okno, _navrat(request) or f"/faktury/{faktura_id}", zprava="Úhrada zapsána.")
 
 
 @router.post("/uhrady/{uhrada_id}/smazat")

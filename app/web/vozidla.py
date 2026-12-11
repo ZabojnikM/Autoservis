@@ -13,7 +13,7 @@ from app.services import (
     zakazky,
 )
 from app.web.spolecne import (
-    DB, LIMIT_OKNA, PANEL_ZAKAZNIKA, POLE_VOZIDLA, POLE_ZAKAZNIKA, _davka, _formular, _hodnoty_zakaznika, _iso, _najdi, _po_ulozeni, _presmeruj, _presmeruj_s_chybou, _s_predponou, _status_formulare, _stranka,
+    DB, LIMIT_OKNA, PANEL_ZAKAZNIKA, POLE_VOZIDLA, POLE_ZAKAZNIKA, _davka, _formular, _navrat, _hodnoty_zakaznika, _iso, _najdi, _po_ulozeni, _presmeruj, _presmeruj_s_chybou, _s_predponou, _status_formulare, _stranka,
 )
 
 router = APIRouter()
@@ -172,7 +172,7 @@ async def vozidlo_upravit_uloz(request: Request, db: DB, vozidlo_id: int):
         db.rollback()
         return _formular_vozidla(request, vozidla.ziskej(db, vozidlo_id), data,
                                  _zakaznik_z_formulare(db, data), okno, e)
-    return _po_ulozeni(okno, f"/vozidla/{vozidlo_id}", zprava="Vozidlo uloženo.")
+    return _po_ulozeni(okno, _navrat(request) or f"/vozidla/{vozidlo_id}", zprava="Vozidlo uloženo.")
 
 
 @router.post("/vozidla/{vozidlo_id}/smazat", response_class=HTMLResponse)

@@ -58,14 +58,19 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
   (Návrh 11, #264). Tabulka začíná hned pod menu, počet záznamů je ve stavovém řádku dole.
   Klik na **hlavičku sloupce** seřadí (znovu = opačně), hledání filtruje **při psaní**, zobrazí se 100 řádků
   a další přes **Načíst další / Načíst vše** ve stavovém řádku. Text se řadí podle české abecedy.
-- Formuláře ze seznamů a karet (nová zakázka, vozidlo, zákazník, ceník) se otevírají jako **okno**
-  nad stránkou; Esc = Zrušit (při neuložených změnách se zeptá). Ctrl+klik otevře formulář jako celou stránku.
+- Formuláře ze seznamů a karet (nová zakázka, vozidlo, zákazník, materiál, práce, úprava řádku ceníku,
+  úhrada faktury, akce v Příjmu, PIN) se otevírají jako **stránka**, ne okno (Návrh 11, #268).
+  **Zrušit** vlevo nahoře i **Esc** vrátí tam, odkud jste formulář otevřeli (při neuložených změnách se zeptá).
+  Uložení úprav vrátí také zpět; úprava materiálu nebo práce vrátí do seznamu se stejným hledáním a uložený řádek
+  zvýrazní. Nová zakázka po uložení otevře zakázku, nové vozidlo kartu vozidla. **Nová zakázka** je jen
+  v seznamu zakázek a na kartě vozidla a zákazníka, v detailu zakázky ne.
 - Z **detailu zakázky** se vše otevírá jako **stránka** (Návrh 11, #263): přidání materiálu a práce, úprava položky,
   Upravit zakázku a vystavení dokladu. Nahoře je cesta (Zakázky / číslo / co), nadpis a SPZ · vozidlo · zákazník.
   Vlevo nahoře je **Zrušit** / **Zpět na zakázku**, **Esc** dělá totéž i z pole
   (při neuložených změnách ve formuláři se zeptá). Po uložení se vrátíte na **stejnou zakázku** a nahoře se ukáže
-  hláška („Přidáno: Olejový filtr (1 ks)“, „Vystaven doklad …“). Okna zůstávají jen pro potvrzení a PIN.
-- Ve formulářích **Enter přejde na další pole**, **Ctrl+Enter uloží**. Ve víceřádkovém popisu je Enter nový řádek (Tab = další pole).
+  hláška („Přidáno: Olejový filtr (1 ks)“, „Vystaven doklad …“). Okénka zůstávají jen pro potvrzení a nápovědu.
+- Ve formulářích **Enter přejde na další pole**, **Tab / Shift+Tab** další a předchozí pole, **Ctrl+Enter uloží**
+  a vrátí zpět, **Esc** = Zrušit, šipky ←/→ jen posouvají kurzor v poli, Insert nic nedělá. Ve víceřádkovém popisu je Enter nový řádek (Tab = další pole).
 - Stránka **Přidat materiál z ceníku** po otevření ukáže **30 nejpoužívanějších dílů** (sloupec Použito). Při hledání je přesná shoda kódu nahoře, pak díly podle počtu použití. Díly použité aspoň 3× jsou světle podbarvené, pod čarou „Méně používané díly“ jsou díly použité 1–2× a nepoužité.
 - Na stránce **Přidat materiál z ceníku** Enter v hledání **vloží díl**, když se text přesně shoduje s jeho kódem (velikost písmen a mezery nevadí). Jinak otevře **Nový materiál** s kódem z hledání. Řádek vybraný šipkami vloží Enter jako dřív.
 - V mřížce položek **Delete** odebere vybraný řádek (s potvrzením).
@@ -299,7 +304,7 @@ Aplikace tiskne jen tyto doklady:
 
 ## Zabezpečení (#219, #220)
 
-- **PIN pro Nastavení:** ozubené kolo (Nastavení) otevře okno pro PIN; bez PINu se do Nastavení (údaje servisu,
+- **PIN pro Nastavení:** ozubené kolo (Nastavení) otevře stránku pro PIN (Enter odemkne, Esc zpět); bez PINu se do Nastavení (údaje servisu,
   zálohy a jejich stažení, aktualizace, klíče pro boty, registr) nedostanete ani přímou adresou. Ostatní práce
   (zakázky, doklady, mazání, Statistiky, Správa dat) PIN nepotřebuje.
   - Při prvním kliknutí na Nastavení aplikace vyzve k vytvoření PINu (4–12 číslic, 2× zadat).

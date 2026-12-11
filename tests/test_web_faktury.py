@@ -29,8 +29,8 @@ def test_faktura_cely_tok():
     assert tlacitka == [
         "Zpět", "Vystavit fakturu", "Vyúčtování",
         "Z ceníku", "Nový materiál",
-        "Z ceníku", "Nová práce", "Upravit zakázku", "Tisk / PDF", "Nová zakázka",
-    ]
+        "Z ceníku", "Nová práce", "Upravit zakázku", "Tisk / PDF",
+    ]  # #268: Nová zakázka jen v seznamu zakázek
     assert 'class="zmena-stavu neni-tisk" role="group" aria-label="Stav zakázky"' in akce
     assert 'data-potvrdit-ano="Zavřít bez dokladu"' in akce
     assert 'class="stav-zakazky-detail"' in detail_zakazky and 'class="stav-zakazky-detail"' not in akce
@@ -159,7 +159,7 @@ def test_uhrada_v_okne():
                     follow_redirects=False)
     fid = _doklad_z(r).rsplit("/", 1)[1]
     detail = client.get(f"/faktury/{fid}").text
-    assert f'href="/faktury/{fid}/uhrady/nova" role="button" data-okno' in detail
+    assert f'href="/faktury/{fid}/uhrady/nova" role="button" data-formular' in detail  # #268: stránka
     _je_okno(client.get(f"/faktury/{fid}/uhrady/nova", params={"okno": "1"}), f"/faktury/{fid}/uhrady")
     r = client.post(f"/faktury/{fid}/uhrady", data={"castka": "999999", "okno": "1"})
     assert r.status_code == 200 and "vyšší" in r.text and "<html" not in r.text

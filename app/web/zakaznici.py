@@ -9,7 +9,7 @@ from app.services import (
     ChybaValidace, cisty_text, faktury, nastaveni, polozky, zakaznici,
 )
 from app.web.spolecne import (
-    DB, LIMIT_OKNA, POLE_ZAKAZNIKA, _davka, _formular, _po_ulozeni, _presmeruj, _presmeruj_s_chybou, _status_formulare, _stranka,
+    DB, LIMIT_OKNA, POLE_ZAKAZNIKA, _davka, _formular, _navrat, _po_ulozeni, _presmeruj, _presmeruj_s_chybou, _status_formulare, _stranka,
 )
 
 router = APIRouter()
@@ -124,7 +124,7 @@ async def zakaznik_upravit_uloz(request: Request, db: DB, zakaznik_id: int):
     except ChybaValidace as e:
         db.rollback()
         return _formular_zakaznika(request, zakaznici.ziskej(db, zakaznik_id), data, okno, e)
-    return _po_ulozeni(okno, f"/zakaznici/{zakaznik_id}", zprava="Zákazník uložen.")
+    return _po_ulozeni(okno, _navrat(request) or f"/zakaznici/{zakaznik_id}", zprava="Zákazník uložen.")
 
 
 @router.post("/zakaznici/{zakaznik_id}/smazat", response_class=HTMLResponse)

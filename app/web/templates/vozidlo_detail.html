@@ -4,8 +4,8 @@
 {% block akce %}
   <a href="/vozidla" role="button" class="zpet">Zpět na vozidla</a>
   <hr>
-  <a href="/zakazky/nova?vozidlo_id={{ vozidlo.id }}" role="button" data-okno>Nová zakázka</a>
-  <a href="/vozidla/{{ vozidlo.id }}/upravit" role="button" class="secondary" data-okno>Upravit vozidlo</a>
+  <a href="/zakazky/nova?vozidlo_id={{ vozidlo.id }}" role="button" data-formular>Nová zakázka</a>
+  <a href="/vozidla/{{ vozidlo.id }}/upravit" role="button" class="secondary" data-formular>Upravit vozidlo</a>
   <a href="/vozidla/{{ vozidlo.id }}/tisk?zalozka={{ zalozka }}&amp;tisk=1" target="_blank" rel="noopener"
      role="button" class="secondary outline tlacitko-tisk" title="Karta vozidla A4 – tisk nebo uložení do PDF">Tisk / PDF</a>
   <hr>

@@ -11,7 +11,7 @@
   {% if prvni %}
   {% set a = prvni.akce %}
   <p class="nadpis-akci vybrany-prijem">Vybraný řádek · <span class="spz mala" data-spz-vybraneho>{{ prvni.navsteva.spz or '–' }}</span></p>
-  <a href="{{ a[1] if a else '#' }}" role="button" class="akce-prijmu" data-akce-prijmu {% if a and a[2] %}data-okno{% endif %}
+  <a href="{{ a[1] if a else '#' }}" role="button" class="akce-prijmu" data-akce-prijmu {% if a and a[2] %}data-formular{% endif %}
      {% if not a %}hidden{% endif %}>{{ a[0] if a else '' }}</a>
   <p class="tlumene poznamka" data-bez-akce {% if a %}hidden{% endif %}>Konflikt SPZ / VIN – nejdřív opravte záznam v databázi.</p>
   <button type="button" class="secondary" data-radek="otevrit">Otevřít příjem</button>

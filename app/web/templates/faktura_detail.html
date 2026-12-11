@@ -12,7 +12,7 @@
   </form>
   <hr>
   {% elif f.zbyva != 0 %}
-  <a href="/faktury/{{ f.id }}/uhrady/nova" role="button" data-okno>Zapsat úhradu</a>
+  <a href="/faktury/{{ f.id }}/uhrady/nova" role="button" data-formular>Zapsat úhradu</a>
   <hr>
   {% endif %}
   <a href="/faktury/{{ f.id }}/tisk?tisk=1" target="_blank" role="button" class="secondary outline tlacitko-tisk">Tisk / PDF</a>
@@ -99,7 +99,7 @@
   {% else %}<p class="tlumene">Zatím žádné úhrady.</p>{% endif %}
 
   {% if f.zbyva != 0 and f.typ == 'faktura' %}
-  <p class="neni-tisk"><a href="/faktury/{{ f.id }}/uhrady/nova" data-okno>+ Zapsat úhradu</a>
+  <p class="neni-tisk"><a href="/faktury/{{ f.id }}/uhrady/nova" data-formular>+ Zapsat úhradu</a>
     <span class="tlumene">(zbývá {{ f.zbyva|penize }} {{ f.mena }})</span></p>
   {% endif %}
 </article>

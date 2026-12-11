@@ -3,13 +3,13 @@
 {# Zápis úhrady k dokladu (i částečné; záporná částka = vrácení peněz). #}
 {% block title %}Úhrada – {{ f.cislo }}{% endblock %}
 {% block akce %}
-  {{ tlacitka_formulare('formular-uhrady', okno, '/faktury/%d' % f.id, ok='Zapsat úhradu') }}
+  {{ tlacitka_formulare('formular-uhrady', okno, navrat or '/faktury/%d' % f.id, ok='Zapsat úhradu') }}
 {% endblock %}
 {% block content %}
 <div class="nadpis-radek">
   <h1>Zapsat úhradu <span class="oznaceni">{{ f.nazev_typu }} {{ f.cislo }} · {{ f.odb_nazev or 'bez odběratele' }}</span></h1>
 </div>
-{{ zacatek_formulare('/faktury/%d/uhrady' % f.id, 'formular-uhrady', okno, 'uzky') }}
+{{ zacatek_formulare(('/faktury/%d/uhrady' % f.id)|s_navratem(navrat), 'formular-uhrady', okno, 'uzky') }}
   <fieldset class="panel">
     <legend>Úhrada</legend>
     <p class="stav-panelu">Celkem {{ f.celkem|penize }} {{ f.mena }} · uhrazeno {{ f.uhrazeno|penize }} ·

@@ -176,7 +176,7 @@ function obnovAkciPrijmu() {
   if (!url) return;
   odkaz.href = url;
   odkaz.textContent = tr.dataset.akceText;
-  odkaz.toggleAttribute("data-okno", tr.dataset.akceOkno === "1");
+  odkaz.toggleAttribute("data-formular", tr.dataset.akceOkno === "1");
 }
 document.addEventListener("DOMContentLoaded", obnovTlacitkaRadku);
 // seznam vyměněný přes HTMX (hledání, řazení): vybraný řádek už neplatí
@@ -211,8 +211,7 @@ document.addEventListener("click", (e) => {
     const cil = cilRadku(tr, "otevrit");
     if (!cil) return;
     if (e.ctrlKey || e.metaKey) window.open(cil, "_blank");
-    else if (tr.hasAttribute("data-okno") && !formularNaStrance()) otevriOkno(cil);
-    else window.location.href = cil;
+    else window.location.href = tr.hasAttribute("data-formular") ? sNavratem(cil) : cil;
   }
 });
 document.addEventListener("dblclick", (e) => {
@@ -221,9 +220,24 @@ document.addEventListener("dblclick", (e) => {
   if (tr.hasAttribute("data-pridat")) { pridejRadek(tr); return; }  // okno Přidat z ceníku
   if (tr.hasAttribute("data-historie")) { prepniOznaceni(tr); return; }  // okno Z historie (#188)
   const cil = cilRadku(tr, "otevrit");
-  // řádek s data-okno (např. ceník) se dvojklikem otevře jako okno
-  if (cil && tr.hasAttribute("data-okno") && !formularNaStrance()) otevriOkno(cil);
-  else if (cil) window.location.href = cil;
+  // řádek s data-formular (materiál, práce) otevře stránku úpravy s návratem do seznamu (#268)
+  if (cil) window.location.href = tr.hasAttribute("data-formular") ? sNavratem(cil) : cil;
+});
+
+// ---- Návrh 11, etapa 6 (#268): formuláře jsou stránky místo oken.
+// Odkaz nebo řádek s data-formular otevře stránku formuláře a přidá `zpet` = aktuální stránka
+// (seznam i s hledáním a řazením). Zrušit / Esc a u úprav i Uložit se pak vrátí sem.
+function sNavratem(url) {
+  const adresa = new URL(url, window.location.href);
+  if (adresa.origin !== window.location.origin || adresa.searchParams.has("zpet")) return url;
+  adresa.searchParams.set("zpet", window.location.pathname + window.location.search);
+  return adresa.pathname + adresa.search + adresa.hash;
+}
+document.addEventListener("click", (e) => {
+  const odkaz = e.target.closest("a[data-formular]");
+  if (!odkaz || e.defaultPrevented || e.ctrlKey || e.shiftKey || e.metaKey || e.button) return;
+  e.preventDefault();
+  window.location.href = sNavratem(odkaz.getAttribute("href"));
 });
 
 // ---- Formulář jako okno (nová zakázka, úprava zakázky) – jako okna ve starém systému.
@@ -426,7 +440,7 @@ function otevriRadekKlavesnici(tr) {
   }
   const cil = cilRadku(tr, "otevrit");
   if (!cil) return;
-  if (tr.hasAttribute("data-okno") && !formularNaStrance()) otevriOkno(cil); else location.href = cil;
+  location.href = tr.hasAttribute("data-formular") ? sNavratem(cil) : cil;
 }
 // ←/→ na seznamu: sousední záložka hlavního menu, za poslední zase první (jen na těchto seznamech)
 const ZALOZKY_MENU = ["/zakazky", "/vozidla", "/zakaznici", "/cenik", "/prace", "/faktury", "/prijem"];
@@ -463,7 +477,7 @@ const RADKY_NAPOVEDY = {
     ["↑  ↓", "vybere řádek"],
     ["Enter", "otevře vybraný řádek"],
     ["←  →", "další a předchozí záložka menu, dokola"],
-    ["Insert", "nový záznam"],
+    ["Insert", "otevře stránku nového záznamu"],
     ["Ctrl+N", "totéž co Insert"],
     ["Home / End", "první a poslední řádek"],
     ["Page Up / Page Down", "o deset řádků"],
@@ -520,8 +534,9 @@ const RADKY_NAPOVEDY = {
   ],
   formularStranka: [
     ["Enter", "další pole"],
-    ["Ctrl+Enter", "uloží"],
-    ["Esc", "zruší a vrátí zpět; při změnách se zeptá"],
+    ["Tab / Shift+Tab", "další a předchozí pole"],
+    ["Ctrl+Enter", "uloží a vrátí zpět"],
+    ["Esc", "zruší a vrátí tam, odkud jste přišli; při změnách se zeptá"],
   ],
   pridat: [
     ["↑  ↓", "vybere řádek; nad prvním řádkem zpět do hledání"],

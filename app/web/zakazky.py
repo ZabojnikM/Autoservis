@@ -12,7 +12,7 @@ from app.services import (
 )
 from app.web.sablony import _mnozstvi
 from app.web.spolecne import (
-    DB, HISTORIE, PANEL_ZAKAZNIKA, POLE_ZAKAZKY, POLE_ZAKAZNIKA, _davka, _formular, _hodnoty_zakaznika, _iso, _karta_ceniku, _najdi, _nova_polozka_ceniku, _okno_ceniku, _po_ulozeni, _po_ulozeni_okna, _presmeruj, _presmeruj_s_chybou, _s_predponou, _status_formulare, _stranka, _typ_ceniku, _vybrany_rok, _zapamatuj_katalog,
+    DB, HISTORIE, PANEL_ZAKAZNIKA, POLE_ZAKAZKY, POLE_ZAKAZNIKA, _davka, _formular, _navrat, _hodnoty_zakaznika, _iso, _karta_ceniku, _najdi, _nova_polozka_ceniku, _okno_ceniku, _po_ulozeni, _po_ulozeni_okna, _presmeruj, _presmeruj_s_chybou, _s_predponou, _status_formulare, _stranka, _typ_ceniku, _vybrany_rok, _zapamatuj_katalog,
 )
 
 router = APIRouter()
@@ -439,7 +439,7 @@ async def zakazka_upravit_uloz(request: Request, db: DB, zakazka_id: int):
         return _prijem(request, db, data, chyba=e, status_code=422, okno=okno,
                        zakazka=zakazky.ziskej(db, zakazka_id))
     # z okna: zůstat na stránce, odkud se okno otevřelo
-    return _po_ulozeni(okno, f"/zakazky/{zakazka_id}", zprava="Zakázka uložena.")
+    return _po_ulozeni(okno, _navrat(request) or f"/zakazky/{zakazka_id}", zprava="Zakázka uložena.")
 
 
 @router.post("/zakazky/{zakazka_id}/stav")

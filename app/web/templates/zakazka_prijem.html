@@ -6,7 +6,7 @@
 {% set url = '/zakazky/%d/upravit' % zakazka.id if zakazka else '/zakazky/nova' %}
 {% block title %}{{ 'Upravit ' ~ zakazka.cislo if zakazka else 'Nová zakázka' }}{% endblock %}
 {% block akce %}
-  {{ tlacitka_formulare('formular-prijmu', okno, '/zakazky/%d' % zakazka.id if zakazka else '/zakazky',
+  {{ tlacitka_formulare('formular-prijmu', okno, navrat or ('/zakazky/%d' % zakazka.id if zakazka else '/zakazky'),
                         ok='Uložit' if zakazka else 'Uložit zakázku') }}
   {# #165: smazání zakázky jen tady (úprava), ne v levém sloupci detailu – s potvrzením #}
   {% if zakazka and zakazka.je_otevrena and not zakazka.faktury %}
@@ -27,7 +27,7 @@
   <span class="tlumene oznaceni" title="Číslo se přidělí při uložení">Označení: {{ cislo }}</span>{% endif %}</h1></div>
 {% endif %}
 
-<form method="post" action="{{ url }}" class="formular prijem enter-dalsi" id="formular-prijmu"
+<form method="post" action="{{ url|s_navratem(navrat) }}" class="formular prijem enter-dalsi" id="formular-prijmu"
       {% if okno %}hx-post="{{ url }}" hx-target="#okno-formular-obsah"{% endif %}>
   {% if okno %}<input type="hidden" name="okno" value="1">{% endif %}
   <div class="prijem-panely">

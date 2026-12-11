@@ -47,6 +47,18 @@ Záhlaví ukazuje stav a číslo zakázky. Nadpisy tabulek obsahují počet polo
 Přidání materiálu a práce, úprava položky, Upravit zakázku a vystavení dokladu jsou z detailu zakázky stránky
 (okna zůstávají jen pro potvrzení a PIN). Po uložení se stránka vrací na detail zakázky s hláškou nahoře.
 
+### Formuláře ze seznamů a karet jako stránky (etapa 6, #268)
+
+Nová zakázka, vozidlo, zákazník, materiál a práce, úprava vozidla, zákazníka a řádku ceníku, Zapsat úhradu,
+Import LKQ, akce v Příjmu i PIN pro Nastavení jsou stránky s levým sloupcem (Zrušit nahoře, pod čarou Uložit).
+Okénka zůstávají jen pro potvrzení (Ano / Ne) a nápovědu kláves.
+
+- Odkaz nebo řádek s `data-formular` otevře stránku a `app.js` (`sNavratem`) přidá `zpet` = aktuální adresa
+  (seznam i s hledáním a řazením). Server bere jen cesty uvnitř aplikace (`bezpecny_navrat`), jinak výchozí návrat.
+- Zrušit a Esc vedou na `zpet`; formulář si ho drží v adrese odeslání, takže platí i po chybě.
+  Uložení úprav (vozidlo, zákazník, zakázka, úhrada, ceník) vrací na `zpet`, seznam ceníku navíc zvýrazní řádek.
+- V detailu zakázky už není tlačítko Nová zakázka (jen seznam zakázek a karty vozidla a zákazníka).
+
 Stránky Přidat (ceník, historie, LKQ, práce) sdílejí makra v `_pridat_makra.html`:
 
 - nahoře `.str-hlava`: drobečky `.drobky` (Zakázky / číslo / co), nadpis se zdrojem `.h1-zdroj` a `.str-kontext`

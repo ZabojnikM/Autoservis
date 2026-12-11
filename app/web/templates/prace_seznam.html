@@ -4,7 +4,7 @@
 {% block title %}Ceník prací{% endblock %}
 {# Návrh 11, etapa 4 (#264): vlevo Nová práce, Zobrazit i vyřazené a zkratky; nad tabulkou bez hlavy stránky #}
 {% block akce %}
-  <a href="/prace/nova" role="button" data-okno data-insert title="Klávesa Insert">Nová práce</a>
+  <a href="/prace/nova" role="button" data-formular data-insert title="Klávesa Insert">Nová práce</a>
   <hr>
   <p class="nadpis-akci">Zobrazit</p>
   <label class="akce-zaskrtavatko"><input type="checkbox" name="neaktivni" value="1" form="filtr-praci" {% if neaktivni %}checked{% endif %}
@@ -31,7 +31,7 @@
   <tbody>
   {% for p in polozky %}
     {% set cena = p.cena %}
-    <tr data-otevrit="/prace/{{ p.id }}/upravit" data-upravit="/prace/{{ p.id }}/upravit" data-okno
+    <tr data-otevrit="/prace/{{ p.id }}/upravit" data-upravit="/prace/{{ p.id }}/upravit" data-formular
         class="{% if not p.aktivni %}vyrazeno{% endif %}{% if zvyraznit == p.id|string %} zvyrazneny{% endif %}">
       <td class="hlavni">{{ p.kod|pomlcka }}</td>
       <td title="{{ p.nazev }}">{{ p.nazev }}{% if not p.aktivni %} <span class="tlumene">(vyřazeno)</span>{% endif %}</td>
