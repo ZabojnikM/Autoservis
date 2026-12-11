@@ -337,7 +337,7 @@ document.addEventListener("htmx:afterSettle", (e) => e.detail.target.querySelect
 // ---- Formuláře s třídou enter-dalsi: Enter v poli přejde na další pole (formulář neodešle), jako ve starém systému.
 document.addEventListener("keydown", (e) => {
   const pole = e.target, form = pole.closest && pole.closest("form.enter-dalsi");
-  if (!form || e.key !== "Enter" || pole.tagName === "TEXTAREA" || pole.type === "submit" || pole.tagName === "BUTTON") return;
+  if (!form || e.key !== "Enter" || pole.tagName === "TEXTAREA" || pole.type === "submit" || pole.tagName === "BUTTON" || pole.tagName === "SUMMARY") return;
   e.preventDefault();
   const prvky = [...form.querySelectorAll("input:not([type=hidden]):not([readonly]), select, textarea")]
     .filter((p) => !p.disabled && p.offsetParent !== null && p.type !== "checkbox" && p.type !== "radio");

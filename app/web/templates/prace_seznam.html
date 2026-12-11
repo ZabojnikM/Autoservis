@@ -33,7 +33,7 @@
     <tr data-otevrit="/prace/{{ p.id }}/upravit" data-upravit="/prace/{{ p.id }}/upravit" data-formular
         class="{% if not p.aktivni %}vyrazeno{% endif %}{% if zvyraznit == p.id|string %} zvyrazneny{% endif %}">
       <td class="hlavni">{{ p.kod|pomlcka }}</td>
-      <td title="{{ p.nazev }}">{{ p.nazev }}{% if not p.aktivni %} <span class="tlumene">(vyřazeno)</span>{% endif %}</td>
+      <td title="{{ p.nazev }}"><a href="/prace/{{ p.id }}/upravit" data-formular>{{ p.nazev }}</a>{% if not p.aktivni %} <span class="tlumene">(vyřazeno)</span>{% endif %}</td>
       <td class="tlumene">{{ p.jednotka }}</td>
       <td class="cislo{% if not nast.platce_dph %} castka-hlavni{% endif %}">{{ cena|penize }}</td>
       {% if nast.platce_dph %}
@@ -45,7 +45,7 @@
   </tbody>
 </table>
 </div>
-{{ stavovy_radek(stranka, 'Klik na řádek otevře kartu práce') }}
+{{ stavovy_radek(stranka) }}
 {% else %}
 <p class="tlumene prazdna-mrizka">{% if q %}Nic nenalezeno.{% else %}Ceník prací je zatím prázdný.{% endif %}</p>
 {% endif %}

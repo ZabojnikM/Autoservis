@@ -33,49 +33,36 @@
   <thead><tr>
     {{ zahlavi('cislo', 'Číslo', stranka) }}{{ zahlavi('vystaveno', 'Vystaveno', stranka) }}{% if zobrazit_splatnost %}{{ zahlavi('splatnost', 'Splatnost', stranka) }}{% endif %}
     {{ zahlavi('odberatel', 'Odběratel', stranka) }}{{ zahlavi('vozidlo', 'Vozidlo', stranka) }}
-    {{ zahlavi('celkem', 'Celkem', stranka, 'cislo') }}{{ zahlavi('zbyva', 'Zbývá', stranka, 'cislo') }}{{ zahlavi('stav', 'Stav', stranka) }}<th>Tisk</th>
+    {{ zahlavi('celkem', 'Celkem', stranka, 'cislo') }}<th>Tisk</th>
   </tr></thead>
   <tbody>
   {% for f in faktury %}
-    {% if f.je_volne_misto %}
-    {# #15: místo smazaného dokladu – číslo jde znovu použít při vystavení #}
-    <tr class="volne-misto" title="Doklad s tímto číslem byl smazán – číslo jde ručně použít při vystavení">
-      <td class="hlavni doklad-{{ f.typ }}">{{ f.cislo }}{% if f.typ == 'vyuctovani' %} <span class="tlumene">vyúčt.</span>{% endif %}</td>
-      <td>{{ f.datum_vystaveni|datum }}</td>
-      {% if zobrazit_splatnost %}<td></td>{% endif %}
-      <td class="tlumene">Volné po smazání</td>
-      <td></td><td></td><td></td><td></td><td></td>
-    </tr>
-    {% else %}
-    <tr class="doklad-{{ f.stav }}" data-otevrit="/faktury/{{ f.id }}">
+    <tr data-otevrit="/faktury/{{ f.id }}">
       <td class="hlavni doklad-{{ f.typ }}"><a href="/faktury/{{ f.id }}">{{ f.cislo }}</a>
-        {% if f.typ == 'vyuctovani' %}<span class="tlumene">vyúčt.</span>{% endif %}</td>
+        {% if f.typ == 'vyuctovani' %}<span class="tlumene">vyúčt.</span>{% endif %}
+          {% if f.stornovano %}<span class="stav-dokladu stav-dokladu-stornovano">Stornováno</span>{% endif %}</td>
       <td>{{ f.datum_vystaveni|datum }}</td>
       {% if zobrazit_splatnost %}<td>{% if f.typ == 'faktura' %}{{ f.datum_splatnosti|datum }}{% else %}{{ none|pomlcka }}{% endif %}</td>{% endif %}
       <td>{{ f.odb_nazev|pomlcka }}</td>
       <td>{% if f.spz %}{{ spz(f.spz) }}{% else %}{{ none|pomlcka }}{% endif %}</td>
       <td class="cislo castka-hlavni">{{ f.celkem|penize }}</td>
-      <td class="cislo">{% if f.zbyva %}{{ f.zbyva|penize }}{% else %}{{ none|pomlcka }}{% endif %}</td>
-      <td><span class="stav-dokladu stav-dokladu-{{ f.stav }}">{{ f.nazev_stavu }}</span></td>
       <td>{{ stav_tisku(f) }} <a href="/faktury/{{ f.id }}/pdf" class="odkaz-pdf" target="_blank" rel="noopener"
              title="Otevřít PDF {{ f.cislo }}.pdf v nové záložce">PDF</a></td>
     </tr>
-    {% endif %}
   {% endfor %}
   </tbody>
   <tfoot><tr>
     <td colspan="{{ 5 if zobrazit_splatnost else 4 }}">Součet za {{ souhrn.pocet }} dokladů{% if stranka.dalsi is not none %} (všechny, i nenačtené){% endif %}</td>
-    <td class="cislo">{{ souhrn.celkem|penize }}</td>
-    <td class="cislo"><strong>{{ souhrn.zbyva|penize }}</strong></td>
-    <td>{{ nast.mena }}</td><td></td>
+    <td class="cislo">{{ souhrn.celkem|penize }} {{ nast.mena }}</td>
+    <td></td>
   </tr></tfoot>
 </table>
 </div>
-{{ stavovy_radek(stranka, 'Klik na řádek otevře doklad') }}
+{{ stavovy_radek(stranka) }}
 {% else %}
 <div class="prazdna-mrizka">
 <p class="tlumene">{% if q %}Nic nenalezeno.{% else %}Žádné doklady.{% endif %}</p>
-<p class="tlumene">Doklad se vystavuje z hotové zakázky tlačítkem <strong>Vystavit fakturu</strong> nebo <strong>Vyúčtování</strong>.</p>
+<p class="tlumene">Doklad se vystavuje z hotové zakázky tlačítkem <strong>Faktura</strong> nebo <strong>Vyúčtování</strong>.</p>
 </div>
 {% endif %}
 </div>

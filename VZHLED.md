@@ -26,7 +26,7 @@ Mění se jen vzhled a umístění ovládacích prvků. Funkce, texty tlačítek
 Stejné pořadí na každé obrazovce, shora dolů:
 
 1. **Zpět** / **Zrušit** – bez rámečku, tučně, se šipkou ‹ (šipka se nečte čtečkou obrazovky). Esc dělá totéž.
-2. čára, pak **jedna oranžová hlavní akce** (Uložit, Zapsat úhradu, Nová zakázka …).
+2. čára, pak **jedna hlavní akce** (Uložit, Nová zakázka …).
 3. Skupiny dalších akcí (Tisk/PDF, odkazy na související doklady …), oddělené čarou, případně s nadpisem `.nadpis-akci`.
 4. **Smazat** úplně dole, za čárkovanou čarou, červeným textem. Když smazat nejde, tlačítko je zakázané
    (čárkovaný rámeček) a pod ním je důvod.
@@ -52,7 +52,7 @@ Přidání materiálu a práce, úprava položky, Upravit zakázku a vystavení 
 
 ### Formuláře ze seznamů a karet jako stránky (etapa 6, #268)
 
-Nová zakázka, vozidlo, zákazník, materiál a práce, úprava vozidla, zákazníka a řádku ceníku, Zapsat úhradu,
+Nová zakázka, vozidlo, zákazník, materiál a práce, úprava vozidla, zákazníka a řádku ceníku,
 Import LKQ, akce v Příjmu i PIN pro Nastavení jsou stránky s levým sloupcem (Zrušit nahoře, pod čarou Uložit).
 Okénka slouží pro potvrzení (Ano / Ne), výběr z databáze ve formuláři a nápovědu kláves (F1).
 

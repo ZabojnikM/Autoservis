@@ -95,6 +95,12 @@ legend { font-weight: 600; }
 .mrizka-psc { grid-template-columns: 1fr 2fr; }
 
 .prijem > fieldset:not(.panel) { margin-top: 1rem; }
+/* #271: nový formulář nabídne odebrání jen u záznamu vybraného z evidence. */
+.jen-nova-zakazka,
+.nova-zakazka .mimo-novou-zakazku,
+.nova-zakazka #panel-vozidlo:not(:has([name="vozidlo_id"][value]:not([value=""]))) [data-vycistit-panel],
+.nova-zakazka #panel-zakaznik:not(:has([name="zakaznik_id"][value]:not([value=""]))) [data-vycistit-panel] { display: none; }
+.nova-zakazka .jen-nova-zakazka { display: inline; }
 
 .novy-zakaznik > button { margin-bottom: 0; }
 /* okno databáze vozidel / zákazníků */
@@ -173,7 +179,6 @@ table.vyber-cenik td { padding: .3rem .5rem; vertical-align: middle; }
 .stav-tisku.nevytisteno { background: var(--povrch-zvyrazneny); color: var(--text-vedlejsi); }
 .stav-dokladu-stornovano { background: var(--povrch-zvyrazneny); color: var(--text-poznamky); text-decoration: line-through; }
 h1 .stav-dokladu { font-size: 1rem; }
-tr.doklad-po_splatnosti td { color: var(--c-chyba); }
 tr.zrusena-uhrada td { color: var(--pico-muted-color); }
 tr.zrusena-uhrada td:nth-child(-n+3) { text-decoration: line-through; }
 .zruseno { color: var(--c-chyba); font-size: .8rem; }
@@ -1010,7 +1015,6 @@ dialog.napoveda-klaves td:nth-child(2) { white-space: normal; }
 .cislo-dokladu-pole input { width: 6.5rem; margin: 0 !important; padding-left: 0 !important; font-weight: 700; font-size: 1.05rem;
   letter-spacing: .02em; border: 0 !important; box-shadow: none !important; background: transparent; }
 /* #15: místo smazaného dokladu v přehledu */
-tr.volne-misto td { color: var(--tlumene, #64748b); font-style: italic; background: repeating-linear-gradient(135deg, transparent 0 8px, rgba(148,163,184,.08) 8px 16px); }
 
 /* ---------------------------------------------------------------- #57: jednotný vzhled hlavních seznamů
    Platí pro Zakázky, Vozidla, Zákazníky, Materiál, Práce, Faktury / Vyúčtování a Příjem vozidel.

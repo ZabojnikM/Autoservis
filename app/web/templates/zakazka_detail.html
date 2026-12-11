@@ -225,16 +225,15 @@
 <div class="titulek-mrizky"><strong>Doklady</strong><span class="tlumene">{{ doklady|length }}</span></div>
 <div class="overflow-auto">
 <table class="striped klik-otevre">
-  <thead><tr><th>Číslo</th><th>Druh</th><th>Vystaveno</th><th class="cislo">Celkem</th><th class="cislo">Zbývá</th><th>Stav</th></tr></thead>
+  <thead><tr><th>Číslo</th><th>Druh</th><th>Vystaveno</th><th>Splatnost</th><th class="cislo">Celkem</th></tr></thead>
   <tbody>
   {% for f in doklady %}
-    <tr class="doklad-{{ f.stav }}" data-otevrit="/faktury/{{ f.id }}" title="Klik otevře doklad">
-      <td><a href="/faktury/{{ f.id }}"><strong>{{ f.cislo }}</strong></a></td>
+    <tr data-otevrit="/faktury/{{ f.id }}" title="Klik otevře doklad">
+      <td><a href="/faktury/{{ f.id }}"><strong>{{ f.cislo }}</strong></a>{% if f.stornovano %} <span class="stav-dokladu stav-dokladu-stornovano">Stornováno</span>{% endif %}</td>
       <td>{{ f.nazev_typu }}</td>
       <td>{{ f.datum_vystaveni|datum }}</td>
+      <td>{% if f.typ == 'faktura' %}{{ f.datum_splatnosti|datum }}{% else %}{{ none|pomlcka }}{% endif %}</td>
       <td class="cislo">{{ f.celkem|penize }}</td>
-      <td class="cislo">{% if f.zbyva %}{{ f.zbyva|penize }}{% endif %}</td>
-      <td><span class="stav-dokladu stav-dokladu-{{ f.stav }}">{{ f.nazev_stavu }}</span></td>
     </tr>
   {% endfor %}
   </tbody>

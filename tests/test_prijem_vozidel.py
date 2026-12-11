@@ -354,5 +354,6 @@ def test_prijem_akce_vybraneho_radku_vlevo(soubor, session):
     assert f'href="/zakazky/nova?vozidlo_id={a.id}&amp;tachometr=120000"' in detail
     assert 'data-formular>Nová zakázka</a>' in detail
     assert akce.index("data-akce-prijmu") < akce.index("Otevřít příjem") < akce.index("Obnovit")
+    assert "Tlačítko se mění podle stavu řádku" not in akce
     assert "data-insert" not in text and "hlavni-akce" not in text.split("<tbody>", 1)[1]
     assert 'data-akce="/vozidla/nove?prijem=p2"' in _radek(text, "p2")

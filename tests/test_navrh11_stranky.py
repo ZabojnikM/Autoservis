@@ -327,6 +327,13 @@ def test_seznamy_pocet_jen_ve_stavovem_radku(session):
     assert "<span>Zobrazeno 1 z 1" in obsah
 
 
+def test_prace_ma_odkaz_na_upravu_primo_v_nazvu(session):
+    prace = cenik.vytvor(session, {"kod": "NSP 2", "nazev": "Kontrola TEST", "cena": "800", "typ": "prace"})
+    klient = TestClient(app)
+    seznam = klient.get("/prace", params={"q": "Kontrola"}).text
+    assert f'href="/prace/{prace.id}/upravit" data-formular>Kontrola TEST</a>' in seznam
+
+
 def test_detaily_maji_zpet_nahore_bez_prehledu_klaves(session):
     v = vozidla.vytvor(session, {"spz": "1NS5555"})
     akce = _akce(TestClient(app).get(f"/vozidla/{v.id}").text)

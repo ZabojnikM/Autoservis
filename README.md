@@ -53,12 +53,12 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
 - **Tmavý režim** zapnete ikonou měsíce vedle Nápovědy. Sluncem přepnete zpět. Volbu si pamatuje každý prohlížeč zvlášť. Tisk zůstává světlý.
 - **Nastavení → Doplnit údaje vozidel z registru** načte u všech vozidel s VIN kód motoru, stav v registru a platnost STK (na pozadí, asi 22 vozidel za minutu, s průběhem a přehledem). Vozidlo mimo provoz má místo STK šedě svůj stav.
 - **Datum** se píše do obyčejného pole jako `20.11.2026` (bez kalendáře). Stačí i zkráceně: `20.11.` = letošní rok, `20.11.26` nebo `20112026`. Po opuštění pole se datum doplní celé, neplatné datum aplikace odmítne.
-- **Seznamy**: jedním **kliknutím** na řádek záznam otevřete (Ctrl+klik = nová karta), stejně i u zakázek ve vyhledávání. Nápověda dole i bublina na řádku to říkají stejně.
+- **Seznamy**: jedním **kliknutím** na řádek záznam otevřete (Ctrl+klik = nová karta), stejně i u zakázek ve vyhledávání.
   Vlevo je hlavní akce (Nová …), filtry (Všechny / Otevřené, Rok, Katalog, i vyřazené, Doklady) (Návrh 11, #264). Tabulka začíná hned pod menu, počet záznamů je ve stavovém řádku dole.
   Klik na **hlavičku sloupce** seřadí (znovu = opačně), hledání filtruje **při psaní**, zobrazí se 100 řádků
   a další přes **Načíst další / Načíst vše** ve stavovém řádku. Text se řadí podle české abecedy.
 - Formuláře ze seznamů a karet (nová zakázka, vozidlo, zákazník, materiál, práce, úprava řádku ceníku,
-  úhrada faktury, akce v Příjmu, PIN) se otevírají jako **stránka**, ne okno (Návrh 11, #268).
+  akce v Příjmu, PIN) se otevírají jako **stránka** (Návrh 11, #268).
   **Zrušit** vlevo nahoře i **Esc** vrátí tam, odkud jste formulář otevřeli (při neuložených změnách se zeptá).
   Uložení úprav vrátí také zpět; úprava materiálu nebo práce vrátí do seznamu se stejným hledáním a uložený řádek
   zvýrazní. Nová zakázka po uložení otevře zakázku, nové vozidlo kartu vozidla. V detailu **otevřené zakázky**
@@ -121,7 +121,7 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
 - Mazání, storno a zavření okna s neuloženými změnami se ptá v **okně aplikace** (výchozí volba je bezpečná „Ne“);
   po uložení se vpravo dole krátce ukáže hláška („Vozidlo uloženo.“ apod.), chyba červeně.
 - Když něco smazat nejde (zakázka s položkami nebo doklady, vozidlo se zakázkami…), tlačítko je zašedlé a důvod je napsaný pod ním.
-- Po spuštění se otevře **seznam zakázek** (nástěnka byla zrušena, neuhrazené doklady jsou ve Fakturách).
+- Po spuštění se otevře **seznam zakázek**.
 
 ## Testy
 
@@ -279,11 +279,10 @@ tests/
    Zakázka se tím uzavře. Doklad je kopie – už se nemění. Variabilní symbol = číslice z čísla dokladu,
    u vyúčtování s 9 na začátku (FV20260001 → 20260001, VY20260001 → 920260001).
 3. **Tisk / PDF**: A4; při platbě převodem s číslem účtu a QR platbou. PDF přes tisk prohlížeče („Uložit jako PDF“).
-4. **Úhrady** na detailu dokladu – převodem nebo hotově, i částečné, záporná = vrácení. Zrušená úhrada zůstane
-   v historii přeškrtnutá. Stavy: **Neuhrazeno** (oranžově), **Částečně uhrazeno**, **Po splatnosti** (červeně),
-   **Uhrazeno** (zeleně), **Stornováno**; v přehledu **Faktury** i filtr Stornované.
-5. Chyba na dokladu → **Stornovat**, opravit zakázku a vystavit nový doklad. Případné úhrady storno zruší
-   (potvrzení na ně upozorní) – peníze vraťte, nebo je započtěte na nový doklad. Zakázku s doklady nejde smazat.
+4. Vystavení **vyúčtování** zapíše úhradu celé částky. U **faktury** se úhrada při vystavení automaticky nezapisuje.
+   Zapsané platby jsou na detailu pod **Historie úhrad**. Zrušená úhrada zůstává přeškrtnutá.
+5. Při chybě doklad smažte, opravte zakázku a vystavte jej znovu. Volné číslo lze vybrat při ruční opravě čísla na formuláři.
+   Potvrzení smazání upozorní na zapsané úhrady.
 
 - **Stav tisku** (#167): v přehledu Faktury sloupec **Tisk** – *Vytištěno* / *Nevytištěno*. Otevření náhledu stav
   nemění. Po zavření tiskového okna se aplikace zeptá „Vytiskl se doklad?“ (prohlížeč to sám nepozná); ručně jde

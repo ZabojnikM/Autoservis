@@ -86,6 +86,8 @@ def faktura_vystavit(request: Request, db: DB, zakazka_id: int, typ: str = TypDo
 async def faktura_vystavit_uloz(request: Request, db: DB, zakazka_id: int):
     data = await _formular(request)
     okno = bool(data.pop("okno", ""))
+    # #271: webový formulář už úhradu nenabízí; zachováme dosavadní přednastavení.
+    data.setdefault("uhrazeno_ihned", data.get("typ") == TypDokladu.VYUCTOVANI)
     try:
         faktura = faktury.vystav(db, zakazka_id, data)
     except ChybaValidace as e:
@@ -236,7 +238,7 @@ def uhrada_smazat(db: DB, uhrada_id: int):
 
 @router.post("/faktury/{faktura_id}/smazat", response_class=HTMLResponse)
 def faktura_smazat(request: Request, db: DB, faktura_id: int):
-    """Smazání dokladu (#15): číslo zůstane v přehledu jako „Volné po smazání“, zakázka se znovu otevře."""
+    """Smazání dokladu (#15): číslo lze znovu použít při vystavení, zakázka se znovu otevře."""
     doklad = faktury.ziskej(db, faktura_id)
     smazano = "smazána" if doklad.typ == TypDokladu.FAKTURA else "smazáno"
     nazev = doklad.nazev_typu

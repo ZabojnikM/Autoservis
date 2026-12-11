@@ -89,13 +89,18 @@ def test_seznamy_jeden_klik_bez_uprav_v_radku():
 
 
 def test_audit_49_popisky_a_tlacitka():
-    """#49: přístupné popisky akcí materiálu a práce, Načíst podle VIN / IČO, Nové vozidlo / Nový zákazník,
+    """#49 a #271: popisky akcí materiálu a práce, Načíst podle VIN / IČO, odebrání výběru,
     v kartě ceníku Uložit a Uložit a další u sebe, Zpět nahoře (#261); nápověda seznamů podle chování."""
     loc = _prijem(spz="4A44444").headers["location"].split("?")[0]
     detail = client.get(loc).text
     assert 'aria-label="Materiál z ceníku">Z ceníku</a>' in detail and '>Nová práce</a>' in detail
     prijem = client.get("/zakazky/nova").text
-    assert ">Nové vozidlo</button>" in prijem and ">Nový zákazník</button>" in prijem
+    assert prijem.count("data-vycistit-panel") == 2 and prijem.count(">Odebrat výběr<") == 2
+    assert 'class="formular prijem enter-dalsi nova-zakazka"' in prijem
+    assert 'name="vozidlo_id" value=""' in prijem and 'name="zakaznik_id" value=""' in prijem
+    css = client.get("/static/app.css").text
+    for klic in ("vozidlo", "zakaznik"):
+        assert f'.nova-zakazka #panel-{klic}:not(:has([name="{klic}_id"][value]:not([value=""]))) [data-vycistit-panel]' in css
     karta = client.get("/cenik/nova").text
     akce = karta.split('<aside class="akce')[1].split("</aside>")[0]
     # Zpět nahoře, pod ním obě ukládací akce u sebe.
@@ -124,14 +129,14 @@ def test_jednotny_vzhled_seznamu():
     assert str(_pomlcka(0)) == "0"
 
 
-def test_seznamy_jeden_pokyn_ke_kliknuti():
-    """#66: v každém seznamu je pokyn ke kliknutí na řádek právě jednou (u tabulky)."""
+def test_seznamy_bez_zbytecneho_pokynu_ke_kliknuti():
+    """#271: z vybraných seznamů je pokyn odstraněn. V ceníku materiálu zůstává."""
     _prijem(spz="6P66666")
     client.post("/cenik/nova", data={"typ": "material", "kod": "P66", "nazev": "Díl", "cena": "1"})
     client.post("/prace/nova", data={"kod": "PR66", "nazev": "Práce PR66", "cena": "400", "jednotka": "úkon"})
     for url in ["/zakazky", "/vozidla", "/zakaznici", "/cenik", "/prace"]:
         text = re.sub(r"<script.*?</script>", "", client.get(url).text, flags=re.S).lower()  # jen viditelný text
-        assert text.count("klik na řádek") == 1, url
+        assert text.count("klik na řádek") == (1 if url == "/cenik" else 0), url
 
 
 def test_kopirovat_vin_ikona_misto_napisu():

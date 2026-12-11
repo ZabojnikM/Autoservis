@@ -105,6 +105,9 @@ def test_okno_importu_web():
     assert 'href="/cenik/import"' in client.get("/cenik").text
     okno = client.get("/cenik/import", params={"okno": "1"}).text
     assert 'name="soubor"' in okno and 'hx-encoding="multipart/form-data"' in okno and "<html" not in okno
+    for formular in (okno, client.get("/cenik/import").text):
+        assert 'onchange="if (this.files.length) this.form.requestSubmit()"' in formular
+        assert 'form="import-lkq-soubor">Načíst' not in formular
     r = client.post("/cenik/import/nahled", data={"okno": "1"}, files={"soubor": ("list.csv", "nesmysl".encode())})
     assert r.status_code == 200 and "není dodací list LKQ" in r.text
     r = client.post("/cenik/import/nahled", data={"okno": "1"}, files={"soubor": ("list.csv", CSV.encode())})

@@ -1,12 +1,11 @@
 """Webové stránky – zakaznici (rozděleno z routes.py, #233)."""
-from decimal import Decimal
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 from app.services import ares
 from app.services import (
-    ChybaValidace, cisty_text, faktury, nastaveni, polozky, zakaznici,
+    ChybaValidace, cisty_text, faktury, polozky, zakaznici,
 )
 from app.web.spolecne import (
     DB, LIMIT_OKNA, POLE_ZAKAZNIKA, _davka, _formular, _navrat, _po_ulozeni, _presmeruj, _presmeruj_s_chybou, _status_formulare, _stranka,
@@ -99,8 +98,7 @@ def _detail_zakaznika(request, db, zakaznik_id, zalozka="", chyba=None, status_c
                     zakazky=seznam_zakazek, doklady=doklady, zalozka=zalozka, chyba=chyba,
                     soucty={z.id: polozky.rekapitulace(z) for z in seznam_zakazek},
                     vozidla_zakaznika=sorted(zakaznik.vozidla, key=lambda v: v.spz),
-                    nelze_smazat=zakaznici.duvod_proc_nesmazat(db, zakaznik),
-                    neuhrazeno=sum((f.zbyva for f in doklady), Decimal("0")), nast=nastaveni.nacti(db))
+                    nelze_smazat=zakaznici.duvod_proc_nesmazat(db, zakaznik))
 
 
 @router.get("/zakaznici/{zakaznik_id}", response_class=HTMLResponse)

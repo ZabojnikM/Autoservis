@@ -42,7 +42,7 @@
 {{ zacatek_formulare(url, 'formular-dokladu', okno, 'stredni') }}
   <div class="uprava-panely">
     <fieldset class="panel">
-      <legend>Doklad a úhrada</legend>
+      <legend>Doklad{% if typ == 'faktura' %} a úhrada{% endif %}</legend>
       {% if not okno %}<p class="tlumene souhrn-dokladu">{{ zakazka.polozky|length|polozek }} · <strong>{{ rek.celkem|penize }} {{ nast.mena }}</strong></p>{% endif %}
       {# #55: typ dokladu se volí tlačítkem v detailu zakázky, tady se už nepřepíná #}
       <input type="hidden" name="typ" value="{{ typ }}">
@@ -55,9 +55,12 @@
                  title="Pořadové číslo – nejvýš {{ nast.cifry_cisla }} číslice" {% if chyba and chyba.pole == 'poradi' %}aria-invalid="true"{% endif %}>
         </span></label>
       {% if volna %}
-      <p class="tlumene napoveda">Volná čísla po smazaných dokladech:
+      <details class="napoveda">
+        <summary>Použít volné číslo po smazaném dokladu</summary>
+        <p>
         {% for c in volna %}<button type="button" class="odkaz" title="Použít číslo {{ c }}"
           onclick="this.form.poradi.value = '{{ c[predpona_volnych:] }}'">{{ c }}</button>{% if not loop.last %}, {% endif %}{% endfor %}</p>
+      </details>
       {% endif %}
       <div class="mrizka">
         <label>Datum vystavení {{ pole_datum('datum_vystaveni', hodnoty.get('datum_vystaveni'), povinne=True,
@@ -82,15 +85,9 @@
           {% endfor %}
         </select>
       </label>
-      <label class="volba"><input type="checkbox" name="uhrazeno_ihned" value="1" {% if hodnoty.get('uhrazeno_ihned') %}checked{% endif %}>
-        zákazník <strong>platí hned</strong> (zapíše se úhrada celé částky)</label>
       {% if nast.zaokrouhlit_hotovost %}<p class="tlumene napoveda">Částka k úhradě se zaokrouhlí na celé koruny.</p>{% endif %}
-      {% else %}
-      {# #55: vyúčtování formu úhrady nemá – jen stav, který jde později v detailu přepnout #}
-      <label class="volba"><input type="checkbox" name="uhrazeno_ihned" value="1" {% if hodnoty.get('uhrazeno_ihned') %}checked{% endif %}>
-        <strong>Uhrazeno</strong></label>
-      <p class="tlumene napoveda">Odškrtněte, pokud zákazník zaplatí později – vyúčtování bude Neuhrazeno. Stav jde změnit i později v detailu.
-        {% if nast.zaokrouhlit_hotovost %}Částka se zaokrouhlí na celé koruny.{% endif %}</p>
+      {% elif nast.zaokrouhlit_hotovost %}
+      <p class="tlumene napoveda">Částka se zaokrouhlí na celé koruny.</p>
       {% endif %}
       <label>Poznámka na dokladu
         <textarea name="poznamka" rows="2">{{ hodnoty.get('poznamka') or '' }}</textarea></label>

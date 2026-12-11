@@ -11,8 +11,10 @@
     <button type="button" tabindex="-1" class="maly outline"
             hx-get="/zakaznici/okno" hx-vals='{"cil": "prijem"}' hx-target="#okno-obsah"
             hx-on::after-request="document.getElementById('okno-databaze').showModal()">Vybrat</button>
-    <button type="button" tabindex="-1" class="maly secondary outline" title="Vyprázdnit panel – nový zákazník"
-            hx-get="/zakazky/nova/zakaznik" hx-target="#panel-zakaznik" hx-swap="outerHTML">Nový zákazník</button>
+    <button type="button" tabindex="-1" class="maly secondary outline" data-vycistit-panel title="Vyprázdnit údaje o zákazníkovi"
+            hx-get="/zakazky/nova/zakaznik" hx-target="#panel-zakaznik" hx-swap="outerHTML">
+      <span class="mimo-novou-zakazku">Nový zákazník</span><span class="jen-nova-zakazka">Odebrat výběr</span>
+    </button>
   </div>
   {% if zakaznik %}
     <p class="stav-panelu">✅ Zákazník z databáze – změny údajů se uloží k němu.

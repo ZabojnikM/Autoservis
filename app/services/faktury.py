@@ -1,7 +1,7 @@
 """Doklady: faktura (daňový doklad) a vyúčtování zakázky.
 
 Doklad se vystavuje ze zakázky a zakázku uzavře. Po vystavení se nemění – jen úhrady. Chybný doklad se smaže
-(#15): jeho číslo zůstane v přehledu jako „Volné po smazání“ a jde ho ručně použít při dalším vystavení.
+(#15): jeho číslo lze ručně znovu použít při dalším vystavení.
 Faktura: úhrada převodem nebo hotově. Částka k úhradě se zaokrouhluje na celé koruny (vypnout jde v Nastavení).
 Vyúčtování (#55): formu úhrady nemá, jen stav Uhrazeno / Neuhrazeno; QR platba z vlastního účtu v Nastavení.
 """
@@ -291,7 +291,7 @@ def rekapitulace(faktura: Faktura):
 def smaz(session: Session, faktura_id: int) -> tuple[str, int | None]:
     """Smaže doklad i s položkami a úhradami (#15) a znovu otevře zakázku k úpravám.
 
-    Číslo se zapíše mezi smazaná („Volné po smazání“) – ostatní doklady se nepřečíslují a mezera se
+    Číslo se zapíše mezi smazaná – ostatní doklady se nepřečíslují a mezera se
     automaticky nevyplní. Vrací (číslo, id zakázky).
     """
     faktura = ziskej(session, faktura_id)
@@ -403,33 +403,6 @@ FILTRY = {
 }
 
 
-@dataclass
-class VolneMisto:
-    """Řádek přehledu na místě smazaného dokladu – „FV20260042 · Volné po smazání“ (#15)."""
-    cislo: str
-    typ: str
-    datum_vystaveni: date
-    je_volne_misto: bool = True
-    datum_splatnosti = None
-    odb_nazev = ""
-    spz = None
-    celkem = Decimal("0")
-    zbyva = Decimal("0")
-    stav = "volne"
-    stornovano = False
-
-
-def _volna_mista(session: Session, filtr: str, hledat: str | None, rok: int | None, typ: str | None) -> list:
-    if filtr not in ("vyuctovani", "faktury", "vse"):
-        return []
-    typy = {"vyuctovani": TypDokladu.VYUCTOVANI, "faktury": TypDokladu.FAKTURA}
-    vysledek = []
-    for s in volna_cisla(session):
-        if (filtr in typy and s.typ != typy[filtr]) or (typ and s.typ != typ) \
-                or (rok and s.datum_vystaveni.year != rok) or (hledat and hledat.lower() not in s.cislo.lower()):
-            continue
-        vysledek.append(VolneMisto(s.cislo, s.typ, s.datum_vystaveni))
-    return vysledek
 VYCHOZI_FILTR = "vyuctovani"  # výchozí záložka přehledu dokladů
 
 
@@ -465,7 +438,7 @@ def seznam(
         vysledek = [f for f in vysledek if f.stav == "po_splatnosti"]
     elif filtr == "uhrazene":
         vysledek = [f for f in vysledek if f.stav == "uhrazena"]
-    return vysledek + _volna_mista(session, filtr, hledat, rok, typ)
+    return vysledek
 
 
 RAZENI = {
@@ -490,15 +463,13 @@ def stranka(seznam_dokladu: list[Faktura], razeni: str | None = None, od=0,
 class Souhrn:
     pocet: int
     celkem: Decimal
-    zbyva: Decimal
 
 
 def souhrn(faktury: list[Faktura]) -> Souhrn:
-    platne = [f for f in faktury if not f.stornovano and not isinstance(f, VolneMisto)]
+    platne = [f for f in faktury if not f.stornovano]
     return Souhrn(
         pocet=len(platne),
         celkem=sum((f.celkem for f in platne), Decimal("0")),
-        zbyva=sum((f.zbyva for f in platne), Decimal("0")),
     )
 
 

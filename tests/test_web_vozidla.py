@@ -302,7 +302,8 @@ def test_detail_zakaznika_zalozky_historie():
     assert "Nejde startovat" in zakazky_text and re.search(r"1\s(000|210),00", zakazky_text)  # podle plátcovství DPH
     client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "odb_nazev": "Jana Dvořáková", "forma_uhrady": "prevod"})
     doklady = client.get(f"/zakaznici/{zid}", params={"zalozka": "doklady"}).text
-    assert "Doklady (1)" in doklady and "/faktury/" in doklady and "Neuhrazeno" in doklady
+    assert "Doklady (1)" in doklady and "/faktury/" in doklady and "Splatnost" in doklady
+    assert "Neuhrazeno" not in doklady and "Zbývá" not in doklady
 
 
 def test_uprava_zakazky_zmeni_vozidlo_i_datum_prijeti():

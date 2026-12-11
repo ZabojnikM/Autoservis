@@ -67,8 +67,6 @@
   <button type="button" class="secondary outline" title="Načíst jiný soubor"
           {% if okno %}hx-get="/cenik/import?okno=1{% if zakazka %}&zakazka_id={{ zakazka.id }}{% endif %}" hx-target="#okno-formular-obsah"
           {% else %}onclick="location.href='/cenik/import{% if zakazka %}?zakazka_id={{ zakazka.id }}{% endif %}'"{% endif %}>Jiný soubor</button>
-  {% else %}
-  <button type="submit" form="import-lkq-soubor">Načíst</button>
   {% endif %}
   {% if not dodaci_list %}
   {# výběr souboru vlevo pod tlačítky; vybraný soubor se hned načte do náhledu #}
