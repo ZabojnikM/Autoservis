@@ -7,7 +7,7 @@
   {% if z_ceniku %}
   {{ tlacitka_karty_z_ceniku('prace-form', z_ceniku, q_ceniku, 'prace') }}
   {% else %}
-  {{ tlacitka_formulare('prace-form', okno, '/prace') }}
+  {{ tlacitka_formulare('prace-form', okno, '/zakazky/%d#polozky-prace' % radek_zakazky.zakazka_id if radek_zakazky else '/prace') }}
   {% endif %}
   {% if polozka and not z_ceniku and not radek_zakazky %}
   <form method="post" action="/prace/{{ polozka.id }}/smazat" class="smazat"

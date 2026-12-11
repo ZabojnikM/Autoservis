@@ -56,12 +56,15 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
 - **Seznamy**: jedním **kliknutím** na řádek záznam otevřete (Ctrl+klik = nová karta), stejně i u zakázek ve vyhledávání. Nápověda dole i bublina na řádku to říkají stejně.
   Klik na **hlavičku sloupce** seřadí (znovu = opačně), hledání filtruje **při psaní**, zobrazí se 100 řádků
   a další přes **Načíst další / Načíst vše** ve stavovém řádku. Text se řadí podle české abecedy.
-- Formuláře (zakázka, vozidlo, zákazník, ceník, položka zakázky, vystavení dokladu) se otevírají jako **okno**
-  nad stránkou; Esc = Zrušit (při neuložených změnách se zeptá).
-  Ctrl+klik otevře formulář jako celou stránku.
+- Formuláře ze seznamů a karet (nová zakázka, vozidlo, zákazník, ceník) se otevírají jako **okno**
+  nad stránkou; Esc = Zrušit (při neuložených změnách se zeptá). Ctrl+klik otevře formulář jako celou stránku.
+- Z **detailu zakázky** se vše otevírá jako **stránka** (Návrh 11, #263): přidání materiálu a práce, úprava položky,
+  Upravit zakázku a vystavení dokladu. Vlevo nahoře je **Zrušit** / **Zpět na zakázku**, **Esc** dělá totéž i z pole
+  (při neuložených změnách ve formuláři se zeptá). Po uložení se vrátíte na **stejnou zakázku** a nahoře se ukáže
+  hláška („Přidáno: Olejový filtr (1 ks)“, „Vystaven doklad …“). Okna zůstávají jen pro potvrzení a PIN.
 - Ve formulářích **Enter přejde na další pole**, **Ctrl+Enter uloží**. Ve víceřádkovém popisu je Enter nový řádek (Tab = další pole).
-- Okno **Přidat materiál z ceníku** po otevření ukáže **30 nejpoužívanějších dílů** (sloupec Použito). Při hledání je přesná shoda kódu nahoře, pak díly podle počtu použití. Díly použité aspoň 3× jsou světle podbarvené, pod čarou „Méně používané díly“ jsou díly použité 1–2× a nepoužité.
-- V okně **Přidat materiál z ceníku** Enter v hledání **vloží díl**, když se text přesně shoduje s jeho kódem (velikost písmen a mezery nevadí). Jinak otevře **Nový materiál** s kódem z hledání. Řádek vybraný šipkami vloží Enter jako dřív.
+- Stránka **Přidat materiál z ceníku** po otevření ukáže **30 nejpoužívanějších dílů** (sloupec Použito). Při hledání je přesná shoda kódu nahoře, pak díly podle počtu použití. Díly použité aspoň 3× jsou světle podbarvené, pod čarou „Méně používané díly“ jsou díly použité 1–2× a nepoužité.
+- Na stránce **Přidat materiál z ceníku** Enter v hledání **vloží díl**, když se text přesně shoduje s jeho kódem (velikost písmen a mezery nevadí). Jinak otevře **Nový materiál** s kódem z hledání. Řádek vybraný šipkami vloží Enter jako dřív.
 - V mřížce položek **Delete** odebere vybraný řádek (s potvrzením).
 - **Ovládání šipkami** (#185), když se nepíše do pole a není otevřené okno:
   - **Seznamy** (Zakázky, Vozidla, Zákazníci, Materiál, Práce, Faktury, Příjem): **↑/↓** vybere řádek (po otevření
@@ -76,17 +79,26 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
     takže to jde opakovat (pod 1 jen ručně),
     **Delete** položku odebere. **Home** / **End** a **Page Up** / **Page Down** platí i tady.
     **Esc** vrátí na seznam zakázek. Když je kurzor v poli, první Esc z pole vyskočí a další vrátí na seznam.
-    Otevřené okno Esc nejdřív zavře.
+    Otevřené okno (potvrzení) Esc nejdřív zavře.
   - **Karta vozidla a zákazníka**: **Esc** stejně vrátí na seznam vozidel nebo zákazníků.
   - **Tisk / PDF na kartě vozidla** otevře samostatný list A4 s podrobnostmi vozidla a vybranou záložkou historie.
   - **Otazník** v horní liště, vlevo od ozubeného kola, otevře okno s klávesami právě otevřené obrazovky. **Esc** ho zavře
     a šipky zase ovládají seznam.
-  - **Okno Přidat z ceníku**: **Tab / Shift+Tab** přepne sklad, **↑/↓** vybere řádek,
-    **←/→** ubere / přidá kus (u vybraného řádku), **Enter** vloží. Ikona vedle kódu ho zkopíruje do schránky.
-  - **Okno Z historie** (tlačítko *Z historie* u materiálu zakázky, #188): materiál dříve vydaný na vozidlo, od
-    nejčastěji použitého. **↑/↓** vybere řádek, **Mezerník** nebo dvojklik ho zaškrtne (v poli hledání a množství
-    se píše normálně), **Enter** / *Vložit* vloží všechno označené (bez označení vybraný řádek), **Esc** zavře.
-    Díl z ceníku se vloží za aktuální cenu z ceníku, díl mimo ceník za cenu ze starší zakázky.
+  - **Stránky Přidat do zakázky** (Z ceníku materiálu i prací, Z historie, Z dodacího listu LKQ; #263) mají stejné
+    rozložení: vlevo **Zpět na zakázku**, **Vložit vybrané (N)**, skupina **Odkud** (Ceník / Historie vozidla /
+    Dodací listy LKQ, jen u materiálu), **Katalog** (je-li jich víc), **Výběr** (Vybrat vše / Zrušit výběr),
+    **Nový materiál** / **Nová práce** a zkratky. Pod tabulkou je počet a součet označených řádků.
+    Klávesy:
+    - **↑/↓** vybere řádek (i z hledání; nad prvním řádkem zpět do hledání),
+    - **Mezerník** řádek označí nebo odznačí (v hledání píše mezeru),
+    - **Enter** vloží všechno označené; když není nic označené, vloží řádek pod kurzorem,
+    - **dvojklik** vloží jen ten řádek,
+    - **←/→** ubere / přidá kus vybranému řádku (pod 1 jen ručně; v poli hledání posouvá kurzor),
+    - **Tab / Shift+Tab** přepne katalog (jen když je jich víc); označené řádky zůstanou označené,
+    - psaní písmen a číslic skočí do hledání,
+    - **Esc** vrátí na zakázku (i z pole hledání).
+    Označené řádky zůstanou označené i po novém hledání. Díl z historie se vloží za aktuální cenu z ceníku,
+    díl mimo ceník za cenu ze starší zakázky. Ikona vedle kódu ho zkopíruje do schránky.
 - Chyba ve formuláři přesune kurzor na pole, kterého se týká, a zvýrazní ho.
 - Mazání, storno a zavření okna s neuloženými změnami se ptá v **okně aplikace** (výchozí volba je bezpečná „Ne“);
   po uložení se vpravo dole krátce ukáže hláška („Vozidlo uloženo.“ apod.), chyba červeně.

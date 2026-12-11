@@ -1,0 +1,78 @@
+{% from "_makra.html" import spz %}
+{# Návrh 11, etapa 3 (#263): společný rámec stránek „Přidat do zakázky“ – ceník materiálu a prací,
+   historie vozidla a dodací listy LKQ. Nahoře drobečková navigace, nadpis se zdrojem a vozidlo · zákazník,
+   vlevo Zpět na zakázku → Vložit vybrané (N) → skupiny Odkud / Katalog / Výběr → Nový … → zkratky.
+   Po vložení se vrací na detail zakázky s hláškou „Přidáno: …“. #}
+
+{% macro hlava(zakazka, co, zdroj) -%}
+<div class="str-hlava">
+  <nav class="drobky" aria-label="Kde jste">
+    <a href="/zakazky">Zakázky</a> <span aria-hidden="true">/</span>
+    <a href="/zakazky/{{ zakazka.id }}">{{ zakazka.cislo }}</a> <span aria-hidden="true">/</span>
+    <b>{{ co }}</b>
+  </nav>
+  <div class="str-radek">
+    <h1>{{ co }} <span class="h1-zdroj">{{ zdroj }}</span></h1>
+    <div class="str-kontext">
+      {%- set v = zakazka.vozidlo %}{% set k = zakazka.zakaznik %}
+      {% if v %}{{ spz(v.spz) }}{% if v.znacka or v.model %} {{ v.popis }}{% endif %}{% else %}bez vozidla{% endif %}
+      · {{ k.nazev if k else 'bez zákazníka' }}</div>
+  </div>
+</div>
+{%- endmacro %}
+
+{# Zpět na zakázku: Esc z kteréhokoli místa stránky (data-esc), do oddílu materiálu / práce #}
+{% macro zpet(zakazka, typ='material') -%}
+  <a href="/zakazky/{{ zakazka.id }}#polozky-{{ typ }}" role="button" class="zpet" data-esc>Zpět na zakázku</a>
+{%- endmacro %}
+
+{# Hlavní akce: odešle formulář s označenými řádky; počet doplní app.js (data-pocet-vybranych) #}
+{% macro vlozit(form_id, text='Vložit vybrané') -%}
+  <hr>
+  <button type="submit" form="{{ form_id }}" class="vlozit-vybrane" title="Vloží označené řádky (Enter)">{{ text }}
+    (<span data-pocet-vybranych>0</span>)</button>
+{%- endmacro %}
+
+{# Odkud: ceník, historie vozidla, dodací listy LKQ – jen u materiálu #}
+{% macro odkud(zakazka, aktivni) -%}
+  <hr>
+  <p class="nadpis-akci">Odkud</p>
+  {% for klic, adresa, nazev in [('cenik', '/zakazky/%d/cenik?typ=material' % zakazka.id, 'Ceník'),
+                                 ('historie', '/zakazky/%d/historie' % zakazka.id, 'Historie vozidla'),
+                                 ('lkq', '/cenik/import?zakazka_id=%d' % zakazka.id, 'Dodací listy LKQ')] %}
+  <a href="{{ adresa }}" role="button" class="secondary volba{% if klic == aktivni %} aktivni{% endif %}"
+     {% if klic == aktivni %}aria-current="page"{% endif %}>{{ nazev }}</a>
+  {% endfor %}
+{%- endmacro %}
+
+{% macro vyber() -%}
+  <hr>
+  <p class="nadpis-akci">Výběr</p>
+  <button type="button" class="secondary" data-oznacit-vse="1">Vybrat vše</button>
+  <button type="button" class="secondary" data-oznacit-vse="0">Zrušit výběr</button>
+{%- endmacro %}
+
+{# Nový materiál / Nová práce: u materiálu převezme text hledání do kódu (data-s-hledanim, #68) #}
+{% macro novy(zakazka, typ='material', s_hledanim=True) -%}
+  <hr>
+  <a href="/zakazky/{{ zakazka.id }}/polozky/nova?typ={{ typ }}" role="button" class="secondary outline tlacitko-novy"
+     {% if s_hledanim and typ == 'material' %}data-s-hledanim="kod"{% endif %}
+     title="{{ 'Nový materiál – kód převezme z hledání' if typ == 'material' else 'Nová práce' }} (jen do zakázky, nebo i do ceníku)">
+    {{- 'Nový materiál' if typ == 'material' else 'Nová práce' }}</a>
+{%- endmacro %}
+
+{% macro klavesy() -%}
+  <p class="tlumene poznamka klavesy"><kbd>↑ ↓</kbd> výběr řádku<br><kbd>Mezerník</kbd> označit<br>
+    <kbd>Enter</kbd> vložit označené<br><kbd>Esc</kbd> zpět na zakázku</p>
+{%- endmacro %}
+
+{# Pruh pod tabulkou: počet a součet označených (doplní app.js) a nápověda #}
+{% macro pata(s_cenou=True, pozn='', mena='Kč') -%}
+<div class="pata-vyberu neni-tisk">
+  <span class="soucet-vyberu">Vybráno <strong data-pocet-vybranych>0</strong>{% if s_cenou %} ·
+    <strong data-soucet-vybranych>0,00</strong> {{ mena }} bez DPH{% endif %}</span>
+  <span class="tlumene"><kbd>Mezerník</kbd> označí řádek · <kbd>Enter</kbd> vloží označené (když není nic označené,
+    řádek pod kurzorem) · dvojklik vloží jen ten řádek</span>
+</div>
+<p class="tlumene maly-text napoveda-vyberu">{{ pozn }}{% if pozn %} {% endif %}Po vložení se vrátíte na zakázku, nahoře uvidíte Přidáno: …</p>
+{%- endmacro %}

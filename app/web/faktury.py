@@ -91,8 +91,9 @@ async def faktura_vystavit_uloz(request: Request, db: DB, zakazka_id: int):
     except ChybaValidace as e:
         db.rollback()
         return _formular_vystaveni(request, db, zakazky.ziskej(db, zakazka_id), data, okno, e)
+    # Návrh 11 (#263): ze stránky zpět na zakázku (doklad je v levém sloupci), ze staršího okna na doklad
     doklad = f"/faktury/{faktura.id}"
-    return _po_ulozeni(okno, doklad, doklad,
+    return _po_ulozeni(okno, f"/zakazky/{zakazka_id}", doklad,
                        zprava=f"Vystaven doklad {faktura.cislo} ({faktura.nazev_typu.lower()}), zakázka uzavřena.")
 
 

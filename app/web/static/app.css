@@ -1590,3 +1590,35 @@ button.smazat-akce { border-radius: 4px; }
   [data-vzhled="dark"] :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]), select, textarea):focus,
   [data-vzhled="dark"] .horni-lista .hledani input:focus { box-shadow: 0 0 0 3px rgba(127,196,210,.3); }
 }
+
+/* ---- Návrh 11, etapa 3 (#263): stránky „Přidat do zakázky“ (ceník, historie, LKQ) místo oken ---- */
+/* volby ve sloupci vlevo (Odkud, Katalog): obrysové, aktivní papírově bílá */
+.akce :is(a, button).volba { background: transparent; border-color: rgba(255,255,255,.25); min-height: 34px; font-weight: 500; }
+.akce :is(a, button).volba:hover { background: var(--lista-tlacitko-hover); }
+.akce :is(a, button).volba.aktivni { background: #fffdf8; color: #0e3d48; border-color: #fffdf8; font-weight: 600; }
+.akce .prepinac-katalogu { display: grid; gap: 6px; margin: 0; }
+.akce .soubor-v-akcich { margin: 0; }
+.akce .soubor-v-akcich input[type=file] { display: none; }
+.akce .vlozit-vybrane { justify-content: flex-start; }
+/* hlava stránky: drobečky, nadpis se zdrojem, vozidlo · zákazník */
+.str-hlava { margin: 0 0 14px; }
+.drobky { display: flex; gap: 6px; align-items: center; margin: 0 0 10px; font-size: 13px; color: var(--text-vedlejsi); }
+.drobky a { color: var(--text-vedlejsi); text-decoration: none; }
+.drobky a:hover { color: var(--akcent); text-decoration: underline; }
+.drobky b { color: var(--text); font-weight: 600; }
+.str-radek { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+.str-radek h1 { margin: 0; font-size: 24px; }
+.str-kontext { font-size: 14px; color: var(--text-vedlejsi); }
+.h1-zdroj { color: var(--akcent); font-weight: 600; }
+/* obsah: hledání, tabulka přes výšku okna, pruh s počtem označených */
+.stranka-pridat { max-width: none; }
+.stranka-pridat .vysledky-ceniku, .okno-cenik.stranka-pridat .vysledky-ceniku { height: calc(100vh - 330px); min-height: 260px; }
+.stranka-pridat .sl-vyber, .stranka-pridat td.sl-vyber, .stranka-pridat th.sl-vyber { width: 34px; text-align: center; }
+.stranka-pridat .vyber-cenik .sl-mnozstvi { width: 10rem; }
+.stranka-pridat tbody tr[data-vyber] { cursor: pointer; }
+.stranka-pridat tbody tr[data-vyber]:has(input[type=checkbox]:checked) td { background: var(--akcent-svetly); }
+.stranka-pridat .krokovac input.vstup-mnozstvi { width: 4.5rem; text-align: right; padding: 4px 6px; }
+.pata-vyberu { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+  margin-top: 8px; padding: 8px 12px; background: var(--titulek); border: 1px solid var(--ram); border-radius: 2px; font-size: .9rem; }
+.pata-vyberu .tlumene { font-size: .8rem; }
+.napoveda-vyberu { margin: 6px 0 0; font-size: .8rem; }

@@ -2,8 +2,37 @@
 {# #188: okno Z historie – materiál dříve vydaný na vozidlo zakázky (od nejčastěji použitého), vzhled jako okno
    Přidat materiál z ceníku. Řádky se zaškrtávají, Vložit nahoře vloží všechno označené najednou (díl z ceníku
    za aktuální cenu z ceníku). Klávesy: ↓ ↑ výběr řádku, Mezerník zaškrtne, Enter vloží označené, Esc zavře. #}
+{% import "_pridat_makra.html" as pridat %}
 {% block title %}Z historie – {{ zakazka.cislo }}{% endblock %}
+{% block akce %}{% if not okno %}
+  {{ pridat.zpet(zakazka) }}
+  {{ pridat.vlozit('vlozit-historii') }}
+  {{ pridat.odkud(zakazka, 'historie') }}
+  {{ pridat.vyber() }}
+  {{ pridat.novy(zakazka, s_hledanim=False) }}
+  {{ pridat.klavesy() }}
+{% endif %}{% endblock %}
 {% block content %}
+{% if not okno %}
+{{ pridat.hlava(zakazka, 'Přidat materiál', 'z historie vozidla') }}
+<div class="stranka-pridat okno-cenik okno-historie formular prijem siroky" data-bez-potvrzeni>
+  {% if hlaseni_chyba %}<p class="chyba" role="alert">{{ hlaseni_chyba }}</p>{% endif %}
+  <div class="radek-hledani-okna">
+    <input type="search" name="q" value="{{ q }}" placeholder="Hledat v historii vozidla – kód nebo název…" autocomplete="off" autofocus
+           aria-label="Hledat v historii vozidla"
+           hx-get="/zakazky/{{ zakazka.id }}/historie" hx-trigger="input changed delay:250ms, search" hx-target="#historie-vysledky"
+           hx-vals='{"vysledky": "1"}'>
+  </div>
+  {% if zakazka.vozidlo %}<p class="nadpis-nejpouzivanejsi">Díly dříve použité na tomto vozidle – od nejčastěji použitého</p>{% endif %}
+  <form id="vlozit-historii" method="post" action="/zakazky/{{ zakazka.id }}/historie/vlozit" data-vlozit-vybrane>
+    <input type="hidden" name="q" value="{{ q }}">
+    <div id="historie-vysledky" class="vysledky-ceniku">
+      {% include "_historie_vysledky.html" %}
+    </div>
+  </form>
+  {{ pridat.pata(pozn='Cena z aktuálního ceníku.', mena=nast.mena) }}
+</div>
+{% else %}
 <div class="okno-cenik okno-historie formular prijem siroky" data-bez-potvrzeni>
   <header class="okno-hlavicka hlavicka-na-stred">
     <span class="tlacitka-hlavicky vlevo neni-tisk">
@@ -35,4 +64,5 @@
   <p class="tlumene napoveda-okna neni-tisk">Mezerník nebo dvojklik zaškrtne řádek · Enter / Vložit vloží všechno označené ·
     šipky ↓ ↑ vybírají · Esc zavře okno · cena z aktuálního ceníku</p>
 </div>
+{% endif %}
 {% endblock %}

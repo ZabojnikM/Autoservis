@@ -50,7 +50,8 @@
   {% if okno %}
   <button type="button" class="zpet" data-zavrit-okno>Zrušit</button>
   {% else %}
-  <a href="{{ zpet }}" class="zpet" role="button">Zpět</a>
+  {# Návrh 11 (#263): stránka místo okna – Zrušit (i Esc z pole, při změnách se zeptá) vrátí na `zpet` #}
+  <a href="{{ zpet }}" class="zpet" role="button" data-esc data-hlidat-zmeny>Zrušit</a>
   {% endif %}
   <hr>
   <button type="submit" form="{{ id }}" {% if zakazano %}disabled title="{{ zakazano }}"{% endif %}>{{ ok }}</button>

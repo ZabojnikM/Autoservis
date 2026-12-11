@@ -439,6 +439,7 @@ používané moduly starého systému (zakázky, sklad, faktury + vyúčtování
 | 2026-12-10 | Nástroje LKQ pro boty přes MCP: ceny dílů a položky dodacích listů s hledáním (jen čtení, oprávnění Příjem vozidel nebo Sklad) (#258). |
 | 2026-12-10 | Návrh 11, etapa 1 (větev `navrh-11`, #261): nový vzhled místo „Moderní“ – papírová plocha, petrolejová lišta a levý sloupec, jedna oranžová hlavní akce, ostré rohy, i v tmavém režimu. Levý sloupec všude ve stejném pořadí: Zpět/Zrušit, hlavní akce, další akce, Smazat dole za čárkovanou čarou, zkratky. Funkce a texty beze změny; popis ve `VZHLED.md`. |
 | 2026-12-11 | Návrh 11, etapa 2 (větev `navrh-11`, #262). Detail zakázky má vlevo skupiny pro materiál, práci a stav. Záhlaví ukazuje stav a číslo zakázky, tabulky počet a součet. Insert otvírá ceník přes přemístěné tlačítko. |
+| 2026-12-11 | Návrh 11, etapa 3 (větev `navrh-11`, #263). Přidání materiálu (Z ceníku, Z historie, Z dodacího listu LKQ, Nový materiál) a práce, úprava položky, Upravit zakázku a vystavení dokladu jsou stránky místo oken. Stránky Přidat mají společné rozložení (Zpět na zakázku, Vložit vybrané (N), Odkud, Katalog, Výběr, Nový…), zaškrtávání řádků a součet označených. Po uložení návrat na detail zakázky s hláškou „Přidáno: …“; Esc a Zpět vracejí na zakázku. |
 
 ## Zdroje průzkumu
 

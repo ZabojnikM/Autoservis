@@ -53,11 +53,12 @@ def test_mazani_s_potvrzenim_v_okne_aplikace():
         assert 'onsubmit="return confirm' not in client.get(url).text, url
 
 def test_tlacitko_zpet_je_vsude_stejne():
-    # jednotné „Zpět“ – žádné „Zpět na seznam“, „Zpět do ceníku“…
+    # jednotné „Zpět“ – žádné „Zpět na seznam“, „Zpět do ceníku“…; jediná výjimka je schválené
+    # „Zpět na zakázku“ na stránkách Přidat do zakázky (Návrh 11, #263)
     from pathlib import Path
     sablony = Path(__file__).resolve().parent.parent / "app" / "web" / "templates"
     for soubor in sablony.glob("*.html"):
-        assert not re.search(r">\s*Zpět \w", soubor.read_text(encoding="utf-8")), soubor.name
+        assert not re.search(r">\s*Zpět (?!na zakázku<)\w", soubor.read_text(encoding="utf-8")), soubor.name
 
 
 def test_kontrola_spz_a_prodej_pod_nakupem_v_sablonach():
@@ -196,7 +197,7 @@ def test_ovladani_sipkami_znacky_v_sablonach():
     akce = detail.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
     for oddil in ("material", "prace"):
         assert re.search(
-            rf'cenik\?typ={oddil}" role="button" class="secondary" data-okno data-insert-sekce="polozky-{oddil}"', akce
+            rf'cenik\?typ={oddil}" role="button" class="secondary" data-insert-sekce="polozky-{oddil}"', akce
         )
     assert "<kbd>Insert</kbd> ceník oddílu" in akce
     assert "↑↓ výběr · Enter otevřít" in client.get("/vozidla").text

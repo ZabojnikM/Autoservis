@@ -27,7 +27,7 @@ def test_cenik_stranky_a_pridani_do_zakazky():
     loc = _prijem().headers["location"].split("?")[0]
     zid = loc.rsplit("/", 1)[1]
     vyber = client.get("/cenik/vyber", params={"q": "olej", "zakazka_id": zid}).text
-    cid = re.search(r'name="polozka_ceniku_id" value="(\d+)"', vyber).group(1)
+    cid = re.search(r'name="vybrano" value="(\d+)"', vyber).group(1)  # stránka Přidat z ceníku (#263)
     r = client.post(f"{loc}/polozky", data={"polozka_ceniku_id": cid, "mnozstvi": "2"}, follow_redirects=True)
     assert "Celkem s DPH" in r.text or "Celkem k úhradě" in r.text
     r = client.post(f"{loc}/polozky", data={"typ": "prace", "nazev": "Diagnostika", "mnozstvi": "1", "cena": "600"},
@@ -390,7 +390,7 @@ def test_cenik_materialu_sloupec_pouzito():
     loc = _prijem(spz="9PU0122").headers["location"].split("?")[0]
     zid = loc.rsplit("/", 1)[1]
     vyber = client.get("/cenik/vyber", params={"q": "ZZ122", "zakazka_id": zid}).text
-    cid = re.search(r'name="polozka_ceniku_id" value="(\d+)"', vyber).group(1)
+    cid = re.search(r'name="vybrano" value="(\d+)"', vyber).group(1)  # stránka Přidat z ceníku (#263)
     for _ in range(2):
         client.post(f"{loc}/polozky", data={"polozka_ceniku_id": cid, "mnozstvi": "1"})
     vychozi = client.get("/cenik", params={"q": "TEST 122"}).text
@@ -426,7 +426,7 @@ def test_rucni_cena_v_radku_zakazky_nemeni_cenik():
     loc = _prijem(spz="1CE1630").headers["location"].split("?")[0]
     zid = loc.rsplit("/", 1)[1]
     vyber = client.get("/cenik/vyber", params={"q": "FAF10128", "zakazka_id": zid}).text
-    cid = re.search(r'name="polozka_ceniku_id" value="(\d+)"', vyber).group(1)
+    cid = re.search(r'name="vybrano" value="(\d+)"', vyber).group(1)  # stránka Přidat z ceníku (#263)
     client.post(f"{loc}/polozky", data={"polozka_ceniku_id": cid, "mnozstvi": "2"})
     detail = client.get(loc).text
     rid = re.search(r'action="/polozky/(\d+)/cena"', detail).group(1)

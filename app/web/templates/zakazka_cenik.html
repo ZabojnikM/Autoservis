@@ -1,5 +1,6 @@
 {% extends "_okno.html" if okno else "base.html" %}
 {% from "_makra.html" import spz %}
+{% import "_pridat_makra.html" as pridat %}
 {# Okno „Přidat materiál / práci z ceníku“ – vypadá a funguje jako okno Databáze zákazníků (#46):
    nahoře titulek a jen tlačítko Zavřít, pod ním hledání a tabulka přes celou šířku.
    Vložit na řádku (i Enter / dvojklik) zapíše položku se zadaným množstvím do zakázky a okno zavře (#48);
@@ -16,7 +17,51 @@
      title="{{ 'Nový materiál – kód převezme z hledání' if typ_okna == 'material' else 'Nová práce' }} (jen do zakázky, nebo i do ceníku)">Nový</a>
 {%- endmacro %}
 {% block title %}{{ nadpis_okna }} – {{ zakazka.cislo }}{% endblock %}
+{% block akce %}{% if not okno %}
+  {# Návrh 11 (#263): stránka místo okna – Zpět, Vložit vybrané, Odkud, Katalog, Výběr, Nový, zkratky #}
+  {{ pridat.zpet(zakazka, typ_okna or 'material') }}
+  {{ pridat.vlozit('vlozit-vybrane') }}
+  {% if typ_okna == 'material' %}
+  {{ pridat.odkud(zakazka, 'cenik') }}
+  {% if katalogy|length > 1 %}
+  <hr>
+  <p class="nadpis-akci">Katalog</p>
+  <nav class="prepinac-katalogu" aria-label="Katalog materiálu">
+    {% for k in katalogy %}
+    {% set aktivni = k.id == katalog.id %}
+    <a href="{{ adresa_okna }}&katalog={{ k.id }}" role="button" data-s-hledanim="q"
+       class="secondary volba katalog-tlacitko{% if aktivni %} aktivni{% endif %}" {% if aktivni %}aria-current="true"{% endif %}
+       title="{{ k.nadpis }} (Tab / Shift+Tab přepne)">{{ k.nazev }}</a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+  {% endif %}
+  {{ pridat.vyber() }}
+  {{ pridat.novy(zakazka, typ_okna or 'material') }}
+  {{ pridat.klavesy() }}
+{% endif %}{% endblock %}
 {% block content %}
+{% if not okno %}
+{% set co = 'Přidat práci' if typ_okna == 'prace' else 'Přidat materiál' %}
+{{ pridat.hlava(zakazka, co, 'z ceníku') }}
+<div class="stranka-pridat okno-cenik formular prijem siroky" data-bez-potvrzeni>
+  {% if hlaseni_chyba %}<p class="chyba" role="alert">{{ hlaseni_chyba }}</p>{% endif %}
+  <div class="radek-hledani-okna">
+    <input type="search" name="q" value="{{ q }}" placeholder="{{ 'Hledat materiál – kód, název nebo zaměnitelný díl…' if typ_okna == 'material' else 'Hledat práci – název nebo kód…' if typ_okna == 'prace' else 'Hledat v ceníku – název nebo kód…' }}"
+           autocomplete="off" autofocus aria-label="Hledat v ceníku"
+           hx-get="/cenik/vyber" hx-trigger="input changed delay:250ms, search" hx-target="#cenik-vysledky"
+           hx-vals='{{ {"zakazka_id": zakazka.id|string, "typ": typ_okna or ""}|tojson }}'>
+  </div>
+  <form id="vlozit-vybrane" method="post" action="/zakazky/{{ zakazka.id }}/polozky/vlozit" data-vlozit-vybrane>
+    <input type="hidden" name="q" value="{{ q }}">
+    <input type="hidden" name="typ_okna" value="{{ typ_okna or '' }}">
+    <div id="cenik-vysledky" class="vysledky-ceniku">
+      {% include "_cenik_vyber_vysledky.html" %}
+    </div>
+  </form>
+  {{ pridat.pata(pozn='Cena z ceníku prací.' if typ_okna == 'prace' else 'Cena z ceníku.', mena=nast.mena) }}
+</div>
+{% else %}
 <div class="okno-cenik formular prijem siroky" data-bez-potvrzeni>
   {% if pridano %}<span data-obnovit-po-zavreni hidden></span>{% endif %}
   <header class="okno-hlavicka hlavicka-na-stred">
@@ -59,4 +104,5 @@
   <p class="tlumene napoveda-okna neni-tisk">Vložit / Enter / dvojklik zapíše řádek do zakázky a zavře okno · šipky ↓ ↑ vybírají ·
     Esc zavře okno</p>
 </div>
+{% endif %}
 {% endblock %}

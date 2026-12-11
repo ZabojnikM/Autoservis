@@ -58,9 +58,12 @@
 {% endif %}
 {% elif nalezene %}
 {% if nejpouzivanejsi %}<p class="nadpis-nejpouzivanejsi">Nejpoužívanější díly – pište kód nebo název pro hledání ve všech dílech</p>{% endif %}
+{# Návrh 11 (#263): na stránce (bez okna) řádky se zaškrtávátkem – Vložit vybrané vloží všechny označené
+   najednou (vybrano = id položky ceníku, mnozstvi_<id>); v okně dál Vložit na řádku. #}
+{% set stranka = not okno %}
 <table class="vyber-cenik striped vyber-{{ typ_okna or 'vse' }}">
-  <colgroup>{% if ukaz_typ %}<col class="sl-typ">{% endif %}<col class="sl-kod"><col>{% if ukaz_zamenitelny %}<col class="sl-zamenitelny">{% endif %}{% if s_pouzitim %}<col class="sl-pocet">{% endif %}<col class="sl-cena-mj"><col class="sl-cena"><col class="sl-mnozstvi"></colgroup>
-  <thead><tr>{% if ukaz_typ %}<th>Typ</th>{% endif %}<th>Kód</th><th>Název</th>{% if ukaz_zamenitelny %}<th>Zaměnitelný díl</th>{% endif %}
+  <colgroup>{% if stranka %}<col class="sl-vyber">{% endif %}{% if ukaz_typ %}<col class="sl-typ">{% endif %}<col class="sl-kod"><col>{% if ukaz_zamenitelny %}<col class="sl-zamenitelny">{% endif %}{% if s_pouzitim %}<col class="sl-pocet">{% endif %}<col class="sl-cena-mj"><col class="sl-cena"><col class="sl-mnozstvi"></colgroup>
+  <thead><tr>{% if stranka %}<th class="sl-vyber"><input type="checkbox" aria-label="Označit vše" title="Označit vše" tabindex="-1" data-oznacit-tabulku></th>{% endif %}{% if ukaz_typ %}<th>Typ</th>{% endif %}<th>Kód</th><th>Název</th>{% if ukaz_zamenitelny %}<th>Zaměnitelný díl</th>{% endif %}
     {% if s_pouzitim %}<th class="cislo" title="Kolikrát byl díl použitý na zakázkách">Použito</th>{% endif %}
     <th class="cislo">Cena bez DPH</th>
     <th class="cislo">{% if nast.platce_dph %}Cena s DPH{% endif %}</th><th class="cislo">Množství</th></tr></thead>
@@ -71,10 +74,17 @@
     {% set pouzito = pouziti.get(p.id) if s_pouzitim else none %}
     {% set casty = pouzito is not none and pouzito[0] >= casto %}
     {% if s_pouzitim and stav_pouziti.predchozi and not casty %}
-    <tr class="oddelovac-pouziti"><td colspan="{{ 6 + (1 if ukaz_typ else 0) + (1 if ukaz_zamenitelny else 0) }}">Méně používané díly</td></tr>
+    <tr class="oddelovac-pouziti"><td colspan="{{ 6 + (1 if ukaz_typ else 0) + (1 if ukaz_zamenitelny else 0) + (1 if stranka else 0) }}">Méně používané díly</td></tr>
     {% endif %}
     {% set stav_pouziti.predchozi = casty %}
+    {% if stranka %}
+    <tr data-vyber data-kod="{{ p.kod or '' }}" data-cena="{{ cena }}" {% if casty %}class="pouzivany"{% endif %}
+        title="Mezerník = označit, Enter = vložit označené, dvojklik = vložit jen tento řádek">
+      {% set oznaceno = (oznacene|default({})).get(p.id) %}
+      <td class="sl-vyber"><input type="checkbox" name="vybrano" value="{{ p.id }}" aria-label="Označit {{ p.nazev }}"{% if oznaceno %} checked{% endif %}></td>
+    {% else %}
     <tr data-pridat data-kod="{{ p.kod or '' }}" {% if casty %}class="pouzivany"{% endif %} title="Dvojklik nebo Enter = vložit do zakázky">
+    {% endif %}
       {% if ukaz_typ %}<td><span class="typ typ-{{ p.typ }}">{{ p.nazev_typu }}</span></td>{% endif %}
       {# kód je hlavní údaj – tučně, seznam je podle něj seřazený (#28) #}
       <td class="zkratit kod-polozky-okna kod-s-kopii" title="{{ p.kod or '' }}">{% if p.kod %}{{ kopirovat(p.kod, 'kód') }}{% endif %}<strong>{{ p.kod or '' }}</strong></td>
@@ -84,6 +94,14 @@
       <td class="cislo">{{ cena|penize }} <span class="tlumene">/ {{ p.jednotka }}</span></td>
       <td class="cislo tlumene">{% if nast.platce_dph %}{{ (cena * (100 + p.sazba_dph) / 100)|penize }}{% endif %}</td>
       <td class="bunka-pridat"><div>
+        {% if stranka %}
+        <span class="krokovac">
+          <button type="button" class="krok" data-krok="-1" tabindex="-1" aria-label="Ubrat 1">−</button>
+          <input type="text" name="mnozstvi_{{ p.id }}" value="{{ oznaceno or '1' }}" inputmode="decimal" aria-label="Množství – {{ p.nazev }}"
+                 class="vstup-mnozstvi" onfocus="this.select()">
+          <button type="button" class="krok" data-krok="1" tabindex="-1" aria-label="Přidat 1">+</button>
+        </span>
+        {% else %}
         {# Vložit zapíše řádek rovnou do zakázky; v okně přes HTMX – okno se vrátí s potvrzením (#46) #}
         <form method="post" action="/zakazky/{{ zakazka_id }}/polozky" class="radek-pridat"
               {% if okno %}hx-post="/zakazky/{{ zakazka_id }}/polozky" hx-target="#okno-formular-obsah"{% endif %}>
@@ -98,6 +116,7 @@
           </span>
           <button type="submit" class="maly vlozit-radek">Vložit</button>
         </form>
+        {% endif %}
       </div></td>
     </tr>
   {% endfor %}

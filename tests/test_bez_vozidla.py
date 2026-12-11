@@ -24,7 +24,7 @@ def test_zakazka_bez_vozidla_a_zakaznika_web():
     assert r.status_code == 303, r.text[:500]
     loc = r.headers["location"].split("?")[0]
     detail = client.get(loc).text
-    assert "Bez vozidla" in detail and f'href="{loc}/upravit" data-okno>Doplnit</a>' in detail
+    assert "Bez vozidla" in detail and f'href="{loc}/upravit">Doplnit</a>' in detail
     # seznam zakázek i hledání ji ukážou (outer join), sloupec Vozidlo „bez vozidla“
     cislo = re.search(r"<h1>Zakázka ([^ <]+)", detail).group(1)
     seznam = client.get("/zakazky").text
@@ -40,7 +40,8 @@ def test_zakazka_bez_vozidla_a_zakaznika_web():
     r = client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "odb_nazev": "", "uhrazeno_ihned": "1"},
                     follow_redirects=False)
     assert r.status_code == 303, r.text[:500]
-    doklad = r.headers["location"].split("?")[0]
+    assert r.status_code == 303 and r.headers["location"] == loc  # Návrh 11 (#263): zpět na zakázku
+    doklad = re.search(r'href="(/faktury/\d+)"', client.get(loc).text).group(1)
     tisk = client.get(f"{doklad}/tisk")
     assert tisk.status_code == 200 and "Olej 5W30" in tisk.text and "<dt>Vozidlo</dt>" not in tisk.text
 

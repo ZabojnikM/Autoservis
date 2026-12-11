@@ -42,6 +42,22 @@ Na detailu zakázky jsou pod hlavní akcí skupiny **Přidat materiál**, **Při
 Záhlaví ukazuje stav a číslo zakázky. Nadpisy tabulek obsahují počet položek a součet bez DPH.
 Úprava, množství, cena a smazání položky zůstávají u příslušného řádku.
 
+### Stránky místo oken (etapa 3, #263)
+
+Přidání materiálu a práce, úprava položky, Upravit zakázku a vystavení dokladu jsou z detailu zakázky stránky
+(okna zůstávají jen pro potvrzení a PIN). Po uložení se stránka vrací na detail zakázky s hláškou nahoře.
+
+Stránky Přidat (ceník, historie, LKQ, práce) sdílejí makra v `_pridat_makra.html`:
+
+- nahoře `.str-hlava`: drobečky `.drobky` (Zakázky / číslo / co), nadpis se zdrojem `.h1-zdroj` a `.str-kontext`
+  (SPZ, vozidlo · zákazník),
+- vlevo v tomto pořadí: `.zpet` (Zpět na zakázku, `data-esc`), hlavní akce Vložit vybrané (N), skupiny Odkud,
+  Katalog a Výběr (`.nadpis-akci`), Nový materiál / Nová práce, zkratky `.klavesy`,
+- volby Odkud a Katalog jsou `.volba`: obrysové, aktivní papírově bílá (`.volba.aktivni`),
+- pod tabulkou `.pata-vyberu` s počtem a součtem označených řádků.
+
+Odkaz s `data-esc` v levém sloupci je cíl klávesy Esc; s `data-hlidat-zmeny` se při neuložených změnách zeptá.
+
 ## Barvy (proměnné v `:root[data-theme="light"]`)
 
 | Proměnná | Světlý | Tmavý | Použití |

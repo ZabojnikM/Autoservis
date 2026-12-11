@@ -159,7 +159,7 @@ HISTORIE = "historie"  # zdroj okna Přidat materiál: místo katalogu materiál
 
 
 def _okno_ceniku(request, db, zakazka_id, q="", okno=False, chyba=None, zprava=None, pridano=False, typ=None,
-                 zdroj=None, katalog=None):
+                 zdroj=None, katalog=None, oznacene=None):
     """Okno „Přidat z ceníku“ (jako F9 ve starém systému) – hledání v ceníku a výběr položek.
 
     V okně se položky jen vybírají do seznamu vpravo (drží ho prohlížeč); do zakázky je zapíše až
@@ -177,7 +177,8 @@ def _okno_ceniku(request, db, zakazka_id, q="", okno=False, chyba=None, zprava=N
                     zakazka=zakazka, zakazka_id=zakazka_id, q=q, okno=okno, typ_okna=typ, katalog=katalog,
                     katalogy=katalogy.viditelne(db) if typ == TypPolozky.MATERIAL else [], historie=historie,
                     **_vysledky_okna(db, zakazka, q, typ, katalog, historie),
-                    nast=nastaveni.nacti(db), hlaseni_chyba=chyba, hlaseni=zprava, pridano=pridano)
+                    nast=nastaveni.nacti(db), hlaseni_chyba=chyba, hlaseni=zprava, pridano=pridano,
+                    oznacene=oznacene or {})
 
 
 def _vysledky_okna(db, zakazka, q, typ, katalog, historie) -> dict:

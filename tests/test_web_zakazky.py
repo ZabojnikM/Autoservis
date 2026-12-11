@@ -101,7 +101,7 @@ def test_detail_zakazky_mrizka_polozek():
     assert 'class="hlavicka-zakazky"' in detail and 'class="soucty"' in detail
     pid = re.search(r'data-odebrat="/polozky/(\d+)/smazat"', detail).group(1)
     assert f'data-upravit="/polozky/{pid}/upravit"' in detail
-    for akce in [f'href="/polozky/{pid}/upravit" role="button" class="maly upravit-radek" data-okno',
+    for akce in [f'href="/polozky/{pid}/upravit" role="button" class="maly upravit-radek"',
                  f'data-smazat-radek="/polozky/{pid}/smazat"',
                  f'href="{loc}/cenik?typ=material"', f'href="{loc}/polozky/nova?typ=material"',
                  f'href="{loc}/cenik?typ=prace"', f'href="{loc}/polozky/nova?typ=prace"']:
@@ -213,7 +213,7 @@ def test_prazdny_pozadavek_a_interni_poznamka():
     """#40: prázdný požadavek ukáže „Nevyplněno · Doplnit“, interní poznámka je zvlášť."""
     loc = _prijem(spz="5P55555", pozadavek="", poznamka="Klíče na recepci").headers["location"].split("?")[0]
     detail = client.get(loc).text
-    assert "Nevyplněno" in detail and f'href="{loc}/upravit" data-okno>Doplnit</a>' in detail
+    assert "Nevyplněno" in detail and f'href="{loc}/upravit">Doplnit</a>' in detail
     assert 'class="interni-poznamka neni-tisk"' in detail and "Klíče na recepci" in detail
 
 
@@ -249,7 +249,7 @@ def test_radek_polozky_upravit_vlevo_smazat_vpravo():
     loc = _prijem(spz="9RD0103").headers["location"].split("?")[0]
     zid = loc.rsplit("/", 1)[1]
     vyber = client.get("/cenik/vyber", params={"q": "RD103", "zakazka_id": zid})
-    cid = re.search(r'name="polozka_ceniku_id" value="(\d+)"', vyber.text).group(1)
+    cid = re.search(r'name="vybrano" value="(\d+)"', vyber.text).group(1)  # stránka Přidat z ceníku (#263)
     client.post(f"{loc}/polozky", data={"polozka_ceniku_id": cid, "mnozstvi": "1"})
     detail = client.get(loc).text
     radek = re.search(r'<tr data-otevrit="/polozky/\d+/upravit".*?</tr>', detail, re.S).group(0)
@@ -270,7 +270,8 @@ def test_detail_prazdne_zakazky_poradi_akci():
         "Zpět", "Z ceníku", "Z historie", "Z dodacího listu LKQ", "Nový materiál",
         "Z ceníku", "Nová práce", "Upravit zakázku", "Tisk / PDF", "Nová zakázka",
     ]
-    assert re.search(r'<a href="/zakazky/nova" [^>]*data-okno>Nová zakázka</a>', akce)
+    assert re.search(r'<a href="/zakazky/nova" [^>]*>Nová zakázka</a>', akce)
+    assert "data-okno" not in akce  # Návrh 11 (#263): přidávání a formuláře jsou stránky, ne okna
 
 
 def test_detail_zakazky_celkem_s_dph_a_smazani_v_uprave():

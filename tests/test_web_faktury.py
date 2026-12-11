@@ -6,6 +6,17 @@ from tests.web_pomucky import client, _prijem, _zakazka_s_polozkou, _je_okno
 from tests.web_pomucky import ucet_pro_vyuctovani  # noqa: F401 – fixtury (autouse)
 
 
+def _doklad_z(r):
+    """Adresa právě vystaveného dokladu. Návrh 11 (#263): stránka Vystavit vrací na detail zakázky,
+    doklad je tam v levém sloupci (a v seznamu dokladů zakázky)."""
+    assert r.status_code == 303, r.text[:300]
+    loc = r.headers["location"].split("?")[0]
+    if loc.startswith("/faktury/"):
+        return loc
+    assert re.fullmatch(r"/zakazky/\d+", loc), loc
+    return max(re.findall(r'href="(/faktury/\d+)"', client.get(loc).text), key=lambda a: int(a.rsplit("/", 1)[1]))
+
+
 def test_faktura_cely_tok():
     client.post("/nastaveni", data={"nazev_servisu": "Autoservis Test", "ico": "12345678", "dic": "CZ12345678", "mesto": "Brno",
                                     "cislo_uctu": "19-2000145399/0800", "platce_dph": "1",
@@ -29,9 +40,10 @@ def test_faktura_cely_tok():
     r = client.post(f"{loc}/vystavit", data={"typ": "faktura", "odb_nazev": "Jana Dvořáková",
                                              "forma_uhrady": "prevod"}, follow_redirects=False)
     assert r.status_code == 303
-    detail = client.get(r.headers["location"])
+    assert r.headers["location"] == loc  # Návrh 11 (#263): zpět na zakázku
+    detail = client.get(_doklad_z(r))
     assert "1\u00a0210,00" in detail.text and "Neuhrazeno" in detail.text and "<svg" in detail.text  # QR
-    fid = r.headers["location"].split("?")[0].rsplit("/", 1)[1]
+    fid = _doklad_z(r).rsplit("/", 1)[1]
 
     tisk = client.get(f"/faktury/{fid}/tisk").text
     assert "Faktura – daňový doklad" in tisk and "Autoservis Test" in tisk and "CZ6508000000192000145399" in tisk
@@ -145,7 +157,7 @@ def test_uhrada_v_okne():
     # úhrady po částech jen u faktury – vyúčtování má přepínač stavu (#55)
     r = client.post(f"{loc}/vystavit", data={"typ": "faktura", "odb_nazev": "Jana Dvořáková", "forma_uhrady": "hotove"},
                     follow_redirects=False)
-    fid = r.headers["location"].split("?")[0].rsplit("/", 1)[1]
+    fid = _doklad_z(r).rsplit("/", 1)[1]
     detail = client.get(f"/faktury/{fid}").text
     assert f'href="/faktury/{fid}/uhrady/nova" role="button" data-okno' in detail
     _je_okno(client.get(f"/faktury/{fid}/uhrady/nova", params={"okno": "1"}), f"/faktury/{fid}/uhrady")
@@ -164,7 +176,7 @@ def test_material_pred_praci_v_tisku_a_dokladu():
     assert tisk.index("<dt>Materiál</dt>") < tisk.index("<dt>Práce</dt>")
     r = client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "odb_nazev": "Jana", "forma_uhrady": "hotove"},
                     follow_redirects=False)
-    doklad = r.headers["location"].split("?")[0]
+    doklad = _doklad_z(r)
     for adresa in (doklad, f"{doklad}/tisk"):
         text = client.get(adresa).text
         assert text.index("Olejový filtr") < text.index("Diagnostika"), adresa
@@ -198,7 +210,7 @@ def test_vyuctovani_bez_prepinace_stav_a_qr():
     # odškrtnuté Uhrazeno → Neuhrazeno
     r = client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "odb_nazev": "Jana Dvořáková"}, follow_redirects=False)
     assert r.status_code == 303
-    doklad = r.headers["location"].split("?")[0]
+    doklad = _doklad_z(r)
     detail = client.get(doklad).text
     assert "Neuhrazeno" in detail and "Označit jako uhrazené" in detail and "Forma úhrady" not in detail
     assert "Zapsat úhradu" not in detail
@@ -233,8 +245,8 @@ def test_vyuctovani_bez_uctu_vystavi_bez_qr():
     loc = _zakazka_s_polozkou()
     r = client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "odb_nazev": "Jana Dvořáková", "uhrazeno_ihned": "1"},
                     follow_redirects=False)
-    assert r.status_code == 303 and "/faktury/" in r.headers["location"]
-    doklad = r.headers["location"].split("?")[0]
+    assert r.status_code == 303 and r.headers["location"] == loc  # Návrh 11 (#263): zpět na zakázku
+    doklad = _doklad_z(r)
     for adresa in (doklad, f"{doklad}/tisk"):
         text = client.get(adresa).text
         assert "Vyúčtování" in text, adresa
@@ -249,7 +261,7 @@ def test_faktura_hotove_tisk_bez_qr():
     loc = _zakazka_s_polozkou()
     r = client.post(f"{loc}/vystavit", data={"typ": "faktura", "odb_nazev": "Jana Dvořáková", "forma_uhrady": "hotove"},
                     follow_redirects=False)
-    tisk = client.get(f"{r.headers['location'].split('?')[0]}/tisk").text
+    tisk = client.get(f"{_doklad_z(r)}/tisk").text
     assert "Hotově" in tisk and "<svg" not in tisk
 
 
@@ -262,13 +274,13 @@ def test_splatnost_jen_u_faktury():
     assert 'name="datum_splatnosti"' not in client.get(f"{loc}/vystavit?typ=vyuctovani").text
     assert 'name="datum_splatnosti"' in client.get(f"{loc}/vystavit?typ=faktura").text
     r = client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "uhrazeno_ihned": "1"}, follow_redirects=False)
-    doklad = r.headers["location"].split("?")[0]
+    doklad = _doklad_z(r)
     assert "<dt>Splatnost</dt>" not in client.get(doklad).text
     assert "splatnosti" not in client.get(f"{doklad}/tisk").text
     client.post(f"{doklad}/smazat")
     r = client.post(f"{loc}/vystavit", data={"typ": "faktura", "odb_nazev": "Jana", "forma_uhrady": "prevod"},
                     follow_redirects=False)
-    doklad = r.headers["location"].split("?")[0]
+    doklad = _doklad_z(r)
     assert "<dt>Splatnost</dt>" in client.get(doklad).text
     assert "Datum splatnosti" in client.get(f"{doklad}/tisk").text
 
@@ -290,7 +302,7 @@ def test_tisk_dokladu_sloupce_kod_a_s_dph_bez_poznamky_importu():
     r = client.post(f"{loc}/vystavit", data={"typ": "faktura", "odb_nazev": "Jana", "forma_uhrady": "prevod",
                                              "poznamka": "Importováno ze starého systému\nDěkujeme za návštěvu."},
                     follow_redirects=False)
-    doklad = r.headers["location"].split("?")[0]
+    doklad = _doklad_z(r)
     tisk = client.get(f"{doklad}/tisk").text
     assert "<th>Kód</th>" in tisk and '<td class="kod-polozky">OPT FAF10128</td>' in tisk and "(kód" not in tisk
     assert '<th class="cislo">S DPH</th>' in tisk
@@ -305,7 +317,7 @@ def test_tisk_dokladu_neplatce_bez_sloupce_s_dph():
                                     "rada_faktura": "FV{RRRR}", "rada_vyuctovani": "VY{RRRR}"})
     loc = _zakazka_s_polozkou()
     r = client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "uhrazeno_ihned": "1"}, follow_redirects=False)
-    tisk = client.get(f"{r.headers['location'].split('?')[0]}/tisk").text
+    tisk = client.get(f"{_doklad_z(r)}/tisk").text
     assert "<th>Kód</th>" in tisk and "S DPH</th>" not in tisk
 
 
@@ -315,7 +327,7 @@ def test_stav_tisku_dokladu():
                                     "rada_faktura": "FV{RRRR}", "rada_vyuctovani": "VY{RRRR}"})
     loc = _zakazka_s_polozkou(spz="1TI1670")
     r = client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "uhrazeno_ihned": "1"}, follow_redirects=False)
-    doklad = r.headers["location"].split("?")[0]
+    doklad = _doklad_z(r)
     seznam = client.get("/faktury", params={"rok": "vse"}).text
     assert "<th>Tisk</th>" in seznam and 'class="stav-tisku nevytisteno"' in seznam
     tisk = client.get(f"{doklad}/tisk", params={"tisk": "1"}).text
@@ -346,7 +358,7 @@ def test_tisk_dokladu_mensi_pismo_polozek():
     """#177: položky na tištěném dokladu 8 pt, zakázkový list beze změny."""
     loc = _zakazka_s_polozkou(spz="1PI1770")
     r = client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "uhrazeno_ihned": "1"}, follow_redirects=False)
-    tisk = client.get(f"{r.headers['location'].split('?')[0]}/tisk").text
+    tisk = client.get(f"{_doklad_z(r)}/tisk").text
     assert "table.polozky td { font-size: 8pt;" in tisk
     # #179: číselné sloupce na šířku obsahu, Kód pevně 38 mm – zbytek pro Položku
     assert "table.polozky th.cislo, table.polozky td.cislo { width: 1%; }" in tisk and "width: 38mm" in tisk
@@ -361,7 +373,7 @@ def test_tisk_faktury_bez_napisu_uhrazeno():
     loc = _zakazka_s_polozkou(spz="1NP1810")
     r = client.post(f"{loc}/vystavit", data={"typ": "faktura", "odb_nazev": "Jana", "forma_uhrady": "hotove",
                                              "uhrazeno_ihned": "1"}, follow_redirects=False)
-    doklad = r.headers["location"].split("?")[0]
+    doklad = _doklad_z(r)
     assert "Uhrazeno" in client.get(doklad).text
     assert "neplaťte" not in client.get(f"{doklad}/tisk").text
 

@@ -12,7 +12,7 @@ from app.services import (
 )
 from app.web.sablony import _mnozstvi
 from app.web.spolecne import (
-    DB, HISTORIE, PANEL_ZAKAZNIKA, POLE_ZAKAZKY, POLE_ZAKAZNIKA, _davka, _formular, _hodnoty_zakaznika, _iso, _karta_ceniku, _najdi, _nova_polozka_ceniku, _okno_ceniku, _po_ulozeni, _po_ulozeni_okna, _presmeruj, _presmeruj_s_chybou, _s_predponou, _status_formulare, _stranka, _vybrany_rok, _zapamatuj_katalog,
+    DB, HISTORIE, PANEL_ZAKAZNIKA, POLE_ZAKAZKY, POLE_ZAKAZNIKA, _davka, _formular, _hodnoty_zakaznika, _iso, _karta_ceniku, _najdi, _nova_polozka_ceniku, _okno_ceniku, _po_ulozeni, _po_ulozeni_okna, _presmeruj, _presmeruj_s_chybou, _s_predponou, _status_formulare, _stranka, _typ_ceniku, _vybrany_rok, _zapamatuj_katalog,
 )
 
 router = APIRouter()
@@ -190,7 +190,7 @@ def zakazka_cenik(request: Request, db: DB, zakazka_id: int, q: str = "", okno: 
 
 # ---------------------------------------------------------------- okno Z historie (#188)
 
-def _okno_historie(request, db, zakazka_id, q="", okno=False, chyba=None, jen_vysledky=False):
+def _okno_historie(request, db, zakazka_id, q="", okno=False, chyba=None, jen_vysledky=False, oznacene=None):
     """Materiál dříve vydaný na vozidlo zakázky – zaškrtávátka, Vložit nahoře vloží všechno označené
     (díl z ceníku za aktuální cenu z ceníku)."""
     q = cisty_text(q) or ""
@@ -198,7 +198,7 @@ def _okno_historie(request, db, zakazka_id, q="", okno=False, chyba=None, jen_vy
     return _stranka(request, "_historie_vysledky.html" if jen_vysledky else "zakazka_historie.html",
                     _status_formulare(okno, chyba), aktivni="zakazky", zakazka=zakazka, q=q, okno=okno,
                     radky_historie=polozky.historie_vozidla(db, zakazka, q), nast=nastaveni.nacti(db),
-                    hlaseni_chyba=chyba)
+                    hlaseni_chyba=chyba, oznacene=oznacene or {})
 
 
 @router.get("/zakazky/{zakazka_id}/historie", response_class=HTMLResponse)
@@ -217,18 +217,46 @@ async def zakazka_historie_vlozit(request: Request, db: DB, zakazka_id: int):
         radky = polozky.vloz_z_historie(db, zakazka_id, vyber)
     except ChybaValidace as e:
         db.rollback()
-        return _okno_historie(request, db, zakazka_id, str(form.get("q") or ""), okno, chyba=str(e))
+        chyba = str(e)
+        if not vyber and not okno:
+            chyba = "Označte aspoň jeden řádek (Mezerník), nebo vyberte řádek šipkami a stiskněte Enter."
+        return _okno_historie(request, db, zakazka_id, str(form.get("q") or ""), okno, chyba=chyba,
+                              oznacene={int(v): m for v, m in vyber})
     zprava = f"Vloženo z historie: {len(radky)} " + ("díl" if len(radky) == 1 else "díly" if len(radky) < 5 else "dílů")
     if okno:
         return _po_ulozeni_okna(zprava=zprava)
-    return _presmeruj(f"/zakazky/{zakazka_id}#polozky", zprava)
+    return _presmeruj(f"/zakazky/{zakazka_id}#polozky-material", _zprava_pridano(radky))
+
+
+def _zprava_pridano(radky) -> str:
+    """Hláška nahoře na detailu zakázky po vložení z ceníku nebo z historie (#263)."""
+    if len(radky) == 1:
+        r = radky[0]
+        return f"Přidáno: {r.nazev} ({_mnozstvi(r.mnozstvi)} {r.jednotka})"
+    return f"Přidáno položek: {len(radky)}."
 
 
 @router.post("/zakazky/{zakazka_id}/polozky/vlozit")
 async def zakazka_vloz_polozky(request: Request, db: DB, zakazka_id: int):
-    """Vložit z okna Přidat z ceníku: zapíše vybrané položky (polozka_ceniku_id[] + mnozstvi[]) najednou.
-    Chyba = 422 s textem (okno zůstane otevřené), úspěch = obnovení stránky pod oknem."""
+    """Vložit vybrané z ceníku: zapíše označené položky najednou (buď všechny, nebo žádnou).
+
+    Stránka Přidat z ceníku (návrh 11, #263): vybrano[] = id položky ceníku, mnozstvi_<id>; úspěch = zpět na detail
+    zakázky s hláškou „Přidáno: …“, chyba = stránka znovu s hláškou a zachovaným výběrem.
+    Starší okno: polozka_ceniku_id[] + mnozstvi[]; chyba = 422 s textem, úspěch = obnovení stránky pod oknem."""
     form = await request.form()
+    oznacene = [str(v) for v in form.getlist("vybrano") if str(v).isdigit()]
+    if not form.getlist("polozka_ceniku_id") and (oznacene or "typ_okna" in form):
+        vyber = [(v, str(form.get(f"mnozstvi_{v}") or "1")) for v in oznacene]
+        typ = _typ_ceniku(form.get("typ_okna"))
+        try:
+            radky = polozky.vloz_z_ceniku(db, zakazka_id, vyber)
+        except ChybaValidace as e:
+            db.rollback()
+            chyba = "Označte aspoň jeden řádek (Mezerník), nebo vyberte řádek šipkami a stiskněte Enter." \
+                if not vyber else str(e)
+            return _okno_ceniku(request, db, zakazka_id, str(form.get("q") or ""), chyba=chyba, typ=typ,
+                                oznacene={int(v): m for v, m in vyber})
+        return _presmeruj(f"/zakazky/{zakazka_id}#polozky-{radky[0].typ}", _zprava_pridano(radky))
     vyber = list(zip(form.getlist("polozka_ceniku_id"), form.getlist("mnozstvi")))
     try:
         radky = polozky.vloz_z_ceniku(db, zakazka_id, vyber)
@@ -284,7 +312,7 @@ async def zakazka_pridej_polozku(request: Request, db: DB, zakazka_id: int):
             radek = polozky.pridej_z_ceniku(db, zakazka_id, int(data["polozka_ceniku_id"]),
                                             mnozstvi=data.get("mnozstvi"))
         else:
-            polozky.pridej_rucne(db, zakazka_id, data)
+            radek = polozky.pridej_rucne(db, zakazka_id, data)
     except ChybaValidace as e:
         db.rollback()
         if z_ceniku:
@@ -293,7 +321,9 @@ async def zakazka_pridej_polozku(request: Request, db: DB, zakazka_id: int):
         return _formular_polozky(request, db, zakazka_id, data, okno, e)
     if z_ceniku and okno:  # Vložit v okně ceníku (#48): okno se zavře a detail zakázky obnoví s hláškou
         return _po_ulozeni_okna(zprava=f"Přidáno: {radek.nazev} ({_mnozstvi(radek.mnozstvi)} {radek.jednotka})")
-    return _po_ulozeni(okno, f"/zakazky/{zakazka_id}#polozky", zprava="Položka přidána.")
+    # stránka (návrh 11, #263): zpět do oddílu materiálu / práce s hláškou „Přidáno: …“
+    return _po_ulozeni(okno, f"/zakazky/{zakazka_id}#polozky-{radek.typ}",
+                       zprava=_zprava_pridano([radek]) if not okno else "Položka přidána.")
 
 
 @router.get("/polozky/{polozka_id}/upravit", response_class=HTMLResponse)
