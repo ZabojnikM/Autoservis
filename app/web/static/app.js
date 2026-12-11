@@ -162,7 +162,7 @@ const obnovTlacitkaRadku = () => {
   });
   obnovAkciPrijmu();
 };
-// Příjem vozidel – tlačítko vlevo podle vybraného řádku (Přejít na zakázky / Otevřít zakázku /
+// Příjem vozidel – tlačítko vlevo podle vybraného řádku (Nová zakázka / Otevřít zakázku /
 // Založit vozidlo), nad ním SPZ řádku. Řádek bez akce (konflikt SPZ / VIN) tlačítko skryje a ukáže poznámku.
 function obnovAkciPrijmu() {
   const odkaz = document.querySelector(".akce [data-akce-prijmu]");

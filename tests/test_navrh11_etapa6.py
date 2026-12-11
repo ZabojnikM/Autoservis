@@ -1,13 +1,14 @@
 """Návrh 11, etapa 6 (#268): formuláře jsou stránky místo oken.
 Odkazy a řádky s data-formular otevřou stránku formuláře; parametr `zpet` určí, kam se vrátí Zrušit (Esc)
-a u úprav i Uložit. Nová zakázka je jen v seznamu zakázek."""
+a u úprav i Uložit. Tlačítko Nová zakázka chybí v detailu otevřené zakázky."""
 import re
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.services import cenik, zakazky
+from app.models import StavZakazky
+from app.services import cenik, vozidla, zakazky
 
 JS = (Path(__file__).resolve().parents[1] / "app" / "web" / "static" / "app.js").read_text(encoding="utf-8")
 
@@ -37,9 +38,12 @@ def test_seznamy_a_karty_otviraji_formulare_jako_stranky(session):
         "/cenik": ['href="/cenik/nova" role="button" data-formular data-insert', 'href="/cenik/import" role="button"',
                    f'data-upravit="/cenik/{p.id}/upravit" data-formular'],
         "/prace": ['href="/prace/nova" role="button" data-formular data-insert'],
-        f"/vozidla/{vid}": [f'href="/vozidla/{vid}/upravit" role="button" class="secondary" data-formular'],
-        f"/zakaznici/{kid}": [f'href="/zakaznici/{kid}/upravit" role="button" class="secondary" data-formular',
-                              f'href="/vozidla/nove?zakaznik_id={kid}" role="button" class="secondary outline" data-formular'],
+        f"/vozidla/{vid}": [f'href="/zakazky/nova?vozidlo_id={vid}" role="button" data-formular>Nová zakázka</a>',
+                            f'href="/vozidla/{vid}/upravit" role="button" class="secondary" data-formular'],
+        f"/zakaznici/{kid}": [f'href="/zakazky/nova?zakaznik_id={kid}" role="button" data-formular>Nová zakázka</a>',
+                              f'href="/zakaznici/{kid}/upravit" role="button" class="secondary" data-formular',
+                              f'href="/vozidla/nove?zakaznik_id={kid}" role="button" class="secondary outline" data-formular',
+                              f'href="/zakazky/nova?vozidlo_id={vid}" class="maly" data-formular>+ zakázka</a>'],
     }
     for adresa, ocekavane in stranky.items():
         html = c.get(adresa).text
@@ -49,14 +53,20 @@ def test_seznamy_a_karty_otviraji_formulare_jako_stranky(session):
     assert 'data-formular' in c.get("/cenik").text.split('href="/cenik/import"', 1)[1].split(">", 1)[0]
 
 
-def test_nova_zakazka_je_pouze_v_seznamu(session):
+def test_nova_zakazka_chybi_v_detailu_otevrene_zakazky(session):
     z = _zakazka(session)
+    detail = f"/zakazky/{z.id}"
     c = TestClient(app)
     assert 'href="/zakazky/nova" role="button" data-formular data-insert' in _akce(c.get("/zakazky").text)
-    for adresa in (f"/zakazky/{z.id}", f"/vozidla/{z.vozidlo_id}", f"/zakaznici/{z.zakaznik_id}",
-                   "/hledat?q=7TEST99", "/prijem"):
-        html = c.get(adresa).text
-        assert 'href="/zakazky/nova' not in html and "Nová zakázka" not in _akce(html), adresa
+    assert 'href="/zakazky/nova' not in _akce(c.get(detail).text)
+    zakazky.zmen_stav(session, z.id, StavZakazky.ZAVRENA, bez_dokladu=True)
+    assert 'href="/zakazky/nova" role="button" class="secondary outline" data-formular>Nová zakázka' in _akce(c.get(detail).text)
+
+
+def test_z_vozidla_bez_historie_lze_otevrit_prijem(session):
+    v = vozidla.vytvor(session, {"spz": "1NS6002"})
+    html = TestClient(app).get(f"/vozidla/{v.id}").text
+    assert f'href="/zakazky/nova?vozidlo_id={v.id}" data-formular>Přijmout vozidlo</a>' in html
 
 
 def test_zrusit_vraci_odkud_formular_otevren(session):
@@ -72,7 +82,8 @@ def test_zrusit_vraci_odkud_formular_otevren(session):
                            (f"/vozidla/{vid}/upravit", f"/vozidla/{vid}"),
                            (f"/zakaznici/{kid}/upravit", f"/zakaznici/{kid}"),
                            ("/cenik/nova", "/cenik?q=filtr&razeni=nazev"),
-                           ("/prace/nova", "/prace?q=x")]:
+                           ("/prace/nova", "/prace?q=x"),
+                           ("/zakazky/nova?spz=1XY9999", "/hledat?q=1XY9999")]:
         sep = "&" if "?" in formular else "?"
         html = c.get(f"{formular}{sep}zpet={zpet.replace('&', '%26').replace('?', '%3F')}").text
         assert _zrusit(html).replace("&amp;", "&") == zpet, formular

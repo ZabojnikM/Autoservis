@@ -343,7 +343,7 @@ class Shoda:
         if self.otevrena:
             return "Otevřít zakázku", f"/zakazky/{self.otevrena.id}", False
         km = f"&tachometr={self.navsteva.km}" if self.navsteva.km is not None else ""
-        return "Přejít na zakázky", f"/zakazky?vozidlo_id={self.vozidlo.id}{km}", False
+        return "Nová zakázka", f"/zakazky/nova?vozidlo_id={self.vozidlo.id}{km}", True
 
 
 def _oznaceni(vozidlo: Vozidlo) -> str:

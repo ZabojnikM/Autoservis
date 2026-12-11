@@ -3,7 +3,7 @@
 {% from "_prijem_makra.html" import stav_radku %}
 {# Příjem vozidel (#51, #85): návštěvy, které zpracoval Přijímací technik (OpenBot), od nejnovější.
    Návrh 11, etapa 4 (#264): klik řádek vybere, dvojklik nebo Enter otevře podrobnosti příjmu.
-   Akce vybraného řádku (Přejít na zakázky / Otevřít zakázku / Založit vozidlo) je vlevo a mění se s výběrem (app.js);
+   Akce vybraného řádku (Nová zakázka / Otevřít zakázku / Založit vozidlo) je vlevo a mění se s výběrem (app.js);
    v tabulce je jen text ve sloupci Další krok. Insert tu nic nedělá. #}
 {% block title %}Příjem vozidel{% endblock %}
 {% set prvni = shody[prijmy.navstevy[0].id] if prijmy.navstevy else none %}
@@ -15,7 +15,7 @@
      {% if not a %}hidden{% endif %}>{{ a[0] if a else '' }}</a>
   <p class="tlumene poznamka" data-bez-akce {% if a %}hidden{% endif %}>Konflikt SPZ / VIN – nejdřív opravte záznam v databázi.</p>
   <button type="button" class="secondary" data-radek="otevrit">Otevřít příjem</button>
-  <p class="tlumene poznamka">Tlačítko se mění podle stavu řádku: Přejít na zakázky, Otevřít zakázku nebo Založit vozidlo.</p>
+  <p class="tlumene poznamka">Tlačítko se mění podle stavu řádku: Nová zakázka, Otevřít zakázku nebo Založit vozidlo.</p>
   <hr>
   {% endif %}
   <a href="/prijem" role="button" class="secondary">Obnovit</a>

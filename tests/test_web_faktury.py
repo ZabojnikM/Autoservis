@@ -30,7 +30,7 @@ def test_faktura_cely_tok():
         "Zpět", "Vystavit fakturu", "Vyúčtování",
         "Z ceníku", "Nový materiál",
         "Z ceníku", "Nová práce", "Upravit zakázku", "Tisk / PDF",
-    ]  # #268: Nová zakázka jen v seznamu zakázek
+    ]  # #268: V detailu otevřené zakázky není Nová zakázka
     assert 'class="zmena-stavu neni-tisk" role="group" aria-label="Stav zakázky"' in akce
     assert 'data-potvrdit-ano="Zavřít bez dokladu"' in akce
     assert 'class="stav-zakazky-detail"' in detail_zakazky and 'class="stav-zakazky-detail"' not in akce

@@ -272,7 +272,7 @@ def test_radek_polozky_upravit_vlevo_smazat_vpravo():
 
 
 def test_detail_prazdne_zakazky_poradi_akci():
-    """V prázdné zakázce je nahoře Zpět (#261); Nová zakázka v detailu není, jen v seznamu zakázek (#268)."""
+    """V prázdné zakázce je nahoře Zpět (#261); Nová zakázka v detailu otevřené zakázky není (#268)."""
     loc = _prijem(spz="9NZ0001").headers["location"].split("?")[0]
     detail = client.get(loc).text
     akce = detail.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]

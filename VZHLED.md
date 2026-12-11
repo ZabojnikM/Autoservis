@@ -57,7 +57,7 @@ Okénka slouží pro potvrzení (Ano / Ne), výběr z databáze ve formuláři a
   (seznam i s hledáním a řazením). Server bere jen cesty uvnitř aplikace (`bezpecny_navrat`), jinak výchozí návrat.
 - Zrušit a Esc vedou na `zpet`; formulář si ho drží v adrese odeslání, takže platí i po chybě.
   Uložení úprav (vozidlo, zákazník, zakázka, úhrada, ceník) vrací na `zpet`, seznam ceníku navíc zvýrazní řádek.
-- Nová zakázka je pouze v seznamu Zakázky. Odkaz z Příjmu vede na seznam a přenese vozidlo a tachometr.
+- Detail otevřené zakázky nemá tlačítko Nová zakázka. Z Příjmu se formulář otevře rovnou s vozidlem a tachometrem.
 
 Stránky Přidat (ceník, historie, LKQ, práce) sdílejí makra v `_pridat_makra.html`:
 

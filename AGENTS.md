@@ -67,7 +67,7 @@ commitů, issues ani release notes **nepiš**:
 - Desktopové ovládání podle starého systému: menu nahoře, akce ve sloupci vlevo, v seznamech otevře záznam jeden klik na řádek (#39, #89),
   formuláře jako stránky s Uložit a Zrušit vlevo (Návrh 11, #263, #268), Enter přejde na další pole, Ctrl+Enter uloží
   a Esc = Zrušit (vrátí tam, odkud se formulář otevřel). Odkaz na formulář má `data-formular`, návrat nese parametr `zpet`. Podrobnosti jsou
-  v `VZHLED.md`, `UX_PROBLEMY.md` a v README v části „Ovládání“. Tlačítko Nová zakázka patří pouze do seznamu Zakázky.
+  v `VZHLED.md`, `UX_PROBLEMY.md` a v README v části „Ovládání“. Detail otevřené zakázky nemá tlačítko Nová zakázka.
 - Změnu UI ověř v prohlížeči (náhled nad kopií DB), ne jen testy.
 - Barvy společných prvků ber z proměnných v `app/web/static/app.css`. Ověř čitelnost ve světlém i tmavém režimu. Tmavé barvy patří do `@media screen`.
 

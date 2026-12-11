@@ -119,9 +119,9 @@ def test_v_databazi_podle_spz_nebo_vin_a_konflikt(soubor, session):
     radek = _radek(text, "spz")
     assert 'data-otevrit="/prijem/spz"' in radek and "data-okno" not in radek.split(">")[0]  # #85: řádek = podrobnosti
     # #264: v řádku jen text Další krok, tlačítko akce je vlevo a bere adresu z vybraného řádku
-    assert f'data-akce="/zakazky?vozidlo_id={a.id}&amp;tachometr=120000"' in radek
-    assert 'data-akce-text="Přejít na zakázky" data-akce-okno=""' in radek and 'data-spz="1AB2345"' in radek
-    assert '<span class="pr-krok">Přejít na zakázky</span>' in radek and "Vozidlo je v databázi" in radek
+    assert f'data-akce="/zakazky/nova?vozidlo_id={a.id}&amp;tachometr=120000"' in radek
+    assert 'data-akce-text="Nová zakázka" data-akce-okno="1"' in radek and 'data-spz="1AB2345"' in radek
+    assert '<span class="pr-krok">Nová zakázka</span>' in radek and "Vozidlo je v databázi" in radek
     assert "hlavni-akce" not in radek and "<a href=\"/zakazky/nova" not in radek and "Podrobnosti" not in radek
     assert "TEST Novák" in radek  # #82: zákazník z naší databáze
     assert radek.index("Vozidlo je v databázi") < radek.index("pr-krok") < radek.index('class="spz')
@@ -131,7 +131,7 @@ def test_v_databazi_podle_spz_nebo_vin_a_konflikt(soubor, session):
     assert "Vozidlo není v databázi" in radek
     radek = _radek(text, "konf")
     assert 'data-otevrit="/prijem/konf"' in radek and "Konflikt SPZ / VIN" in radek
-    assert "data-akce=" not in radek and "Přejít na zakázky" not in radek and "Založit vozidlo" not in radek
+    assert "data-akce=" not in radek and "Nová zakázka" not in radek and "Založit vozidlo" not in radek
     assert "nesoulad" in _radek(text, "zmena")
 
     detail = client.get("/prijem/konf").text
@@ -151,12 +151,8 @@ def test_otevrena_zakazka_a_zalozeni_vozidla_z_prijmu(soubor, session):
     assert '<span class="pr-krok">Otevřít zakázku</span>' in radek
     assert "Zakázka už existuje" in radek  # #82
     assert 'data-akce-okno=""' in radek and "data-okno" not in radek  # existující zakázka = celá stránka
-    # Při přechodu přes seznam Zakázky se do formuláře přenese vozidlo i stav km.
-    predvyplneni = {"vozidlo_id": a.id, "tachometr": "120000"}
-    seznam = client.get("/zakazky", params=predvyplneni).text
-    assert f'href="/zakazky/nova?vozidlo_id={a.id}&amp;tachometr=120000"' in seznam
-    formular = client.get("/zakazky/nova", params=predvyplneni).text
-    assert 'value="120000"' in formular and 'value="1AB2345"' in formular
+    # nová zakázka převezme stav km
+    assert 'value="120000"' in client.get("/zakazky/nova", params={"vozidlo_id": a.id, "tachometr": "120000"}).text
     # založení vozidla: předvyplněné z příjmu, po uložení zpět na příjem
     form = client.get("/vozidla/nove", params={"prijem": "n1", "okno": "1"}).text
     assert 'value="7X77777"' in form and 'value="ZZZ00000000000007"' in form and 'name="z_prijmu"' in form
@@ -165,7 +161,7 @@ def test_otevrena_zakazka_a_zalozeni_vozidla_z_prijmu(soubor, session):
                     follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].startswith("/prijem")
     radek = _radek(client.get("/prijem").text, "n1")
-    assert "Vozidlo je v databázi" in radek and '<span class="pr-krok">Přejít na zakázky</span>' in radek
+    assert "Vozidlo je v databázi" in radek and '<span class="pr-krok">Nová zakázka</span>' in radek
 
 
 # ---------------------------------------------------------------- #216 zápis přes MCP, vyhodnocení v Autoservisu
@@ -352,8 +348,11 @@ def test_prijem_akce_vybraneho_radku_vlevo(soubor, session):
     text = client.get("/prijem").text
     akce = text.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
     assert 'Vybraný řádek · <span class="spz mala" data-spz-vybraneho>1AB2345</span>' in akce
-    assert f'href="/zakazky?vozidlo_id={a.id}&amp;tachometr=120000"' in akce and "data-akce-prijmu" in akce
-    assert ">Přejít na zakázky</a>" in akce and 'data-radek="otevrit">Otevřít příjem' in akce and ">Obnovit</a>" in akce
+    assert f'href="/zakazky/nova?vozidlo_id={a.id}&amp;tachometr=120000"' in akce and "data-akce-prijmu" in akce
+    assert ">Nová zakázka</a>" in akce and 'data-radek="otevrit">Otevřít příjem' in akce and ">Obnovit</a>" in akce
+    detail = client.get("/prijem/p1").text
+    assert f'href="/zakazky/nova?vozidlo_id={a.id}&amp;tachometr=120000"' in detail
+    assert 'data-formular>Nová zakázka</a>' in detail
     assert akce.index("data-akce-prijmu") < akce.index("Otevřít příjem") < akce.index("Obnovit")
     assert "data-insert" not in text and "hlavni-akce" not in text.split("<tbody>", 1)[1]
     assert 'data-akce="/vozidla/nove?prijem=p2"' in _radek(text, "p2")
