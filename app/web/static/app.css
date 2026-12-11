@@ -646,10 +646,8 @@ th.razeni .sipka { color: var(--akcent); }
 /* stavy: jemný štítek s tečkou (tmavší barva textu kvůli čitelnosti) */
 .stav { color: var(--barva-stavu); background: color-mix(in srgb, var(--barva-stavu) 12%, var(--povrch)); border-radius: 999px; padding: 0 .55rem; font-weight: 600; }
 .stav::before { content: "● "; font-size: .75em; }
-.stav-prijato { --barva-stavu: var(--c-prijato); }
-.stav-v_oprave { --barva-stavu: var(--c-v_oprave); }
-.stav-hotovo { --barva-stavu: var(--c-hotovo); }
-.stav-predano { --barva-stavu: var(--c-predano); }
+.stav-otevrena { --barva-stavu: var(--c-v_oprave); }
+.stav-zavrena { --barva-stavu: var(--c-predano); }
 
 /* okna a hlášky */
 #okno-formular-obsah { border: 0; border-radius: 14px; }

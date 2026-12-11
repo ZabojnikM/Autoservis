@@ -41,14 +41,15 @@ def zakazky_seznam(request: Request, db: DB, stav: str = "", q: str = "", vse: s
                    razeni: str = "", od: str = "", vse_radky: str = ""):
     if stav == "vse":
         stav, vse = "", "1"
-    filtr = stav or (None if vse else StavZakazky.ZALOZKA_OTEVRENE)
+    stav = StavZakazky.normalizuj(stav) or ""  # staré odkazy (?stav=predano) dál fungují
+    filtr = stav or (None if vse else StavZakazky.OTEVRENE)
     rok_cislo, rok = _vybrany_rok(rok)
     st = zakazky.stranka(db, stav=filtr, hledat=q, razeni=razeni, od=od, limit=_davka(vse_radky), rok=rok_cislo)
     pocty = zakazky.pocty_podle_stavu(db, rok_cislo)
     return _stranka(
         request, "zakazky_seznam.html", aktivni="zakazky",
         zakazky=st.polozky, stranka=st, stav=stav, q=q, vse=vse, pocty=pocty, rok=rok, roky=zakazky.roky_prijeti(db),
-        pocet_otevrenych=sum(pocty[s] for s in StavZakazky.ZALOZKA_OTEVRENE), pocet_vsech=sum(pocty.values()),
+        pocet_otevrenych=sum(pocty[s] for s in StavZakazky.OTEVRENE), pocet_vsech=sum(pocty.values()),
     )
 PANEL_VOZIDLA = [p for p in vozidla.POLE if p not in ("spz", "motor", "poznamka")]
 POLE_PRIJMU = POLE_ZAKAZKY + ["datum_prijeti"]
@@ -449,9 +450,12 @@ async def zakazka_stav(request: Request, db: DB, zakazka_id: int):
         zakazka = zakazky.zmen_stav(db, zakazka_id, data.get("stav", ""), bez_dokladu=bool(data.get("bez_dokladu")))
     except ChybaValidace as e:
         return _presmeruj_s_chybou(zpet, e)
-    zprava = f"Stav zakázky: {zakazka.nazev_stavu}."
     if zakazka.uzavrena_bez_dokladu:
-        zprava = "Zakázka uzavřena bez dokladu."
+        zprava = "Zakázka zavřena bez dokladu."
+    elif zakazka.je_otevrena:
+        zprava = "Zakázka znovu otevřena."
+    else:
+        zprava = f"Zakázka: {zakazka.nazev_stavu}."
     return _presmeruj(zpet, zprava)
 
 

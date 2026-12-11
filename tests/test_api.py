@@ -100,7 +100,7 @@ def test_sklad_slouceni(session, klient, data):
 
 def test_zakazky_radky_v_uzavrene_zakazce(session, klient, data):
     h = _klic(session, "zakazky")
-    zakazky.zmen_stav(session, data["zakazka"].id, StavZakazky.PREDANO, bez_dokladu=True)
+    zakazky.zmen_stav(session, data["zakazka"].id, StavZakazky.ZAVRENA, bez_dokladu=True)
     seznam = klient.get("/api/v1/zakazky", params={"q": "1AB2345"}, headers=h).json()
     assert seznam["pocet"] == 1 and seznam["zakazky"][0]["otevrena"] is False
     detail = klient.get(f"/api/v1/zakazky/{data['zakazka'].id}", headers=h).json()
@@ -127,7 +127,7 @@ def test_zakazky_pridat_dil(session, klient, data):
     odpoved = klient.post(f"/api/v1/zakazky/{data['zakazka'].id}/polozky",
                           json={"karta_ceniku_id": data["novy"].id, "mnozstvi": "2"}, headers=h)
     assert odpoved.status_code == 200 and odpoved.json()["mnozstvi"] == "2"
-    zakazky.zmen_stav(session, data["zakazka"].id, StavZakazky.PREDANO, bez_dokladu=True)
+    zakazky.zmen_stav(session, data["zakazka"].id, StavZakazky.ZAVRENA, bez_dokladu=True)
     odpoved = klient.post(f"/api/v1/zakazky/{data['zakazka'].id}/polozky",
                           json={"karta_ceniku_id": data["novy"].id}, headers=h)
     assert odpoved.status_code == 422

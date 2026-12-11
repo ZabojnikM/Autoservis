@@ -46,10 +46,12 @@ def _datum(text, nazev):
 
 def zakazky(session: Session, q: str | None = None, stav: str | None = None, vozidlo_id: int | None = None,
             od: str | None = None, do: str | None = None, limit: int = 50) -> dict:
-    """Zakázky od nejnovější. `stav` = prijato / v_oprave / hotovo / predano / otevrene."""
-    if stav and stav != "otevrene" and stav not in StavZakazky.VSECHNY:
-        raise ChybaValidace(f"Neznámý stav. Možnosti: otevrene, {', '.join(StavZakazky.VSECHNY)}.")
-    dotaz = zakazky_sluzba._dotaz_seznamu(None if stav == "otevrene" else stav, stav == "otevrene", q)
+    """Zakázky od nejnovější. `stav` = otevrene / zavrene (#266; staré prijato … predano se převedou)."""
+    stav = {"otevrene": StavZakazky.OTEVRENA, "zavrene": StavZakazky.ZAVRENA,
+            "uzavrene": StavZakazky.ZAVRENA}.get(stav, StavZakazky.normalizuj(stav))
+    if stav and stav not in StavZakazky.VSECHNY:
+        raise ChybaValidace("Neznámý stav. Možnosti: otevrene, zavrene.")
+    dotaz = zakazky_sluzba._dotaz_seznamu(stav, False, q)
     if vozidlo_id:
         dotaz = dotaz.where(Zakazka.vozidlo_id == int(vozidlo_id))
     if (d := _datum(od, "Od")):

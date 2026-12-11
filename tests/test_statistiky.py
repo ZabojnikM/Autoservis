@@ -12,7 +12,7 @@ client = TestClient(app)
 
 
 def _zakazka(session, cislo, uzavreno, radky):
-    z = Zakazka(cislo=cislo, stav="predano", datum_prijeti=uzavreno, uzavreno=uzavreno)
+    z = Zakazka(cislo=cislo, stav="zavrena", datum_prijeti=uzavreno, uzavreno=uzavreno)
     session.add(z); session.commit(); session.refresh(z)
     for r in radky:
         session.add(PolozkaZakazky(zakazka_id=z.id, **r))
@@ -31,7 +31,7 @@ def _data(session):
     _zakazka(session, "2026-0002", datetime(2026, 3, 20, 10), [prace])
     _zakazka(session, "2025-0001", datetime(2025, 3, 1, 10), [prace])
     _zakazka(session, "2025-0002", datetime(2025, 11, 1, 10), [prace])  # po srovnávaném období
-    session.add(Zakazka(cislo="2026-0003", stav="prijato", datum_prijeti=datetime(2026, 3, 6)))  # neuzavřená
+    session.add(Zakazka(cislo="2026-0003", stav="otevrena", datum_prijeti=datetime(2026, 3, 6)))  # neuzavřená
     session.commit()
 
 

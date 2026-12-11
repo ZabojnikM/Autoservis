@@ -26,7 +26,7 @@ def test_prijem_noveho_vozidla_zalozi_zakaznika_i_vozidlo(session):
     assert z.zakaznik.nazev == "Jan Novák"
     assert z.vozidlo.zakaznik_id == z.zakaznik_id
     assert z.tachometr == 123456
-    assert z.stav == StavZakazky.PRIJATO
+    assert z.stav == StavZakazky.OTEVRENA
 
 
 def test_prijem_existujiciho_vozidla_podle_spz(session):
@@ -117,10 +117,13 @@ def test_uprava_vozidla_na_obsazenou_spz(session):
 
 def test_zmena_stavu_a_uzavreni(session):
     z = _prijmi_nove(session)
-    z = zakazky.zmen_stav(session, z.id, StavZakazky.PREDANO, bez_dokladu=True)
-    assert z.uzavreno is not None and not z.je_otevrena
-    z = zakazky.zmen_stav(session, z.id, StavZakazky.V_OPRAVE)
-    assert z.uzavreno is None
+    z = zakazky.zmen_stav(session, z.id, StavZakazky.ZAVRENA, bez_dokladu=True)
+    assert z.uzavreno is not None and not z.je_otevrena and z.nazev_stavu == "Zavřená"
+    z = zakazky.zmen_stav(session, z.id, StavZakazky.OTEVRENA)
+    assert z.uzavreno is None and z.je_otevrena and z.nazev_stavu == "Otevřená"
+    # staré kódy stavů se převedou (#266)
+    assert zakazky.zmen_stav(session, z.id, "predano", bez_dokladu=True).stav == StavZakazky.ZAVRENA
+    assert zakazky.zmen_stav(session, z.id, "v_oprave").stav == StavZakazky.OTEVRENA
     with pytest.raises(ChybaValidace):
         zakazky.zmen_stav(session, z.id, "neexistuje")
 
@@ -128,12 +131,12 @@ def test_zmena_stavu_a_uzavreni(session):
 def test_seznam_a_pocty(session):
     a = _prijmi_nove(session)
     _prijmi_nove(session, spz="5EE5555", nazev="Petr Malý")
-    zakazky.zmen_stav(session, a.id, StavZakazky.PREDANO, bez_dokladu=True)
+    zakazky.zmen_stav(session, a.id, StavZakazky.ZAVRENA, bez_dokladu=True)
     assert len(zakazky.seznam(session, jen_otevrene=True)) == 1
     assert len(zakazky.seznam(session, hledat="5ee 5555")) == 1
     assert len(zakazky.seznam(session, hledat="malý")) == 1
     pocty = zakazky.pocty_podle_stavu(session)
-    assert pocty[StavZakazky.PRIJATO] == 1 and pocty[StavZakazky.PREDANO] == 1
+    assert pocty == {StavZakazky.OTEVRENA: 1, StavZakazky.ZAVRENA: 1}
 
 
 def test_po_terminu(session):
@@ -160,3 +163,23 @@ def test_globalni_hledani(session):
     v = hledani.hledej(session, "1ab2345")
     assert len(v.vozidla) == 1 and len(v.zakazky) == 1
     assert hledani.hledej(session, "").prazdny
+
+
+def test_prevod_starych_stavu_zakazek(tmp_path):
+    """#266: při startu se staré stavy převedou na otevřenou / zavřenou (i u dokladu), předtím záloha."""
+    import sqlite3
+    from app.db import init_db, prevest_stavy_zakazek, vytvor_engine
+    soubor = tmp_path / "stara.db"
+    eng = vytvor_engine(f"sqlite:///{soubor}")
+    init_db(eng)
+    with sqlite3.connect(soubor) as con:
+        for i, stav in enumerate(["prijato", "v_oprave", "hotovo", "predano"], 1):
+            con.execute("INSERT INTO zakazka (cislo, stav, datum_prijeti, pozadavek) VALUES (?, ?, ?, '')",
+                        (f"2026-000{i}", stav, "2026-01-01 08:00:00"))
+    assert prevest_stavy_zakazek(eng) == 4
+    with sqlite3.connect(soubor) as con:
+        stavy = dict(con.execute("SELECT cislo, stav FROM zakazka"))
+    assert stavy == {"2026-0001": "otevrena", "2026-0002": "otevrena", "2026-0003": "otevrena",
+                     "2026-0004": "zavrena"}
+    assert list((tmp_path / "backups").glob("pred-migraci-*.db"))
+    assert prevest_stavy_zakazek(eng) == 0  # podruhé už nic

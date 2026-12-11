@@ -164,11 +164,12 @@ tests/
   se zákazník zakázky přiřadí automaticky.
 
 - **Seznam zakázek** se řadí podle čísla od nejnovější – nejnovější zakázka nahoře (#210); jinak řadit jde kliknutím na záhlaví sloupce.
-- **Zakázky**: číslování `RRRR-0001`, stavy Přijato → V opravě → Předáno → Uzavřeno (s dokladem).
+- **Zakázky**: číslování `RRRR-0001`, stav jen **Otevřená** / **Zavřená** (#266). Vystavení faktury nebo vyúčtování zakázku zavře, smazání dokladu ji znovu otevře.
   V jedné liště jsou zleva **Nová zakázka**, přepínač **Všechny** / **Otevřené**, hledání a výběr roku (#213).
   Výchozí jsou otevřené zakázky, výběr roku platí pro obě volby.
-  **Předáno** znamená vozidlo u zákazníka, zakázka zůstává otevřená, dokud není doklad. **Uzavřít bez dokladu** zavře zakázku
-  bez faktury (např. záruka). Seznam zakázek i faktur se otevře na aktuální rok, volba „všechny roky“
+  **Zavřít bez dokladu** (v detailu, s potvrzením) zavře zakázku bez faktury (např. záruka) a označí ji „bez dokladu“;
+  **Znovu otevřít** ji vrátí k úpravám. Staré stavy Přijato / V opravě / Předáno se při startu převedou na otevřenou, Uzavřeno na zavřenou
+  (předtím záloha `data/backups/pred-migraci-*.db`). API a MCP filtrují `stav=otevrene` / `zavrene`. Seznam zakázek i faktur se otevře na aktuální rok, volba „všechny roky“
   ukáže i starší. Termín dokončení (po termínu červeně), tisk zakázkového listu (tlačítko Tisk).
 - **Vozidla** a **Zákazníci**: seznam, hledání, detail, úpravy, historie zakázek.
 - **Hledání** v horní liště: SPZ, VIN, jméno, telefon, IČO, číslo zakázky.

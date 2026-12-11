@@ -430,7 +430,7 @@ class ImporterStarySystem:
                 cislo=cislo, vozidlo_id=vozidlo_id, zakaznik_id=self.zakaznik(z["ID_ODBER"], z),
                 datum_prijeti=prijeti, tachometr=int(Decimal(tachometr)) if tachometr else None,
                 pozadavek=_text(z["POPIS"]) or "",
-                stav=StavZakazky.PREDANO if uzavrena else StavZakazky.PRIJATO,
+                stav=StavZakazky.ZAVRENA if uzavrena else StavZakazky.OTEVRENA,
                 termin_dokonceni=_datum(z["D_UKONCPLAN"]),
                 poznamka=_spoj(f"Vykonané práce: {_text(z['POPVYKPRAC'])}" if _text(z["POPVYKPRAC"]) else None,
                                f"Interní: {_text(z['POPINTERNY'])}" if _text(z["POPINTERNY"]) else None,

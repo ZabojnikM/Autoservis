@@ -147,7 +147,7 @@ def proved_slouceni(ponechat_id: int, ids: list[int], otisk: str, kod: str = "",
 
 # ---------------------------------------------------------------- zakázky
 
-@mcp.tool(description="Hledá zakázky (číslo, SPZ, zákazník, požadavek). stav: otevrene/prijato/v_oprave/hotovo/predano; "
+@mcp.tool(description="Hledá zakázky (číslo, SPZ, zákazník, požadavek). stav: otevrene/zavrene; "
                       "od/do = datum příjmu d.m.rrrr.")
 def hledej_zakazky(q: str = "", stav: str = "", vozidlo_id: int | None = None, od: str = "", do: str = "",
                    limit: int = 50) -> dict:

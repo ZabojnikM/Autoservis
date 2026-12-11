@@ -262,20 +262,21 @@ def uprav_z_formulare(session: Session, zakazka_id: int, zakazka: dict, vozidlo:
 
 
 def zmen_stav(session: Session, zakazka_id: int, stav: str, bez_dokladu: bool = False) -> Zakazka:
-    """Změna stavu. Uzavřít bez dokladu (např. záruka) jde jen s potvrzením `bez_dokladu`."""
+    """Změna stavu. Zavřít bez dokladu (např. záruka) jde jen s potvrzením `bez_dokladu`."""
+    stav = StavZakazky.normalizuj(stav)
     if stav not in StavZakazky.VSECHNY:
         raise ChybaValidace(f"Neznámý stav zakázky: {stav}")
     zakazka = ziskej(session, zakazka_id)
-    if stav != StavZakazky.PREDANO and zakazka.platna_faktura:
+    if stav != StavZakazky.ZAVRENA and zakazka.platna_faktura:
         raise ChybaValidace(
             f"Zakázka je vyúčtovaná dokladem {zakazka.platna_faktura.cislo} – "
             "pro úpravy nejdřív doklad stornujte."
         )
-    if stav == StavZakazky.PREDANO and not zakazka.platna_faktura and not bez_dokladu:
-        raise ChybaValidace("Zakázka nemá doklad – uzavřít ji bez dokladu (např. záruka) je potřeba potvrdit, "
+    if stav == StavZakazky.ZAVRENA and not zakazka.platna_faktura and not bez_dokladu:
+        raise ChybaValidace("Zakázka nemá doklad – zavřít ji bez dokladu (např. záruka) je potřeba potvrdit, "
                             "jinak vystavte fakturu nebo vyúčtování.")
     zakazka.stav = stav
-    zakazka.uzavreno = datetime.now() if stav == StavZakazky.PREDANO else None
+    zakazka.uzavreno = datetime.now() if stav == StavZakazky.ZAVRENA else None
     session.add(zakazka)
     session.commit()
     session.refresh(zakazka)
@@ -322,7 +323,7 @@ RAZENI = {
     "zakaznik": [Zakaznik.nazev.collate("cs")],
     "pozadavek": [Zakazka.pozadavek.collate("cs")],
     "termin": [Zakazka.termin_dokonceni],
-    # stav v pořadí práce (přijato → předáno), ne podle abecedy
+    # otevřené před zavřenými, ne podle abecedy
     "stav": [case({s: i for i, s in enumerate(StavZakazky.VSECHNY)}, value=Zakazka.stav)],
 }
 
@@ -373,7 +374,7 @@ def duvod_proc_nesmazat(zakazka: Zakazka) -> str | None:
     if zakazka.faktury:
         return "Zakázka má vystavený doklad – její číslo je na dokladu, proto ji nejde smazat."
     if not zakazka.je_otevrena:
-        return "Uzavřenou zakázku nelze smazat."
+        return "Zavřenou zakázku nelze smazat."
     return None
 
 

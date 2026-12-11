@@ -94,7 +94,7 @@ def test_import_jen_vybrane_do_zakazky(session):
 
 def test_import_v_uzavrene_zakazce_neulozi_nic(session):
     z = zakazky.prijem(session, zakazka={"pozadavek": "x"}, vozidlo={"spz": "5LK5555"})
-    zakazky.zmen_stav(session, z.id, "predano", bez_dokladu=True)
+    zakazky.zmen_stav(session, z.id, "zavrena", bez_dokladu=True)
     with pytest.raises(ChybaValidace):
         import_lkq.importuj(session, _list(), [0, 1, 2], zakazka_id=z.id)
     assert import_lkq.najdi_v_ceniku(session, "OPT FAF10128") is None  # vše, nebo nic

@@ -50,12 +50,17 @@ def test_prijem_bez_popisu_zakazky():
 def test_zmena_stavu():
     loc = _prijem().headers["location"].split("?")[0]
     otevrena = client.get(loc).text
-    assert "Uzavřít bez dokladu" in otevrena  # #90: jiné znění než štítek zakázky s dokladem
-    assert "Zakázka zůstává otevřená, dokud není doklad." in otevrena  # #166
-    assert ">Uzavřeno</button>" not in otevrena
-    r = client.post(f"{loc}/stav", data={"stav": "predano", "bez_dokladu": "1"}, follow_redirects=True)
-    assert "Uzavřeno bez dokladu" in r.text
-    assert "1AB2345" not in client.get("/").text  # uzavřená není mezi otevřenými zakázkami
+    # #266: jen Otevřená / Zavřená – žádná tlačítka Přijato / V opravě / Předáno
+    assert '<span class="stav stav-otevrena">Otevřená</span>' in otevrena
+    assert ">Zavřít bez dokladu</button>" in otevrena and "Znovu otevřít" not in otevrena
+    for stary in ("Přijato</button>", "V opravě", "Předáno</button>"):
+        assert stary not in otevrena
+    r = client.post(f"{loc}/stav", data={"stav": "zavrena", "bez_dokladu": "1"}, follow_redirects=True)
+    assert '<span class="stav stav-zavrena">Zavřená</span> <span class="stav stav-bez-dokladu"' in r.text
+    assert ">Znovu otevřít</button>" in r.text and ">Zavřít bez dokladu</button>" not in r.text
+    assert "1AB2345" not in client.get("/").text  # zavřená není mezi otevřenými zakázkami
+    r = client.post(f"{loc}/stav", data={"stav": "otevrena"}, follow_redirects=True)
+    assert ">Zavřít bez dokladu</button>" in r.text and 'stav-otevrena' in r.text
 
 
 def test_vyber_roku_je_letosni():

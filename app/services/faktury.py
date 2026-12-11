@@ -189,7 +189,7 @@ def _vozidlo_dokladu(session: Session, zakazka, data: dict):
 
 
 def vystav(session: Session, zakazka_id: int, data: dict) -> Faktura:
-    """Vystaví fakturu / vyúčtování ze zakázky a zakázku uzavře (stav Uzavřeno)."""
+    """Vystaví fakturu / vyúčtování ze zakázky a zakázku zavře (stav Zavřená)."""
     zakazka = zakazky_sluzba.ziskej(session, zakazka_id)
     nast = nastaveni_sluzba.nacti(session)
     typ = data.get("typ") or TypDokladu.FAKTURA
@@ -258,7 +258,7 @@ def vystav(session: Session, zakazka_id: int, data: dict) -> Faktura:
         faktura.uhrady.append(Uhrada(datum=vystaveni, castka=faktura.celkem, zpusob=forma,
                                      poznamka="Uhrazeno při vystavení"))
     faktura.stav_zakazky_pred = zakazka.stav  # smazání dokladu ho vrátí
-    zakazka.stav = StavZakazky.PREDANO
+    zakazka.stav = StavZakazky.ZAVRENA
     zakazka.uzavreno = zakazka.uzavreno or datetime.now()
     # použité volné číslo po smazaném dokladu už není volné
     for volne in session.exec(select(SmazaneCislo).where(SmazaneCislo.cislo == cislo)):
@@ -296,11 +296,10 @@ def smaz(session: Session, faktura_id: int) -> tuple[str, int | None]:
     """
     faktura = ziskej(session, faktura_id)
     cislo, zakazka = faktura.cislo, faktura.zakazka
-    if zakazka and zakazka.stav == StavZakazky.PREDANO and not any(
+    if zakazka and zakazka.stav == StavZakazky.ZAVRENA and not any(
             f.id != faktura.id and not f.stornovano for f in zakazka.faktury):
-        # zpět do stavu před vystavením (Přijato / V opravě / Hotovo); starší doklady stav neznají → V opravě
-        pred = faktura.stav_zakazky_pred
-        zakazka.stav = pred if pred in StavZakazky.OTEVRENE else StavZakazky.V_OPRAVE
+        # #266: bez dokladu se zakázka znovu otevře k úpravám
+        zakazka.stav = StavZakazky.OTEVRENA
         zakazka.uzavreno = None
         session.add(zakazka)
     if not session.exec(select(SmazaneCislo).where(SmazaneCislo.cislo == cislo)).first():

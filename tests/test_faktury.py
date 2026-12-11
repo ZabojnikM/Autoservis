@@ -56,7 +56,7 @@ def test_vystaveni_faktury(session, zakazka):
     assert len(f.polozky) == 2 and f.datum_splatnosti == date.today() + timedelta(days=14)
     assert f.stav == "neuhrazena" and f.zbyva == Decimal("787")
     session.refresh(zakazka)
-    assert zakazka.stav == StavZakazky.PREDANO and zakazka.platna_faktura.id == f.id
+    assert zakazka.stav == StavZakazky.ZAVRENA and zakazka.platna_faktura.id == f.id
 
 
 def test_faktura_je_kopie_zakazky(session, zakazka):
@@ -148,7 +148,7 @@ def test_po_splatnosti(session, zakazka):
 def test_smazani_otevre_zakazku(session, zakazka):
     f = _vystav(session, zakazka)
     with pytest.raises(ChybaValidace):
-        zakazky.zmen_stav(session, zakazka.id, StavZakazky.V_OPRAVE)  # vyfakturovaná
+        zakazky.zmen_stav(session, zakazka.id, StavZakazky.OTEVRENA)  # vyfakturovaná
     faktury.pridej_uhradu(session, f.id, {"castka": "100"})
     session.refresh(f)
     assert f.stav == "castecne" and f.nazev_stavu == "Částečně uhrazeno"
@@ -158,7 +158,7 @@ def test_smazani_otevre_zakazku(session, zakazka):
     assert session.get(Faktura, fid) is None and not session.exec(select(Uhrada)).all()
     assert [c.cislo for c in faktury.volna_cisla(session, TypDokladu.FAKTURA)] == [cislo]
     session.refresh(zakazka)
-    assert zakazka.stav == StavZakazky.PRIJATO and zakazka.platna_faktura is None and not zakazka.uzavreno
+    assert zakazka.stav == StavZakazky.OTEVRENA and zakazka.platna_faktura is None and not zakazka.uzavreno
     nova = _vystav(session, zakazka)
     assert nova.cislo.endswith("0002")  # smazané číslo se automaticky znovu nenabídne
     with pytest.raises(ChybaValidace):
@@ -345,19 +345,20 @@ def test_platce_dph_potrebuje_dic_a_hotove_splatnost_dnes(session, zakazka):
     assert vychozi["forma_uhrady"] == "hotove" and vychozi["datum_splatnosti"] == date.today()
 
 
-def test_smazani_vrati_stav_pred_vystavenim(session, zakazka):
-    zakazky.zmen_stav(session, zakazka.id, StavZakazky.PRIJATO)
+def test_smazani_dokladu_otevre_i_zakazku_zavrenou_bez_dokladu(session, zakazka):
+    """#266: po smazání dokladu je zakázka vždy otevřená, i když byla předtím zavřená bez dokladu."""
+    zakazky.zmen_stav(session, zakazka.id, StavZakazky.ZAVRENA, bez_dokladu=True)
     f = _vystav(session, zakazka)
-    assert f.stav_zakazky_pred == StavZakazky.PRIJATO
+    assert f.stav_zakazky_pred == StavZakazky.ZAVRENA
     faktury.smaz(session, f.id)
     session.refresh(zakazka)
-    assert zakazka.stav == StavZakazky.PRIJATO  # ne „Předáno“
+    assert zakazka.stav == StavZakazky.OTEVRENA and zakazka.je_otevrena and zakazka.uzavreno is None
 
 
 def test_uzavrit_bez_dokladu_jen_s_potvrzenim(session, zakazka):
     with pytest.raises(ChybaValidace, match="bez dokladu"):
-        zakazky.zmen_stav(session, zakazka.id, StavZakazky.PREDANO)
-    z = zakazky.zmen_stav(session, zakazka.id, StavZakazky.PREDANO, bez_dokladu=True)
+        zakazky.zmen_stav(session, zakazka.id, StavZakazky.ZAVRENA)
+    z = zakazky.zmen_stav(session, zakazka.id, StavZakazky.ZAVRENA, bez_dokladu=True)
     assert z.uzavrena_bez_dokladu
     _vystav(session, z)  # doklad jde vystavit i potom
     session.refresh(z)

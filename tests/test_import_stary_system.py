@@ -83,7 +83,7 @@ def test_import_zakazky_vozidla_zakaznici(session):
     assert protokol.pridano["ZAKAZKY"] == 3
 
     zakazka = session.exec(select(Zakazka).where(Zakazka.cislo == "ZAK2026/0001")).one()
-    assert zakazka.stav == StavZakazky.PREDANO
+    assert zakazka.stav == StavZakazky.ZAVRENA
     assert zakazka.datum_prijeti == datetime(2026, 9, 1, 8, 30)
     assert zakazka.uzavreno == datetime(2026, 9, 2, 0, 0)
     assert zakazka.vozidlo.spz == "1AB2345" and zakazka.vozidlo.vin == "TMBAAA00000000001"
@@ -98,7 +98,7 @@ def test_import_zakazky_vozidla_zakaznici(session):
     assert all(p.polozka_ceniku_id for p in zakazka.polozky)
 
     otevrena = session.exec(select(Zakazka).where(Zakazka.cislo == "ZAK2026/0002")).one()
-    assert otevrena.stav == StavZakazky.PRIJATO and otevrena.uzavreno is None
+    assert otevrena.stav == StavZakazky.OTEVRENA and otevrena.uzavreno is None
     assert otevrena.vozidlo.spz == "BEZSPZ-SS101"
     assert otevrena.polozky[0].cena == Decimal("247.50")  # sleva 10 %
 

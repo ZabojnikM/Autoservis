@@ -32,7 +32,7 @@ def test_faktura_cely_tok():
         "Z ceníku", "Nová práce", "Upravit zakázku", "Tisk / PDF", "Nová zakázka",
     ]
     assert 'class="zmena-stavu neni-tisk" role="group" aria-label="Stav zakázky"' in akce
-    assert 'data-potvrdit-ano="Uzavřít bez dokladu"' in akce
+    assert 'data-potvrdit-ano="Zavřít bez dokladu"' in akce
     assert 'class="stav-zakazky-detail"' in detail_zakazky and 'class="stav-zakazky-detail"' not in akce
     formular = client.get(f"{loc}/vystavit?typ=faktura")
     assert formular.status_code == 200 and "Jana Dvořáková" in formular.text

@@ -34,24 +34,20 @@ class TypPolozky:
 
 
 class StavZakazky:
-    """Stavy zakázky v pořadí, jak jdou za sebou."""
+    """Zakázka je otevřená, nebo zavřená (#266). Zavře ji vystavený doklad, nebo ruční zavření bez dokladu."""
 
-    PRIJATO = "prijato"
-    V_OPRAVE = "v_oprave"
-    HOTOVO = "hotovo"
-    PREDANO = "predano"
+    OTEVRENA = "otevrena"
+    ZAVRENA = "zavrena"
 
-    VSECHNY = [PRIJATO, V_OPRAVE, HOTOVO, PREDANO]
-    OTEVRENE = [PRIJATO, V_OPRAVE, HOTOVO]
-    # #166: seznam zakázek má jen Otevřené (bez dokladu, i předané) a Uzavřené (s dokladem / bez dokladu)
-    ZALOZKA_OTEVRENE = [PRIJATO, V_OPRAVE, HOTOVO]
-    ZALOZKY = [("predano", "Uzavřené")]
-    NAZVY = {
-        PRIJATO: "Přijato",
-        V_OPRAVE: "V opravě",
-        HOTOVO: "Předáno",   # vozidlo předané zákazníkovi, zatím bez dokladu
-        PREDANO: "Uzavřeno",  # vystavený doklad (kód stavu zůstává „predano“ kvůli datům)
-    }
+    VSECHNY = [OTEVRENA, ZAVRENA]
+    OTEVRENE = [OTEVRENA]
+    NAZVY = {OTEVRENA: "Otevřená", ZAVRENA: "Zavřená"}
+    # stavy před #266 → nový stav (převod dat při startu, staré hodnoty v API a v odkazech)
+    STARE = {"prijato": OTEVRENA, "v_oprave": OTEVRENA, "hotovo": OTEVRENA, "predano": ZAVRENA}
+
+    @classmethod
+    def normalizuj(cls, stav: str | None) -> str | None:
+        return cls.STARE.get(stav, stav) if stav else stav
 
 
 STAVY_PALIVA = ["", "rezerva", "1/4", "1/2", "3/4", "plná"]
@@ -119,7 +115,7 @@ class Zakazka(SQLModel, table=True):
     tachometr: Optional[int] = None
     stav_paliva: Optional[str] = None
     pozadavek: str = Field(default="", description="Požadavek zákazníka / popis závady")
-    stav: str = Field(default=StavZakazky.PRIJATO, index=True)
+    stav: str = Field(default=StavZakazky.OTEVRENA, index=True)
     termin_dokonceni: Optional[date] = None
     poznamka: Optional[str] = None
     uzavreno: Optional[NaiveDatetime] = None
@@ -139,8 +135,8 @@ class Zakazka(SQLModel, table=True):
 
     @property
     def uzavrena_bez_dokladu(self) -> bool:
-        """Uzavřená ručně bez faktury / vyúčtování (např. záruka) – v seznamech se označí."""
-        return self.stav == StavZakazky.PREDANO and self.platna_faktura is None
+        """Zavřená ručně bez faktury / vyúčtování (např. záruka) – v seznamech se označí."""
+        return self.stav == StavZakazky.ZAVRENA and self.platna_faktura is None
 
     @property
     def nazev_stavu(self) -> str:

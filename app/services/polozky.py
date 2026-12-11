@@ -15,7 +15,7 @@ from app.services import zakazky as zakazky_sluzba
 def _otevrena_zakazka(session: Session, zakazka_id: int) -> Zakazka:
     zakazka = zakazky_sluzba.ziskej(session, zakazka_id)
     if not zakazka.je_otevrena:
-        raise ChybaValidace("Uzavřenou zakázku nelze měnit – nejdřív změňte stav.")
+        raise ChybaValidace("Zavřenou zakázku nelze měnit – nejdřív ji znovu otevřete.")
     return zakazka
 
 

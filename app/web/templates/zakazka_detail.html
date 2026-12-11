@@ -34,23 +34,22 @@
   {% if not doklad %}
     <hr>
     <p class="nadpis-akci">Stav zakázky</p>
+  {# #266: jen Otevřená / Zavřená – doklad zavře zakázku sám, ručně jde zavřít bez dokladu a znovu otevřít #}
   <div class="zmena-stavu neni-tisk" role="group" aria-label="Stav zakázky">
-    <form method="post" action="/zakazky/{{ zakazka.id }}/stav" class="prepinac-stavu">
-      {% for s in StavZakazky.OTEVRENE %}
-        <button type="submit" name="stav" value="{{ s }}" class="stav-tlacitko secondary{% if s == zakazka.stav %} aktivni{% endif %}"
-                {% if s == zakazka.stav %}aria-pressed="true" disabled{% endif %}
-                {% if s == 'hotovo' %}title="Vozidlo předané zákazníkovi. Zakázka zůstává otevřená, dokud není doklad."{% endif %}>{{ StavZakazky.NAZVY[s] }}</button>
-      {% endfor %}
-    </form>
-    {# #90: jiné znění než štítek „Uzavřeno“ u zakázky s dokladem #}
+    {% if zakazka.je_otevrena %}
     <form method="post" action="/zakazky/{{ zakazka.id }}/stav" class="prepinac-stavu"
-          {% if not zakazka.uzavrena_bez_dokladu %}data-potvrdit="Uzavřít zakázku {{ zakazka.cislo }} bez dokladu (např. záruka)?&#10;&#10;Nebude vyúčtovaná a přesune se mezi uzavřené zakázky s označením „bez dokladu“." data-potvrdit-ano="Uzavřít bez dokladu"{% endif %}>
-      <input type="hidden" name="stav" value="predano"><input type="hidden" name="bez_dokladu" value="1">
-      <button type="submit" class="stav-tlacitko secondary{% if zakazka.uzavrena_bez_dokladu %} aktivni{% endif %}"
-              {% if zakazka.uzavrena_bez_dokladu %}aria-pressed="true" disabled{% endif %}>
-        {{ 'Uzavřeno bez dokladu' if zakazka.uzavrena_bez_dokladu else 'Uzavřít bez dokladu' }}</button>
+          data-potvrdit="Zavřít zakázku {{ zakazka.cislo }} bez dokladu (např. záruka)?&#10;&#10;Nebude vyúčtovaná, zmizí z otevřených zakázek a dostane označení „bez dokladu“." data-potvrdit-ano="Zavřít bez dokladu">
+      <input type="hidden" name="stav" value="zavrena"><input type="hidden" name="bez_dokladu" value="1">
+      <button type="submit" class="stav-tlacitko secondary">Zavřít bez dokladu</button>
     </form>
-    <p class="napoveda-stavu tlumene">Zakázka zůstává otevřená, dokud není doklad.</p>
+    <p class="napoveda-stavu tlumene">Vystavením faktury nebo vyúčtování se zakázka zavře sama.</p>
+    {% else %}
+    <form method="post" action="/zakazky/{{ zakazka.id }}/stav" class="prepinac-stavu">
+      <input type="hidden" name="stav" value="otevrena">
+      <button type="submit" class="stav-tlacitko secondary">Znovu otevřít</button>
+    </form>
+    <p class="napoveda-stavu tlumene">Zavřená bez dokladu. Po otevření jde zakázku znovu upravovat.</p>
+    {% endif %}
   </div>
   {% endif %}
   <hr>

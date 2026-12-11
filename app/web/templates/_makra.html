@@ -99,7 +99,7 @@
 
 {% macro stav(zakazka) -%}
 <span class="stav stav-{{ zakazka.stav }}">{{ zakazka.nazev_stavu }}</span>
-{%- if zakazka.uzavrena_bez_dokladu %} <span class="stav stav-bez-dokladu" title="Uzavřeno bez faktury / vyúčtování">bez dokladu</span>{% endif %}
+{%- if zakazka.uzavrena_bez_dokladu %} <span class="stav stav-bez-dokladu" title="Zavřeno bez faktury / vyúčtování">bez dokladu</span>{% endif %}
 {%- endmacro %}
 
 {% macro spz(text) -%}

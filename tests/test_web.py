@@ -159,19 +159,19 @@ def test_ikona_kopirovani_pred_vin_a_kodem_materialu():
 
 
 def test_seznam_zakazek_filtr_otevrene_vsechny_a_rok():
-    """Předaná zakázka zůstává otevřená, dokud není uzavřená s dokladem nebo ručně."""
+    """Zakázka zůstává otevřená, dokud není zavřená dokladem nebo ručně."""
     loc = _prijem(spz="1PR1660").headers["location"].split("?")[0]
-    client.post(f"{loc}/stav", data={"stav": "hotovo"})
     seznam = client.get("/zakazky").text
     assert "1PR1660" in seznam
     assert 'value="" aria-pressed="true"' in seznam
     assert 'value="vse" aria-pressed="false"' in seznam
     assert ">Otevřené</button>" in seznam and ">Všechny</button>" in seznam
     assert '<select name="stav"' not in seznam
-    assert "Zakázka zůstává otevřená, dokud není doklad." in client.get(loc).text
-    # uzavřená bez dokladu → mezi uzavřenými
-    client.post(f"{loc}/stav", data={"stav": "predano", "bez_dokladu": "1"})
+    assert "Vystavením faktury nebo vyúčtování se zakázka zavře sama." in client.get(loc).text
+    # zavřená bez dokladu → mezi zavřenými (i starý odkaz ?stav=predano)
+    client.post(f"{loc}/stav", data={"stav": "zavrena", "bez_dokladu": "1"})
     assert "1PR1660" not in client.get("/zakazky").text
+    assert "1PR1660" in client.get("/zakazky", params={"stav": "zavrena"}).text
     assert "1PR1660" in client.get("/zakazky", params={"stav": "predano"}).text
     vsechny = client.get("/zakazky", params={"stav": "vse", "rok": "vse"}).text
     assert 'value="vse" aria-pressed="true"' in vsechny
