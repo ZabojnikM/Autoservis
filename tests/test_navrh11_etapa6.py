@@ -187,4 +187,4 @@ def test_app_js_etapa6():
     assert '["Insert", "otevře stránku nového záznamu"]' in JS
     assert 'e.key !== "F1"' in JS and 'ukazNapovedu()' in JS
     assert 'p === "/pin") return RADKY_NAPOVEDY.pin' in JS
-    assert 'p === "/cenik/import") return RADKY_NAPOVEDY.importLkq' in JS
+    assert 'document.querySelector(".obsah [data-import-do-ceniku]")) return RADKY_NAPOVEDY.importLkq' in JS
