@@ -89,7 +89,7 @@ def test_zobrazeni_mimo_provoz_a_nastaveni(session):
     assert "Stav v registru" in karta
     seznam = klient.get("/vozidla", params={"q": "1HR0009"}).text
     assert "vyřazené z provozu" in seznam
-    stranka = klient.get("/nastaveni").text
+    stranka = klient.get("/nastaveni?sekce=propojeni").text
     assert "Doplnit údaje z registru" in stranka and 'id="registr-beh"' in stranka
     # bez API klíče se běh nespustí
     nastaveni.uloz(session, {"api_klic_registr": ""})

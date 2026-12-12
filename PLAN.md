@@ -331,6 +331,9 @@ používané moduly starého systému (zakázky, sklad, faktury + vyúčtování
 
 ## Deník změn
 
+- **12. 12. 2026** ([#277](https://github.com/ZabojnikM/Autoservis/issues/277)) Nastavení má čtyři samostatné stránky v levém menu.
+  Formulář ukládá právě otevřenou sekci.
+
 - **11. 12. 2026** ([#271](https://github.com/ZabojnikM/Autoservis/issues/271)) Doklady bez evidence úhrad a tisku.
   QR platba obsahuje celkovou částku dokladu a tisk i PDF se otevírají z detailu.
 

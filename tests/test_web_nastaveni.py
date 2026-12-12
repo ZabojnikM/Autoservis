@@ -1,5 +1,7 @@
 """Testy webu – nastavení a horní lišta (rozděleno z test_web.py, #233)."""
 import re
+
+import pytest
 from tests.web_pomucky import client
 from tests.web_pomucky import ucet_pro_vyuctovani  # noqa: F401 – fixtury (autouse)
 
@@ -12,9 +14,47 @@ def test_nastaveni_ulozeni():
     assert "normohodin" not in r.text
 
 
-def test_nastaveni_ma_tlacitko_v_akcich():
-    r = client.get("/nastaveni").text
-    assert 'form="formular-nastaveni"' in r and 'id="formular-nastaveni"' in r
+@pytest.mark.parametrize(("sekce", "adresa", "uklada"), [
+    ("servis-doklady", "/nastaveni", True),
+    ("propojeni", "/nastaveni?sekce=propojeni", True),
+    ("zalohy-aktualizace", "/nastaveni?sekce=zalohy-aktualizace", False),
+    ("sprava-zabezpeceni", "/nastaveni?sekce=sprava-zabezpeceni", True),
+])
+def test_nastaveni_zobrazuje_jednu_sekci_a_menu_v_levem_sloupci(sekce, adresa, uklada):
+    r = client.get(adresa)
+    assert r.status_code == 200
+    assert re.findall(r'<section class="sekce-nastaveni" id="([^"]+)"', r.text) == [sekce]
+    akce = r.text.split('<aside class="akce neni-tisk"', 1)[1].split("</aside>", 1)[0]
+    menu = akce.split('aria-label="Sekce nastavení">', 1)[1].split("</nav>", 1)[0]
+    assert menu.count("href=") == 4
+    assert re.findall(r'<a href="([^"]+)"[^>]+aria-current="page"', menu) == [adresa]
+    assert ('form="formular-nastaveni"' in akce) == uklada
+    assert ('id="formular-nastaveni"' in r.text) == uklada
+
+
+def test_ulozeni_nastaveni_se_vrati_do_sekce_a_zachova_ostatni_volby():
+    servis = "/nastaveni?sekce=servis-doklady"
+    propojeni = "/nastaveni?sekce=propojeni"
+    sprava = "/nastaveni?sekce=sprava-zabezpeceni"
+    assert client.post(servis, data={"platce_dph": "1", "zaokrouhlit_hotovost": "1"},
+                       follow_redirects=False).headers["location"] == "/nastaveni?ulozeno=1"
+    r = client.post(sprava, data={"sprava_dat": "1", "statistiky": "1"}, follow_redirects=True)
+    assert str(r.url).endswith(f'{sprava}&ulozeno=1') and "Nastavení uloženo" in r.text
+    r = client.post(propojeni, data={"lkq_zakaznik": "1234"}, follow_redirects=True)
+    assert str(r.url).endswith(f'{propojeni}&ulozeno=1') and 'name="lkq_zakaznik" value="1234"' in r.text
+    client.post(servis, data={"platce_dph": "1"})
+    sprava_html = client.get(sprava).text
+    for pole in ("sprava_dat", "statistiky"):
+        assert re.search(fr'name="{pole}" value="1"\s+checked', sprava_html)
+    servis_html = client.get("/nastaveni").text
+    assert re.search(r'name="platce_dph" value="1"\s+checked', servis_html)
+    assert not re.search(r'name="zaokrouhlit_hotovost" value="1"\s+checked', servis_html)
+
+
+def test_neplatne_nastaveni_zobrazi_stejnou_obrazovku():
+    r = client.post("/nastaveni?sekce=servis-doklady", data={"splatnost_dni": "500"})
+    assert r.status_code == 422 and "Splatnost musí být" in r.text
+    assert 'class="sekce-nastaveni" id="servis-doklady"' in r.text
 
 
 def test_horni_lista_nazev_firmy_a_logo():
@@ -50,7 +90,7 @@ def test_nastaveni_platce_dph_u_dic():
 def test_nastaveni_instalator_zastupce():
     """#71: v Nastavení jde stáhnout .bat s vyplněnou adresou serveru a skriptem zástupce."""
     from app.services import zastupce
-    stranka = client.get("/nastaveni").text
+    stranka = client.get("/nastaveni?sekce=sprava-zabezpeceni").text
     assert 'action="/nastaveni/zastupce"' in stranka and "Windows 10 nebo 11" in stranka
     r = client.get("/nastaveni/zastupce", params={"adresa": "server:8000/"})
     assert r.status_code == 200 and zastupce.NAZEV_SOUBORU in r.headers["content-disposition"]

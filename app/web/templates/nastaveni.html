@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Nastavení{% endblock %}
+{% block title %}{{ sekce_menu[sekce][0] }} · Nastavení{% endblock %}
 {% macro p(nazev, popisek, extra='', placeholder='') -%}
 <label>{{ popisek }}
   <input type="text" form="formular-nastaveni" name="{{ nazev }}" value="{{ nast[nazev] }}" placeholder="{{ placeholder }}" {{ extra|safe }}
@@ -9,25 +9,28 @@
 {% block akce %}
   <a href="/zakazky" role="button" class="zpet">Zpět</a>
   <hr>
-  <button type="submit" form="formular-nastaveni">Uložit nastavení</button>
+  <nav class="prepinac-katalogu" aria-label="Sekce nastavení">
+    {% for klic, (nazev, adresa) in sekce_menu.items() %}
+    <a href="{{ adresa }}" role="button" class="secondary volba katalog-tlacitko{% if sekce == klic %} aktivni{% endif %}"
+       {% if sekce == klic %}aria-current="page"{% endif %}>{{ nazev }}</a>
+    {% endfor %}
+  </nav>
+  <hr>
+  {% if lze_ulozit %}<button type="submit" form="formular-nastaveni">Uložit nastavení</button>{% endif %}
   {# #219: zamknout Nastavení hned (jinak se zamkne samo po 30 minutách) #}
   <form method="post" action="/pin/zamknout"><button type="submit" class="secondary outline">Zamknout</button></form>
 {% endblock %}
 {% block content %}
 {% if ulozeno %}<p class="uspech" role="status">Nastavení uloženo.</p>{% endif %}
+{% if lze_ulozit %}
+<form method="post" action="/nastaveni?sekce={{ sekce }}" class="formular" id="formular-nastaveni" enctype="multipart/form-data"></form>
+{% endif %}
+{% if sekce == "servis-doklady" %}
 {% if not nast.udaje_vyplneny %}
 <p class="upozorneni-ram">Pro vystavení faktury chybí: <strong>{{ nast.chybejici_udaje_text }}</strong>
   (pole jsou označená červeně). Údaje servisu se tisknou na fakturu a zakázkový list.</p>
 {% endif %}
 
-<form method="post" action="/nastaveni" class="formular" id="formular-nastaveni" enctype="multipart/form-data"></form>
-
-<nav class="rozcestnik-nastaveni" aria-label="Sekce nastavení">
-  <a href="#servis-doklady" class="secondary outline" role="button">Servis a doklady</a>
-  <a href="#propojeni" class="secondary outline" role="button">Propojení</a>
-  <a href="#zalohy-aktualizace" class="secondary outline" role="button">Zálohy a aktualizace</a>
-  <a href="#sprava-zabezpeceni" class="secondary outline" role="button">Správa a zabezpečení</a>
-</nav>
 <section class="sekce-nastaveni" id="servis-doklady" aria-labelledby="nadpis-servis-doklady">
   <h2 id="nadpis-servis-doklady">Servis a doklady</h2>
   <fieldset class="panel">
@@ -111,6 +114,7 @@
     </label>
   </fieldset>
 </section>
+{% elif sekce == "propojeni" %}
 <section class="sekce-nastaveni" id="propojeni" aria-labelledby="nadpis-propojeni">
   <h2 id="nadpis-propojeni">Propojení</h2>
   <fieldset class="panel">
@@ -166,11 +170,13 @@
   </fieldset>
 </section>
 </section>
+{% elif sekce == "zalohy-aktualizace" %}
 <section class="sekce-nastaveni" id="zalohy-aktualizace" aria-labelledby="nadpis-zalohy-aktualizace">
   <h2 id="nadpis-zalohy-aktualizace">Zálohy a aktualizace</h2>
 <div hx-get="/nastaveni/zalohy" hx-trigger="load" hx-swap="outerHTML"></div>
 <div hx-get="/nastaveni/aktualizace" hx-trigger="load" hx-swap="outerHTML"></div>
 </section>
+{% elif sekce == "sprava-zabezpeceni" %}
 <section class="sekce-nastaveni" id="sprava-zabezpeceni" aria-labelledby="nadpis-sprava-zabezpeceni">
   <h2 id="nadpis-sprava-zabezpeceni">Správa a zabezpečení</h2>
   <fieldset class="panel">
@@ -275,4 +281,5 @@
   </fieldset>
 </section>
 </section>
+{% endif %}
 {% endblock %}

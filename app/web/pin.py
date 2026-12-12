@@ -65,9 +65,9 @@ async def pin_zmenit(request: Request, db: DB):
     try:
         pin.nastav(db, data.get("pin_novy"), data.get("pin_znovu"), data.get("pin_stary"))
     except ChybaValidace as e:
-        return _presmeruj_s_chybou("/nastaveni#pin", e)
+        return _presmeruj_s_chybou("/nastaveni?sekce=sprava-zabezpeceni#pin", e)
     # podpis odemčení obsahuje otisk PINu – po změně nové odemčení
-    return _nastav_cookie(_presmeruj("/nastaveni#pin", "PIN změněn."), pin.token(db))
+    return _nastav_cookie(_presmeruj("/nastaveni?sekce=sprava-zabezpeceni#pin", "PIN změněn."), pin.token(db))
 
 
 async def ochrana_nastaveni(request: Request, call_next):

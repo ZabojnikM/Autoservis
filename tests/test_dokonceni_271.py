@@ -1,20 +1,13 @@
 """Běžné ovládání po dokončení návrhů z #271."""
-import re
-
 from fastapi.testclient import TestClient
 
 from app.main import app
 from app.services import cenik, zakazky, zakaznici
 
 
-def test_nastaveni_ma_ctyri_sekce_a_windows_instalator():
-    klient = TestClient(app)
-    html = klient.get("/nastaveni").text
-    for sekce in ("servis-doklady", "propojeni", "zalohy-aktualizace", "sprava-zabezpeceni"):
-        assert f'href="#{sekce}"' in html and f'id="{sekce}"' in html
+def test_nastaveni_spravy_zobrazi_windows_instalator_katalogy_a_pin():
+    html = TestClient(app).get("/nastaveni?sekce=sprava-zabezpeceni").text
     assert 'id="zastupce"' in html and 'action="/nastaveni/zastupce"' in html
-    assert re.search(r'<input[^>]*form="formular-nastaveni"[^>]*name="nazev_servisu"', html)
-    assert 'hx-get="/nastaveni/zalohy"' in html and 'hx-get="/nastaveni/aktualizace"' in html
     assert 'action="/katalogy"' in html and 'action="/nastaveni/pin"' in html
 
 
