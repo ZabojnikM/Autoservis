@@ -284,8 +284,7 @@ def test_material_ke_kodu_nabizi_novy_dil_s_textem_hledani():
 
 
 def test_stranka_materialu_nejpouzivanejsi_a_oddelovac():
-    """#102: okno Přidat materiál bez hledání ukáže nejpoužívanější díly (sloupec Použito); při hledání je přesný
-    kód nahoře, pak používané (podbarvené) podle počtu, pak oddělovač a nepoužité."""
+    """Přidat materiál řadí podle použití a odděluje méně používané díly."""
     for kod, nazev in [("FLT 100", "Filtr TEST A"), ("FLT 200", "Filtr TEST B"), ("FLT 300", "Filtr TEST C")]:
         client.post("/cenik/nova", data={"typ": "material", "kod": kod, "nazev": nazev, "cena": "100"})
     loc = _prijem(spz="9NP0102").headers["location"].split("?")[0]
@@ -310,11 +309,12 @@ def test_stranka_materialu_nejpouzivanejsi_a_oddelovac():
     hledani = vyber("flt")
     poradi = re.findall(r'data-kod="(FLT \d+)"', hledani)
     assert poradi == ["FLT 200", "FLT 300", "FLT 100"]
-    # #113: čára za díly použitými aspoň 3×; FLT 300 (1×) už je pod ní, nepodbarvený
+    # #113: čára za díly použitými aspoň 3×; FLT 300 (1×) už je pod ní.
     assert hledani.index('data-kod="FLT 200"') < hledani.index("Méně používané díly") \
         < hledani.index('data-kod="FLT 300"') < hledani.index('data-kod="FLT 100"')
-    assert re.search(r'data-kod="FLT 200"[^>]*class="pouzivany"', hledani) and ">3×</td>" in hledani
-    assert not re.search(r'data-kod="FLT 300"[^>]*class="pouzivany"', hledani) and ">1×</td>" in hledani
+    for kod, pocet in [("FLT 200", 3), ("FLT 300", 1)]:
+        radek = hledani.split(f'data-kod="{kod}"', 1)[1].split("</tr>", 1)[0]
+        assert f">{pocet}×</td>" in radek
     assert "Nejpoužívanější díly" not in hledani
     assert re.findall(r'data-kod="(FLT \d+)"', vyber("FLT100"))[0] == "FLT 100"  # přesný kód nahoře
     assert "<th>Zaměnitelný díl</th>" in hledani
@@ -348,7 +348,7 @@ def test_kod_materialu_tucne_v_zakazce_a_na_karte_vozidla():
     detail = client.get(loc).text
     assert re.search(r'<td class="kod-materialu kod-s-kopii">.*?</button>UFI 25\.023\.00</td>', detail, re.S)
     assert '<td class="tlumene kod-s-kopii">MECH</td>' in detail
-    vozidlo = re.search(r'href="(/vozidla/\d+)"', detail).group(1)
+    vozidlo = re.search(r'href="(/vozidla/\d+)(?=\?zpet=|")', detail).group(1)
     karta = client.get(vozidlo, params={"zalozka": "material"}).text
     assert '<td class="kod-materialu kod-s-kopii">' in karta
 

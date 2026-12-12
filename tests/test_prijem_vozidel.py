@@ -3,6 +3,8 @@ import asyncio
 import json
 import re
 from datetime import datetime
+from html import unescape
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
@@ -117,7 +119,7 @@ def test_v_databazi_podle_spz_nebo_vin_a_konflikt(soubor, session):
 
     text = client.get("/prijem").text
     radek = _radek(text, "spz")
-    assert 'data-otevrit="/prijem/spz"' in radek and "data-okno" not in radek.split(">")[0]  # #85: řádek = podrobnosti
+    assert 'data-otevrit="/prijem/spz?zpet=' in radek and "data-okno" not in radek.split(">")[0]  # #85: řádek = podrobnosti
     # #264: v řádku jen text Další krok, tlačítko akce je vlevo a bere adresu z vybraného řádku
     assert f'data-akce="/zakazky/nova?vozidlo_id={a.id}&amp;tachometr=120000"' in radek
     assert 'data-akce-text="Nová zakázka" data-akce-formular="1"' in radek and 'data-spz="1AB2345"' in radek
@@ -126,16 +128,16 @@ def test_v_databazi_podle_spz_nebo_vin_a_konflikt(soubor, session):
     assert "TEST Novák" in radek  # #82: zákazník z naší databáze
     assert radek.index("Vozidlo je v databázi") < radek.index("pr-krok") < radek.index('class="spz')
     radek = _radek(text, "nova")
-    assert 'data-otevrit="/prijem/nova"' in radek and 'data-akce="/vozidla/nove?prijem=nova"' in radek
+    assert 'data-otevrit="/prijem/nova?zpet=' in radek and 'data-akce="/vozidla/nove?prijem=nova"' in radek
     assert '<span class="pr-krok">Založit vozidlo</span>' in radek
     assert "Vozidlo není v databázi" in radek
     radek = _radek(text, "konf")
-    assert 'data-otevrit="/prijem/konf"' in radek and "Konflikt SPZ / VIN" in radek
+    assert 'data-otevrit="/prijem/konf?zpet=' in radek and "Konflikt SPZ / VIN" in radek
     assert "data-akce=" not in radek and "Nová zakázka" not in radek and "Založit vozidlo" not in radek
     assert "nesoulad" in _radek(text, "zmena")
 
     detail = client.get("/prijem/konf").text
-    assert f'href="/vozidla/{a.id}"' in detail and f'href="/vozidla/{b.id}"' in detail
+    assert f'href="/vozidla/{a.id}?zpet=/prijem/konf"' in detail and f'href="/vozidla/{b.id}?zpet=/prijem/konf"' in detail
     assert "Ověřte údaje" in detail
 
 
@@ -147,7 +149,18 @@ def test_otevrena_zakazka_a_zalozeni_vozidla_z_prijmu(soubor, session):
             _navsteva("n1", "2026-11-19T09:00:00Z", spz="7X77777", vin="ZZZ00000000000007",
                       technicke={"TovarniZnacka": "ŠKODA", "ObchodniOznaceni": "FABIA", "VIN": "ZZZ00000000000007"})])
     radek = _radek(client.get("/prijem").text, "a1")
-    assert 'data-otevrit="/prijem/a1"' in radek and f'data-akce="/zakazky/{zak.id}"' in radek
+    detail_odkaz = unescape(re.search(r'data-otevrit="([^"]+)"', radek)[1])
+    zakazka_odkaz = unescape(re.search(r'data-akce="([^"]+)"', radek)[1])
+    assert detail_odkaz.startswith("/prijem/a1?zpet=")
+    assert zakazka_odkaz.startswith(f"/zakazky/{zak.id}?zpet=")
+    detail = client.get(detail_odkaz).text
+    assert 'href="/prijem?vybrat=a1" role="button" class="zpet"' in detail
+    assert 'href="/prijem?vybrat=a1" role="button" class="zpet' in client.get(zakazka_odkaz).text
+    akce = re.search(r'<a href="([^"]+)"[^>]+>Otevřít zakázku</a>', detail)
+    po_otevreni = client.get(unescape(akce[1])).text
+    zpet = urlsplit(unescape(re.search(r'<a href="([^"]+)" role="button" class="zpet', po_otevreni)[1]))
+    assert zpet.path == "/prijem/a1"
+    assert parse_qs(zpet.query) == {"zpet": ["/prijem?vybrat=a1"]}
     assert '<span class="pr-krok">Otevřít zakázku</span>' in radek
     assert "Zakázka už existuje" in radek  # #82
     assert 'data-akce-formular=""' in radek and "data-okno" not in radek  # existující zakázka = celá stránka

@@ -36,7 +36,7 @@ def test_hledani_na_vlastni_strance_a_jedna_akce_pridat_vozidlo(session):
     hledani = klient.get("/hledat", params={"q": "Test Novák"}).text
     assert '<form method="get" action="/hledat"' in hledani
     assert 'type="search" name="q" value="Test Novák"' in hledani
-    assert f'href="/zakaznici/{k.id}"' in hledani
+    assert f'href="/zakaznici/{k.id}?zpet=/hledat%3F' in hledani
     detail = klient.get(f"/zakaznici/{k.id}").text
     assert detail.count(">Přidat vozidlo</a>") == 1
     assert "Žádná vozidla." in detail

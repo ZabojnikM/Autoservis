@@ -35,7 +35,7 @@ def test_detail_zakazky_bez_oken(session):
     assert "data-okno" not in detail
     for adresa in (f"/zakazky/{z.id}/cenik?typ=material", f"/zakazky/{z.id}/polozky/nova?typ=material",
                    f"/zakazky/{z.id}/cenik?typ=prace", f"/zakazky/{z.id}/polozky/nova?typ=prace",
-                   f"/zakazky/{z.id}/upravit"):
+                   f"/zakazky/{z.id}/upravit?zpet=/zakazky/{z.id}"):
         assert f'href="{adresa}"' in detail, adresa
     # #267: historie vozidla a dodací listy LKQ jsou jen v přepínači Odkud na stránce přidání materiálu
     for adresa in (f"/zakazky/{z.id}/historie", f"/cenik/import?zakazka_id={z.id}"):
@@ -338,7 +338,7 @@ def test_detaily_maji_zpet_nahore_bez_prehledu_klaves(session):
     for soubor, kam in (("zakaznik_detail.html", "zákazníky"), ("faktura_detail.html", "faktury"),
                         ("prijem_detail.html", "příjem")):
         text = (sablony / soubor).read_text(encoding="utf-8")
-        assert f"Zpět na {kam}<" in text and "<kbd>" not in text, soubor
+        assert f"Zpět na {kam}'" in text and "<kbd>" not in text, soubor
 
 
 def test_statistiky_hledani_sprava_maji_hlavu(session):

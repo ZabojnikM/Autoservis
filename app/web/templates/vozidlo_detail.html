@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% from "_makra.html" import tlacitko_smazat %}
+{% from "_makra.html" import tlacitko_smazat, zpet_z_detailu %}
 {% block title %}{{ vozidlo.spz }}{% endblock %}
 {% block akce %}
-  <a href="{{ navrat|zpet_na_seznam('/vozidla') }}" role="button" class="zpet">Zpět na vozidla</a>
+  {{ zpet_z_detailu(request, navrat, '/vozidla', 'Zpět na vozidla') }}
   <hr>
   <a href="/zakazky/nova?vozidlo_id={{ vozidlo.id }}" role="button" data-formular>Nová zakázka</a>
   <a href="/vozidla/{{ vozidlo.id }}/upravit" role="button" class="secondary" data-formular>Upravit vozidlo</a>
@@ -17,6 +17,6 @@
 <div class="nadpis-radek">
   <h1 class="nadpis-spz">{{ 'bez SPZ' if vozidlo.spz.startswith('BEZSPZ') else vozidlo.spz }}</h1>
 </div>
-{% include "_vozidlo_historie.html" %}
 {% include "_vozidlo_panely.html" %}
+{% include "_vozidlo_historie.html" %}
 {% endblock %}

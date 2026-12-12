@@ -37,7 +37,7 @@
   <form id="vlozit-vybrane" method="post" action="/zakazky/{{ zakazka.id }}/polozky/vlozit" data-vlozit-vybrane>
     <input type="hidden" name="q" value="{{ q }}">
     <input type="hidden" name="typ_okna" value="{{ typ_okna or '' }}">
-    <div id="cenik-vysledky" class="vysledky-ceniku">
+    <div id="cenik-vysledky">
       {% include "_cenik_vyber_vysledky.html" %}
     </div>
   </form>

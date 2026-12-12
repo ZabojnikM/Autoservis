@@ -9,7 +9,7 @@
 {% endblock %}
 {% block content %}
 {{ pridat.skryty_nadpis('Přidat materiál z historie vozidla') }}
-<div class="stranka-pridat okno-cenik okno-historie formular prijem siroky" data-bez-potvrzeni data-zakazka-vyberu="{{ zakazka.id }}">
+<div class="stranka-pridat okno-cenik formular prijem siroky" data-bez-potvrzeni data-zakazka-vyberu="{{ zakazka.id }}">
   {% if hlaseni_chyba %}<p class="chyba" role="alert">{{ hlaseni_chyba }}</p>{% endif %}
   <div class="radek-hledani-okna">
     <input type="search" name="q" value="{{ q }}" placeholder="Hledat v historii vozidla – kód nebo název…" autocomplete="off" autofocus

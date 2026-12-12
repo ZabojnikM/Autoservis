@@ -5,7 +5,7 @@
 {% if not zakazka.vozidlo_id %}
 <p class="tlumene" style="padding:.5rem .6rem">Zakázka nemá přiřazené vozidlo – historie materiálu není k dispozici.</p>
 {% elif radky_historie %}
-<table class="vyber-cenik striped vyber-historie">
+<table class="vyber-cenik striped">
   <colgroup><col class="sl-vyber"><col class="sl-kod"><col><col class="sl-naposledy"><col class="sl-pocet"><col class="sl-cena-mj"><col class="sl-cena"><col class="sl-mnozstvi"></colgroup>
   <thead><tr><th class="sl-vyber">{{ zaskrtni_vysledky() }}</th>
     <th>Kód</th><th>Název</th><th>Naposledy</th><th class="cislo">Použito</th>

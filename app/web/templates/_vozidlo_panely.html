@@ -27,7 +27,7 @@
     <h2 class="titulek-panelu">Majitel</h2>
     {% set k = v.zakaznik %}
     {% if k %}
-    <p class="hlavni-udaj">{% if tisk %}{{ k.nazev }}{% else %}<a href="/zakaznici/{{ k.id }}">{{ k.nazev }}</a>{% endif %}</p>
+    <p class="hlavni-udaj">{% if tisk %}{{ k.nazev }}{% else %}<a href="{{ ('/zakaznici/' ~ k.id)|s_navratem(url_s(request)) }}">{{ k.nazev }}</a>{% endif %}</p>
     <dl>
       {% if k.telefon %}<dt>Telefon</dt><dd><a href="tel:{{ k.telefon }}">{{ k.telefon }}</a></dd>{% endif %}
       {% if k.email %}<dt>E-mail</dt><dd>{{ k.email }}</dd>{% endif %}
