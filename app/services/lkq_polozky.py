@@ -109,15 +109,19 @@ def radky(session: Session, katalog_id: int | None = None) -> list[RadekLkq]:
                      p.importovano is not None or p.cislo_listu in nactene) for p in polozky]
 
 
-def importuj(session: Session, ids: list[int], zakazka_id: int | None = None, katalog_id: int | None = None):
-    """Vybrané uložené položky do ceníku (a se `zakazka_id` do zakázky) – jako dodací list ze souboru."""
+def importuj(session: Session, ids: list[int], zakazka_id: int | None = None, katalog_id: int | None = None,
+             mnozstvi: dict[int, str] | None = None):
+    """Vybrané uložené položky do ceníku (a se `zakazka_id` do zakázky) – jako dodací list ze souboru.
+    `mnozstvi`: id položky → množství upravené na stránce (#263), jinak množství z dodacího listu."""
     vybrane = [p for p in (session.get(LkqPolozka, i) for i in dict.fromkeys(ids)) if p is not None]
     if not vybrane:
         raise ChybaValidace("Není vybraná žádná položka.")
     dodaci_list = import_lkq.DodaciList(dodavatel="LKQ", dily=[
         import_lkq.DilListu(kod=p.kod, nazev=p.nazev, mnozstvi=p.mnozstvi, nakup=p.nakup, moc=p.moc, dph=p.sazba_dph,
                             cislo_listu=p.cislo_listu) for p in vybrane])
-    souhrn = import_lkq.importuj(session, dodaci_list, list(range(len(vybrane))), zakazka_id, katalog_id=katalog_id)
+    upravene = {i: (mnozstvi or {}).get(p.id) for i, p in enumerate(vybrane) if (mnozstvi or {}).get(p.id)}
+    souhrn = import_lkq.importuj(session, dodaci_list, list(range(len(vybrane))), zakazka_id, katalog_id=katalog_id,
+                                 mnozstvi=upravene)
     ted = datetime.now()
     for p in vybrane:
         p.importovano = ted

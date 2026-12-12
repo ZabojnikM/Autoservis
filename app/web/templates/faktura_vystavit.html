@@ -1,27 +1,23 @@
-{% extends "_okno.html" if okno else "base.html" %}
-{% from "_makra.html" import spz, zacatek_formulare, tlacitka_formulare, pole_datum %}
+{% extends "base.html" %}
+{% from "_makra.html" import zacatek_formulare, tlacitka_formulare, pole_datum %}
+{% import "_pridat_makra.html" as pridat %}
 {% set typ = hodnoty.get('typ') or 'faktura' %}
 {% set nazev = 'vyúčtování' if typ == 'vyuctovani' else 'fakturu' %}
 {% set url = '/zakazky/%d/vystavit' % zakazka.id %}
 {% block title %}Vystavit doklad{% endblock %}
 {% set chybi_udaje = typ == 'faktura' and not nast.udaje_vyplneny %}
 {% block akce %}
-  {{ tlacitka_formulare('formular-dokladu', okno, '/zakazky/%d' % zakazka.id, ok='Vystavit ' ~ nazev,
+  {{ tlacitka_formulare('formular-dokladu', '/zakazky/%d' % zakazka.id, ok='Vystavit ' ~ nazev,
                         zakazano='Nejdřív doplňte údaje servisu v Nastavení.' if chybi_udaje
                                  else '') }}
 {% endblock %}
 {% block content %}
-<div class="nadpis-radek">
-  <h1>Vystavit {{ nazev }}
-    <span class="oznaceni">zakázka <a href="/zakazky/{{ zakazka.id }}">{{ zakazka.cislo }}</a>{% set v = zakazka.vozidlo %}{% if v %} · {{ spz(v.spz) }}{% else %} · bez vozidla{% endif %}
-      <span class="tlumene">{% if v and (v.znacka or v.model) %}{{ v.popis }} {% endif %}· {{ zakazka.polozky|length|polozek }} ·</span>
-      <strong>{{ rek.celkem|penize }} {{ nast.mena }}</strong></span></h1>
-</div>
+{{ pridat.skryty_nadpis('Vystavit ' ~ nazev) }}
 
 {% if chybi_udaje %}
 <p class="chyba">Fakturu nejde vystavit – v Nastavení chybí údaje servisu: <strong>{{ nast.chybejici_udaje_text }}</strong>.
   Bez nich by nebyla platným daňovým dokladem.
-  <a href="/nastaveni" target="_blank">Doplnit v Nastavení</a> (otevře se v nové kartě), pak okno zavřete a otevřete znovu.</p>
+  <a href="/nastaveni" target="_blank">Doplnit v Nastavení</a> (otevře se v nové kartě), potom tento formulář znovu načtěte.</p>
 {% elif not nast.udaje_vyplneny %}
 <p class="upozorneni-ram">Chybí údaje servisu: {{ nast.chybejici_udaje_text }}. Na vyúčtování budou chybět –
   <a href="/nastaveni" target="_blank">doplnit v Nastavení</a>.</p>
@@ -34,10 +30,15 @@
 <p class="upozorneni-ram">Zakázka nemá zákazníka – vyberte odběratele faktury, nebo ho vyplňte (uloží se jako nový zákazník).</p>
 {% endif %}
 
-{{ zacatek_formulare(url, 'formular-dokladu', okno, 'stredni') }}
+{{ zacatek_formulare(url, 'formular-dokladu', 'stredni') }}
+  <dl class="panel prehled-vystaveni">
+    <div><dt>Odběratel</dt><dd data-prehled-dokladu="odb_nazev">{{ hodnoty.get('odb_nazev') or 'Bez odběratele' }}</dd></div>
+    <div><dt>Vozidlo</dt><dd data-prehled-vozidla>{{ spz_dokladu or 'Bez vozidla' }}</dd></div>
+    <div><dt>Celkem</dt><dd><strong>{{ rek.celkem|penize }} {{ nast.mena }}</strong></dd></div>
+  </dl>
   <div class="uprava-panely">
     <fieldset class="panel">
-      <legend>Doklad a úhrada</legend>
+      <legend>Doklad</legend>
       {# #55: typ dokladu se volí tlačítkem v detailu zakázky, tady se už nepřepíná #}
       <input type="hidden" name="typ" value="{{ typ }}">
       {# #15: předpona řady je pevná (rok podle data vystavení), přepsat jde jen pořadové číslo #}
@@ -49,7 +50,7 @@
                  title="Pořadové číslo – nejvýš {{ nast.cifry_cisla }} číslice" {% if chyba and chyba.pole == 'poradi' %}aria-invalid="true"{% endif %}>
         </span></label>
       {% if volna %}
-      <p class="tlumene napoveda">Volná čísla po smazaných dokladech:
+      <p class="napoveda">Použít volné číslo po smazaném dokladu:<br>
         {% for c in volna %}<button type="button" class="odkaz" title="Použít číslo {{ c }}"
           onclick="this.form.poradi.value = '{{ c[predpona_volnych:] }}'">{{ c }}</button>{% if not loop.last %}, {% endif %}{% endfor %}</p>
       {% endif %}
@@ -65,7 +66,7 @@
         {% endif %}
       </div>
       {% if typ == 'faktura' %}
-      <label>Forma úhrady
+      <label>Způsob platby
         {# hotově = splatnost v den vystavení, převodem = + splatnost z Nastavení #}
         <select name="forma_uhrady" data-splatnost-dni="{{ nast.splatnost_dni }}" onchange="
           const f = this.form, d = ctiDatum(f.datum_vystaveni.value);
@@ -76,15 +77,9 @@
           {% endfor %}
         </select>
       </label>
-      <label class="volba"><input type="checkbox" name="uhrazeno_ihned" value="1" {% if hodnoty.get('uhrazeno_ihned') %}checked{% endif %}>
-        zákazník <strong>platí hned</strong> (zapíše se úhrada celé částky)</label>
-      {% if nast.zaokrouhlit_hotovost %}<p class="tlumene napoveda">Částka k úhradě se zaokrouhlí na celé koruny.</p>{% endif %}
-      {% else %}
-      {# #55: vyúčtování formu úhrady nemá – jen stav, který jde později v detailu přepnout #}
-      <label class="volba"><input type="checkbox" name="uhrazeno_ihned" value="1" {% if hodnoty.get('uhrazeno_ihned') %}checked{% endif %}>
-        <strong>Uhrazeno</strong></label>
-      <p class="tlumene napoveda">Odškrtněte, pokud zákazník zaplatí později – vyúčtování bude Neuhrazeno. Stav jde změnit i později v detailu.
-        {% if nast.zaokrouhlit_hotovost %}Částka se zaokrouhlí na celé koruny.{% endif %}</p>
+      {% endif %}
+      {% if nast.zaokrouhlit_hotovost %}
+      <p class="tlumene napoveda">Částka se zaokrouhlí na celé koruny.</p>
       {% endif %}
       <label>Poznámka na dokladu
         <textarea name="poznamka" rows="2">{{ hodnoty.get('poznamka') or '' }}</textarea></label>
@@ -96,6 +91,6 @@
     {% include "_doklad_vozidlo.html" %}
     </div>
   </div>
-  <p class="tlumene napoveda">Po vystavení se zakázka uzavře (stav Uzavřeno). Doklad už nejde měnit – při chybě se smaže a vystaví znovu.</p>
+  <p class="tlumene napoveda">Po vystavení se zakázka zavře. Doklad už nejde měnit – při chybě se smaže a vystaví znovu.</p>
 </form>
 {% endblock %}

@@ -15,7 +15,7 @@ def _se_skriptem(stranka: str) -> str:
 
 @pytest.fixture(autouse=True)
 def ucet_pro_vyuctovani(session):
-    """#55: vyúčtování bez účtu pro QR platbu vystavit nejde – v testech je účet nastavený předem."""
+    """Nastavení pro scénáře, které ověřují QR platbu na vyúčtování."""
     nastaveni.uloz(session, {"ucet_vyuctovani": "2001234567/2010"})
 
 
@@ -36,8 +36,3 @@ def _zakazka_s_polozkou(**navic):
 
 
 # ---------------------------------------------------------------- ostatní formuláře jako okna
-
-def _je_okno(r, akce):
-    """Odpověď je jen obsah okna (bez celé stránky) s HTMX odesláním a tlačítkem Zrušit."""
-    assert r.status_code == 200, r.text[:300]
-    assert "<html" not in r.text and f'hx-post="{akce}"' in r.text and "data-zavrit-okno" in r.text

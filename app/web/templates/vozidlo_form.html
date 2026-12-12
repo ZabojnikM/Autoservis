@@ -1,10 +1,10 @@
-{% extends "_okno.html" if okno else "base.html" %}
+{% extends "base.html" %}
 {% from "_makra.html" import pole, pole_vin, textove_pole, zacatek_formulare, tlacitka_formulare %}
 {# Vozidlo: pole ve stejném pořadí jako panel Vozidlo na příjmu a stejný panel Zákazník (Firma + Vybrat / Nový). #}
 {% set akce_url = '/vozidla/%d/upravit' % vozidlo.id if vozidlo else '/vozidla/nove' %}
 {% block title %}{{ 'Upravit vozidlo' if vozidlo else 'Nové vozidlo' }}{% endblock %}
 {% block akce %}
-  {{ tlacitka_formulare('formular-vozidla', okno, '/vozidla/%d' % vozidlo.id if vozidlo else '/vozidla') }}
+  {{ tlacitka_formulare('formular-vozidla', navrat or ('/vozidla/%d' % vozidlo.id if vozidlo else '/vozidla')) }}
 {% endblock %}
 {% block content %}
 <div class="nadpis-radek">
@@ -12,9 +12,9 @@
       {% if vozidlo.znacka or vozidlo.model %}<span class="oznaceni tlumene">{{ vozidlo.popis }}</span>{% endif %}{% else %}Nové vozidlo{% endif %}</h1>
 </div>
 
-{{ zacatek_formulare(akce_url, 'formular-vozidla', okno) }}
+{{ zacatek_formulare(akce_url|s_navratem(navrat), 'formular-vozidla') }}
   {% if hodnoty.z_prijmu %}<input type="hidden" name="z_prijmu" value="1">{% endif %}
-  <div class="uprava-panely">
+  <div class="uprava-panely uprava-vozidla">
     <fieldset class="panel">
       <legend>Vozidlo</legend>
       {{ pole('spz', 'SPZ', hodnoty, povinne=True, extra='class="vstup-spz" autofocus data-kontrola-spz', placeholder='např. 1AB 2345') }}
@@ -39,18 +39,17 @@
       </div>
       <div class="mrizka">
         {{ pole('datum_registrace', 'Datum 1. registrace', hodnoty, typ='date') }}
-        {{ pole('termin_stk', 'Termín STK', hodnoty, typ='date') }}      </div>
+        {{ pole('termin_stk', 'Termín STK', hodnoty, typ='date') }}
+      </div>
       {% if hodnoty.get('motor') %}{{ pole('motor', 'Motor (starší popis)', hodnoty) }}{% endif %}
     </fieldset>
 
-    <div>
-      {% set nadpis_zakaznika = 'Zákazník (majitel)' %}
-      {% include "_prijem_zakaznik.html" %}
-      <fieldset class="panel">
-        <legend>Poznámka</legend>
-        {{ textove_pole('poznamka', 'Poznámka k vozidlu', hodnoty, radky=3) }}
-      </fieldset>
-    </div>
+    {% set cil_panelu = 'vozidlo' %}
+    {% include "_prijem_zakaznik.html" %}
+    <fieldset class="panel poznamka-vozidla">
+      <legend>Poznámka</legend>
+      {{ textove_pole('poznamka', 'Poznámka k vozidlu', hodnoty, radky=3) }}
+    </fieldset>
   </div>
 </form>
 {% endblock %}

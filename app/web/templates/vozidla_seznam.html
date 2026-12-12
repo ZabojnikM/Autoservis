@@ -1,29 +1,34 @@
 {% extends "base.html" %}
-{% from "_makra.html" import spz, zahlavi, hledani_seznamu, stavovy_radek, stk with context %}
+{% from "_makra.html" import spz, zahlavi, hledani_seznamu, stavovy_radek, volitelne_sloupce, stk with context %}
 {% block title %}Vozidla{% endblock %}
+{# Návrh 11, etapa 4 (#264): vlevo Nové vozidlo a zkratky; nad tabulkou bez hlavy stránky #}
+{% block akce %}
+  <a href="/vozidla/nove" role="button" data-formular data-insert title="Klávesa Insert">Nové vozidlo</a>
+{% endblock %}
 {% block content %}
 <div class="lista-filtru-seznamu">
-  <a href="/vozidla/nove" role="button" data-okno data-insert title="Klávesa Insert">Nové vozidlo</a>
   <form method="get" class="filtr">
     {{ hledani_seznamu('SPZ, VIN, model, majitel…', autofocus=False, napoveda='SPZ, VIN, značka, model, typ vozidla, kód motoru, majitel') }}
   </form>
+  {{ volitelne_sloupce('vozidla', 'Technické sloupce') }}
 </div>
 
 <div id="seznam">
 {% if vozidla %}
 <div class="overflow-auto">
 <table class="striped seznam-vozidel klik-otevre">
-  <thead><tr>{{ zahlavi('spz', 'SPZ', stranka) }}{{ zahlavi('znacka', 'Značka', stranka) }}{{ zahlavi('model', 'Model', stranka) }}{{ zahlavi('typ_vozidla', 'Typ vozidla', stranka) }}{{ zahlavi('kod_motoru', 'Kód motoru', stranka) }}{{ zahlavi('rok', 'Rok výroby', stranka) }}{{ zahlavi('vin', 'VIN', stranka) }}{{ zahlavi('stk', 'Platnost STK', stranka) }}{{ zahlavi('zakaznik', 'Majitel', stranka) }}</tr></thead>
+  <thead><tr>{{ zahlavi('spz', 'SPZ', stranka) }}{{ zahlavi('znacka', 'Značka', stranka) }}{{ zahlavi('model', 'Model', stranka) }}{{ zahlavi('typ_vozidla', 'Typ vozidla', stranka, 'volitelny-sloupec') }}{{ zahlavi('kod_motoru', 'Kód motoru', stranka, 'volitelny-sloupec') }}{{ zahlavi('rok', 'Rok výroby', stranka, 'volitelny-sloupec') }}{{ zahlavi('vin', 'VIN', stranka, 'volitelny-sloupec') }}{{ zahlavi('stk', 'Platnost STK', stranka) }}{{ zahlavi('zakaznik', 'Majitel', stranka) }}</tr></thead>
   <tbody>
   {% for v in vozidla %}
-    <tr data-otevrit="/vozidla/{{ v.id }}" data-upravit="/vozidla/{{ v.id }}/upravit">
-      <td class="hlavni"><a href="/vozidla/{{ v.id }}">{{ spz(v.spz) }}</a></td>
+    {% set detail = odkaz_na_detail(request, v.id, stranka) %}
+    <tr data-otevrit="{{ detail }}" id="radek-{{ v.id }}" data-upravit="/vozidla/{{ v.id }}/upravit">
+      <td class="hlavni"><a href="{{ detail }}">{{ spz(v.spz) }}</a></td>
       <td>{{ v.znacka|pomlcka }}</td>
       <td title="{{ v.model or '' }}">{{ v.model|pomlcka }}</td>
-      <td title="{{ v.cislo_motoru or '' }}">{{ v.cislo_motoru|pomlcka }}</td>
-      <td>{{ v.kod_motoru|pomlcka }}</td>
-      <td>{{ v.rok_vyroby|pomlcka }}</td>
-      <td class="kod vin">{{ v.vin|pomlcka }}</td>
+      <td class="volitelny-sloupec" title="{{ v.cislo_motoru or '' }}">{{ v.cislo_motoru|pomlcka }}</td>
+      <td class="volitelny-sloupec">{{ v.kod_motoru|pomlcka }}</td>
+      <td class="volitelny-sloupec">{{ v.rok_vyroby|pomlcka }}</td>
+      <td class="kod vin volitelny-sloupec">{{ v.vin|pomlcka }}</td>
       <td class="sl-stk">{{ stk(v.termin_stk, v.stav_registru) }}</td>
       <td{% if v.zakaznik %} title="{{ v.zakaznik.nazev }}"{% endif %}>{% if v.zakaznik %}<a href="/zakaznici/{{ v.zakaznik.id }}">{{ v.zakaznik.nazev }}</a>{% else %}{{ none|pomlcka }}{% endif %}</td>
     </tr>
@@ -31,7 +36,7 @@
   </tbody>
 </table>
 </div>
-{{ stavovy_radek(stranka, 'Klik na řádek otevře vozidlo') }}
+{{ stavovy_radek(stranka) }}
 {% else %}
 <p class="tlumene prazdna-mrizka">{% if q %}Nic nenalezeno.{% else %}Zatím žádná vozidla – přibudou při příjmu zakázky.{% endif %}</p>
 {% endif %}

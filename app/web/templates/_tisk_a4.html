@@ -40,20 +40,11 @@
     .qr svg { width: 32mm; height: 32mm; display: block; }
     .podpis { border-top: 1px solid #111; width: 60mm; text-align: center; padding-top: 1mm; font-size: 8.5pt; }
     .poznamka { white-space: pre-line; margin-top: 4mm; }
-    .uhrazeno { margin-top: 3mm; font-weight: 700; }
     {% block styl %}{% endblock %}
     {% if pdf %}
     /* #189: PDF ze serveru (WeasyPrint) neumí minmax(…, max-content) v mřížce – rekapitulace s pevnou šířkou čísel */
     .rekapitulace dl { grid-template-columns: auto 42mm; width: 95mm; }
     {% endif %}
-    /* #167: dotaz po tisku dokladu */
-    .po-tisku { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: #fff; border: 1px solid #d1d5db;
-      border-radius: 12px; box-shadow: 0 6px 24px rgba(0,0,0,.18); padding: 14px 18px; font-size: 11pt; z-index: 10;
-      display: flex; align-items: center; gap: 12px; }
-    .po-tisku[hidden] { display: none; }
-    .po-tisku button { font: inherit; padding: 6px 14px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; cursor: pointer; }
-    .po-tisku button.ano { background: #5b5bd6; border-color: #5b5bd6; color: #fff; font-weight: 600; }
-    @media print { .po-tisku { display: none !important; } }
     @media print {
       body { background: #fff; }
       .lista { display: none; }
@@ -64,14 +55,13 @@
 <body>
 {% if not request.query_params.get('tisk') %}
 <div class="lista">
-  <button type="button" class="tlacitko-tisk" onclick="window.print()">Tisk / PDF</button>
+  <button type="button" class="tlacitko-tisk" onclick="window.print()">Tisk</button>
   <a href="{% block zpet %}/{% endblock %}">← zpět</a>
 </div>
 {% endif %}
 <div class="list">
 {% block obsah %}{% endblock %}
 </div>
-{% block po_tisku %}
 {% if request.query_params.get('tisk') %}
 <script>
   window.addEventListener("load", () => {
@@ -80,6 +70,5 @@
   }, { once: true });
 </script>
 {% endif %}
-{% endblock %}
 </body>
 </html>

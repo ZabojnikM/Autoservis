@@ -49,47 +49,91 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
 
 ## Ovládání (desktopový vzhled jako starý systém)
 
-- **Menu** je vodorovně nahoře, **tlačítka akcí** ve sloupci vlevo (na mobilu řádkem nad obsahem).
+- **Menu** je vodorovně nahoře, **tlačítka akcí** ve sloupci vlevo (na mobilu řádkem nad obsahem). Ve sloupci je vždy nahoře **Zpět** (nebo Zrušit), pod ním jedna oranžová hlavní akce, další akce, **Smazat** úplně dole. Přehled kláves je pod **otazníkem** v horní liště.
 - **Tmavý režim** zapnete ikonou měsíce vedle Nápovědy. Sluncem přepnete zpět. Volbu si pamatuje každý prohlížeč zvlášť. Tisk zůstává světlý.
 - **Nastavení → Doplnit údaje vozidel z registru** načte u všech vozidel s VIN kód motoru, stav v registru a platnost STK (na pozadí, asi 22 vozidel za minutu, s průběhem a přehledem). Vozidlo mimo provoz má místo STK šedě svůj stav.
 - **Datum** se píše do obyčejného pole jako `20.11.2026` (bez kalendáře). Stačí i zkráceně: `20.11.` = letošní rok, `20.11.26` nebo `20112026`. Po opuštění pole se datum doplní celé, neplatné datum aplikace odmítne.
-- **Seznamy**: jedním **kliknutím** na řádek záznam otevřete (Ctrl+klik = nová karta), stejně i u zakázek ve vyhledávání. Nápověda dole i bublina na řádku to říkají stejně.
+- **Seznamy**: jedním **kliknutím** na řádek záznam otevřete (Ctrl+klik = nová karta), stejně i u zakázek ve vyhledávání.
+  Vlevo je hlavní akce (Nová …), filtry (Všechny / Otevřené, Rok, Katalog, i vyřazené, Doklady) (Návrh 11, #264). Tabulka začíná hned pod menu, počet záznamů je ve stavovém řádku dole.
   Klik na **hlavičku sloupce** seřadí (znovu = opačně), hledání filtruje **při psaní**, zobrazí se 100 řádků
   a další přes **Načíst další / Načíst vše** ve stavovém řádku. Text se řadí podle české abecedy.
-- Formuláře (zakázka, vozidlo, zákazník, ceník, položka zakázky, vystavení dokladu) se otevírají jako **okno**
-  nad stránkou; Esc = Zrušit (při neuložených změnách se zeptá).
-  Ctrl+klik otevře formulář jako celou stránku.
-- Ve formulářích **Enter přejde na další pole**, **Ctrl+Enter uloží**. Ve víceřádkovém popisu je Enter nový řádek (Tab = další pole).
-- Okno **Přidat materiál z ceníku** po otevření ukáže **30 nejpoužívanějších dílů** (sloupec Použito). Při hledání je přesná shoda kódu nahoře, pak díly podle počtu použití. Díly použité aspoň 3× jsou světle podbarvené, pod čarou „Méně používané díly“ jsou díly použité 1–2× a nepoužité.
-- V okně **Přidat materiál z ceníku** Enter v hledání **vloží díl**, když se text přesně shoduje s jeho kódem (velikost písmen a mezery nevadí). Jinak otevře **Nový materiál** s kódem z hledání. Řádek vybraný šipkami vloží Enter jako dřív.
+- Formuláře ze seznamů a karet (nová zakázka, vozidlo, zákazník, materiál, práce, úprava řádku ceníku,
+  akce v Příjmu, PIN) se otevírají jako **stránka** (Návrh 11, #268).
+  **Zrušit** vlevo nahoře i **Esc** vrátí tam, odkud jste formulář otevřeli (při neuložených změnách se zeptá).
+  Uložení úprav vrátí také zpět; úprava materiálu nebo práce vrátí do seznamu se stejným hledáním a uložený řádek
+  zvýrazní. Nová zakázka po uložení otevře zakázku, nové vozidlo kartu vozidla. V detailu **otevřené zakázky**
+  tlačítko **Nová zakázka** není.
+- Z **detailu zakázky** se vše otevírá jako **stránka** (Návrh 11, #263): přidání materiálu a práce, úprava položky,
+  Upravit zakázku a vystavení dokladu. Pod menu začíná rovnou formulář nebo seznam položek (#269).
+  Vlevo nahoře je **Zrušit** / **Zpět na zakázku**, **Esc** dělá totéž i z pole
+  (při neuložených změnách ve formuláři se zeptá). Po uložení se vrátíte na **stejnou zakázku** a nahoře se ukáže
+  hláška („Přidáno: Olejový filtr (1 ks)“, „Vystaven doklad …“). Okénka zůstávají jen pro potvrzení a nápovědu.
+- Ve formulářích **Enter přejde na další pole**, **Tab / Shift+Tab** další a předchozí pole, **Ctrl+Enter uloží**
+  a vrátí zpět, **Esc** = Zrušit, šipky ←/→ jen posouvají kurzor v poli, Insert nic nedělá. Ve víceřádkovém popisu je Enter nový řádek (Tab = další pole).
+- Stránka **Přidat materiál z ceníku** po otevření ukáže **30 nejpoužívanějších dílů** (sloupec Použito). Při hledání je přesná shoda kódu nahoře, pak díly podle počtu použití. Díly použité aspoň 3× jsou světle podbarvené, pod čarou „Méně používané díly“ jsou díly použité 1–2× a nepoužité.
+- Na stránce **Přidat materiál z ceníku** Enter v hledání **vloží díl**, když se text přesně shoduje s jeho kódem (velikost písmen a mezery nevadí). Jinak otevře **Nový materiál** s kódem z hledání. Řádek vybraný šipkami vloží Enter jako dřív.
 - V mřížce položek **Delete** odebere vybraný řádek (s potvrzením).
+- V **Zakázkách, Vozidlech, Zákaznících a Fakturách** vrátí **Zpět** i **Esc** z detailu do seznamu
+  se stejným hledáním, filtry a řazením. Řádek, ze kterého jste detail otevřeli, zůstane vybraný,
+  pokud je ve výsledcích.
+- V **Nové zakázce** a při úpravě jsou vedle sebe stejně vysoké panely **Vozidlo**, **Zakázka** a **Zákazník**.
+  Technické údaje i údaje pro fakturaci jsou rovnou vidět. Z výběru v databázi vrací **Esc** kurzor do původního pole.
+- V **Novém zákazníkovi** i při úpravě zákazníka jsou adresa a fakturační údaje rovnou vidět.
+  Volná čísla dokladů, seznam dílů chybějících při importu a přehledy záloh se také zobrazují přímo na stránce (#274).
+- Při **přidávání materiálu** má každý zdroj vlastní výběr. Při přepnutí si zapamatuje položky i množství.
+  Před odchodem z náhledu nahraného souboru LKQ se aplikace zeptá. Zaškrtávátko v záhlaví mění jen aktuálně zobrazené řádky.
+- Nad seznamem **Vozidla**, **Materiál** a **Práce** lze zobrazit další sloupce. Nastavení si pamatuje prohlížeč.
+- V **Nastavení** vedou odkazy na čtyři sekce. Uložit nastavení zapisuje běžné volby. Zálohy, aktualizace, registr
+  a správa katalogů mají samostatná tlačítka. Potvrzovací okno má ve výběru jako první **Zrušit**.
 - **Ovládání šipkami** (#185), když se nepíše do pole a není otevřené okno:
   - **Seznamy** (Zakázky, Vozidla, Zákazníci, Materiál, Práce, Faktury, Příjem): **↑/↓** vybere řádek (po otevření
     je vybraný první), **Enter** ho otevře, **←/→** přejde na sousední záložku hlavního menu
     (Zakázky → Vozidla → Zákazníci → Materiál → Práce → Faktury → Příjem vozidel a zase Zakázky),
     **Insert** a **Ctrl+N** = nový záznam (u Faktur a Příjmu nic). **Home** / **End** první a poslední řádek,
     **Page Up** / **Page Down** o deset řádků. Psaní písmen a číslic skočí do hledání; z hledání **↓** zpět do seznamu, **Esc** ven.
-  - **Detail zakázky**: **↑/↓** projde materiál i práci, **Enter** otevře úpravu položky, **Insert** otevře ceník
-    oddílu vybraného řádku (bez výběru ceník materiálu), **Ctrl+←/→** změní množství o 1 a řádek zůstane vybraný,
+  - **Detail zakázky** má vlevo skupiny **Přidat materiál** (jen **Z ceníku** a **Nový materiál**), **Přidat práci**
+    a **Stav zakázky**. Historie vozidla a dodací listy LKQ se přepínají vlevo ve skupině **Odkud** na stránce
+    přidání materiálu (#267). V záhlaví zakázky je štítek stavu.
+    **↑/↓** projde materiál i práci, **Enter** otevře úpravu položky, **Insert** otevře stránku
+    Přidat z ceníku pro oddíl vybraného řádku (bez výběru materiál), **Ctrl+←/→** změní množství o 1 a řádek zůstane vybraný,
     takže to jde opakovat (pod 1 jen ručně),
     **Delete** položku odebere. **Home** / **End** a **Page Up** / **Page Down** platí i tady.
     **Esc** vrátí na seznam zakázek. Když je kurzor v poli, první Esc z pole vyskočí a další vrátí na seznam.
-    Otevřené okno Esc nejdřív zavře.
-  - **Karta vozidla a zákazníka**: **Esc** stejně vrátí na seznam vozidel nebo zákazníků.
-  - **Tisk / PDF na kartě vozidla** otevře samostatný list A4 s podrobnostmi vozidla a vybranou záložkou historie.
-  - **Otazník** v horní liště, vlevo od ozubeného kola, otevře okno s klávesami právě otevřené obrazovky. **Esc** ho zavře
+    Otevřené okno (potvrzení) Esc nejdřív zavře.
+  - **Karta vozidla a zákazníka**: **Esc** stejně vrátí na seznam vozidel nebo zákazníků. Vlevo nahoře je
+    **Zpět na vozidla** / **Zpět na zákazníky**; stejně **Zpět na faktury** na detailu faktury a **Zpět na příjem**
+    na detailu příjmu, kde Esc také vrací zpět. Z **Hledání** vrátí Esc na předchozí stránku (#264).
+  - **Příjem vozidel** (#264): **klik** řádek **vybere**, **dvojklik** nebo **Enter** otevře podrobnosti příjmu,
+    **↑/↓** mění výběr. Vlevo je „Vybraný řádek · SPZ“ a tlačítko podle řádku (**Nová zakázka**,
+    **Otevřít zakázku** nebo **Založit vozidlo**). U konfliktu SPZ / VIN se zobrazí upozornění.
+    **Nová zakázka** otevře předvyplněný formulář s vybraným vozidlem a stavem tachometru.
+    Sloupec **Další krok** říká, co tlačítko udělá. **Insert** tu nic nedělá.
+  - **Tisk na kartě vozidla** otevře samostatný list A4 s podrobnostmi vozidla a vybranou záložkou historie.
+  - **F1** nebo **otazník** v horní liště otevře okno s klávesami právě otevřené obrazovky. **Esc** ho zavře
     a šipky zase ovládají seznam.
-  - **Okno Přidat z ceníku**: **Tab / Shift+Tab** přepne sklad, **↑/↓** vybere řádek,
-    **←/→** ubere / přidá kus (u vybraného řádku), **Enter** vloží. Ikona vedle kódu ho zkopíruje do schránky.
-  - **Okno Z historie** (tlačítko *Z historie* u materiálu zakázky, #188): materiál dříve vydaný na vozidlo, od
-    nejčastěji použitého. **↑/↓** vybere řádek, **Mezerník** nebo dvojklik ho zaškrtne (v poli hledání a množství
-    se píše normálně), **Enter** / *Vložit* vloží všechno označené (bez označení vybraný řádek), **Esc** zavře.
-    Díl z ceníku se vloží za aktuální cenu z ceníku, díl mimo ceník za cenu ze starší zakázky.
+  - **Stránky Přidat do zakázky** (Z ceníku materiálu i prací, Z historie, Z dodacího listu LKQ; #263) mají stejné
+    rozložení: vlevo **Zpět na zakázku**, **Vložit vybrané (N)**, skupina **Odkud** (Ceník / Historie vozidla /
+    Dodací listy LKQ, jen u materiálu), **Katalog** (je-li jich víc), **Výběr** (Vybrat vše / Zrušit výběr),
+    **Nový materiál** / **Nová práce** a zkratky. Pod tabulkou je počet a součet označených řádků.
+    Klávesy:
+    - **↑/↓** vybere řádek (i z hledání; nad prvním řádkem zpět do hledání),
+    - **Mezerník** řádek označí nebo odznačí (v hledání píše mezeru),
+    - **Enter** vloží všechno označené; když není nic označené, vloží řádek pod kurzorem,
+    - **dvojklik** vloží jen ten řádek,
+    - **←/→** ubere / přidá kus vybranému řádku (pod 1 jen ručně; v poli hledání posouvá kurzor),
+    - **Tab / Shift+Tab** přepne katalog (jen když je jich víc); označené řádky zůstanou označené,
+    - psaní písmen a číslic skočí do hledání,
+    - **Esc** vrátí na zakázku (i z pole hledání).
+    Označené řádky zůstanou označené i po novém hledání. Díl z historie se vloží za aktuální cenu z ceníku,
+    díl mimo ceník za cenu ze starší zakázky. Ikona vedle kódu ho zkopíruje do schránky.
+    Ceník prací má sloupec **MJ**, ceník materiálu vždy sloupec **Zaměnitelný díl**. U **dodacích listů LKQ** jsou
+    sloupce Kód, Název, Dodací list, Stav, Nákup, Cena bez / s DPH a **Množství předvyplněné z dodacího listu**
+    (dá se upravit krokovačem nebo ←/→); součet dole počítá s prodejní cenou bez DPH.
 - Chyba ve formuláři přesune kurzor na pole, kterého se týká, a zvýrazní ho.
 - Mazání, storno a zavření okna s neuloženými změnami se ptá v **okně aplikace** (výchozí volba je bezpečná „Ne“);
   po uložení se vpravo dole krátce ukáže hláška („Vozidlo uloženo.“ apod.), chyba červeně.
 - Když něco smazat nejde (zakázka s položkami nebo doklady, vozidlo se zakázkami…), tlačítko je zašedlé a důvod je napsaný pod ním.
-- Po spuštění se otevře **seznam zakázek** (nástěnka byla zrušena, neuhrazené doklady jsou ve Fakturách).
+- Po spuštění se otevře **seznam zakázek**.
 
 ## Testy
 
@@ -117,7 +161,7 @@ app/
     cenik.py     #   ceník práce a materiálu
     polozky.py   #   položky zakázky, součty a DPH
     nastaveni.py #   DPH, údaje servisu, číselné řady
-    faktury.py   #   faktury, úhrady, storno, QR platba
+    faktury.py   #   faktury, vyúčtování, QR platba
   web/           # stránky po oblastech (zakazky.py, vozidla.py, zakaznici.py, prijem.py, cenik.py, faktury.py,
                  #   nastaveni.py, společné pomůcky spolecne.py; routes.py je spojí), templates/ (Jinja2 + HTMX),
                  #   static/app.css a static/app.js (ovládání: okna, klávesnice, kopírování)
@@ -146,14 +190,15 @@ tests/
   se zákazník zakázky přiřadí automaticky.
 
 - **Seznam zakázek** se řadí podle čísla od nejnovější – nejnovější zakázka nahoře (#210); jinak řadit jde kliknutím na záhlaví sloupce.
-- **Zakázky**: číslování `RRRR-0001`, stavy Přijato → V opravě → Předáno → Uzavřeno (s dokladem).
+- **Zakázky**: číslování `RRRR-0001`, stav jen **Otevřená** / **Zavřená** (#266). Vystavení faktury nebo vyúčtování zakázku zavře, smazání dokladu ji znovu otevře.
   V jedné liště jsou zleva **Nová zakázka**, přepínač **Všechny** / **Otevřené**, hledání a výběr roku (#213).
   Výchozí jsou otevřené zakázky, výběr roku platí pro obě volby.
-  **Předáno** znamená vozidlo u zákazníka, zakázka zůstává otevřená, dokud není doklad. **Uzavřít bez dokladu** zavře zakázku
-  bez faktury (např. záruka). Seznam zakázek i faktur se otevře na aktuální rok, volba „všechny roky“
+  **Zavřít bez dokladu** (v detailu, s potvrzením) zavře zakázku bez faktury (např. záruka) a označí ji „bez dokladu“;
+  **Znovu otevřít** ji vrátí k úpravám. Staré stavy Přijato / V opravě / Předáno se při startu převedou na otevřenou, Uzavřeno na zavřenou
+  (předtím záloha `data/backups/pred-migraci-*.db`). API a MCP filtrují `stav=otevrene` / `zavrene`. Seznam zakázek i faktur se otevře na aktuální rok, volba „všechny roky“
   ukáže i starší. Termín dokončení (po termínu červeně), tisk zakázkového listu (tlačítko Tisk).
 - **Vozidla** a **Zákazníci**: seznam, hledání, detail, úpravy, historie zakázek.
-- **Hledání** v horní liště: SPZ, VIN, jméno, telefon, IČO, číslo zakázky.
+- **Hledání** je přímo v seznamech a cenících. Každé pole hledá jen v právě otevřeném seznamu.
 
 ## Ceník a položky zakázky (fáze 2a)
 
@@ -242,20 +287,13 @@ tests/
 
 1. Nejdřív v **Nastavení** vyplňte údaje servisu (název, IČO, adresa, DIČ), číslo účtu a číselné řady.
    **Bez údajů servisu nejde vystavit fakturu**, bez čísla účtu jen s platbou hotově (vyúčtování jde i bez nich).
-2. Na zakázce s položkami: **Vystavit fakturu** nebo **Vyúčtování** → zkontrolovat data, formu úhrady a odběratele → vystavit.
+2. Na zakázce s položkami v části **Uzavřít** vybrat **Faktura** nebo **Vyúčtování** → zkontrolovat data, odběratele a u faktury způsob platby → vystavit.
    Zakázka se tím uzavře. Doklad je kopie – už se nemění. Variabilní symbol = číslice z čísla dokladu,
    u vyúčtování s 9 na začátku (FV20260001 → 20260001, VY20260001 → 920260001).
-3. **Tisk / PDF**: A4; při platbě převodem s číslem účtu a QR platbou. PDF přes tisk prohlížeče („Uložit jako PDF“).
-4. **Úhrady** na detailu dokladu – převodem nebo hotově, i částečné, záporná = vrácení. Zrušená úhrada zůstane
-   v historii přeškrtnutá. Stavy: **Neuhrazeno** (oranžově), **Částečně uhrazeno**, **Po splatnosti** (červeně),
-   **Uhrazeno** (zeleně), **Stornováno**; v přehledu **Faktury** i filtr Stornované.
-5. Chyba na dokladu → **Stornovat**, opravit zakázku a vystavit nový doklad. Případné úhrady storno zruší
-   (potvrzení na ně upozorní) – peníze vraťte, nebo je započtěte na nový doklad. Zakázku s doklady nejde smazat.
-
-- **Stav tisku** (#167): v přehledu Faktury sloupec **Tisk** – *Vytištěno* / *Nevytištěno*. Otevření náhledu stav
-  nemění. Po zavření tiskového okna se aplikace zeptá „Vytiskl se doklad?“ (prohlížeč to sám nepozná); ručně jde
-  stav přepnout v detailu dokladu (*Označit jako vytištěné* / *Zrušit označení tisku*). Doklady ze starého systému
-  jsou označené jako vytištěné.
+3. V detailu dokladu **Tisk** otevře tisk a **Otevřít PDF** zobrazí hotové PDF v nové záložce.
+   QR kód obsahuje celkovou částku dokladu. U faktury je dostupný při platbě převodem s účtem servisu,
+   u vyúčtování s nastaveným účtem pro vyúčtování.
+4. Při chybě doklad smažte, opravte zakázku a vystavte jej znovu. Volné číslo lze vybrat při ruční opravě čísla na formuláři.
 
 ### Výstupní doklady
 
@@ -264,14 +302,14 @@ Aplikace tiskne jen tyto doklady:
 - **Zakázkový list** (A4) – detail zakázky → **Zakázkový list** (otevře se v nové kartě rovnou s tiskem);
   bez položek má prázdné řádky pro ruční zápis, vždy podpisy pro příjem a předání vozidla
 - **Odběratel a vozidlo dokladu** (#208) – v okně vystavení jsou předvyplněné ze zakázky a jdou změnit jen pro doklad (zakázka zůstává): odběratel přes **Vybrat** / **Nový**, vozidlo přes SPZ, **Vybrat** (vozidla odběratele nahoře) nebo **Bez vozidla**. Ručně vyplněný odběratel se při vystavení uloží jako nový zákazník (se stejným IČO se použije existující). Doklad je na kartě vybraného zákazníka; stav tachometru jen u vozidla zakázky. Faktura jde vystavit i ze zakázky bez zákazníka;
-- **Faktura – daňový doklad** – placená převodem (účet + QR) nebo hotově; tlačítko **Otevřít PDF** (v detailu, v seznamu dokladů odkaz PDF) otevře doklad jako PDF `<číslo>.pdf` ze stejné šablony jako tisk v nové záložce a označí ho jako vytištěný; uložit jde ikonou stahování v prohlížeči PDF nebo Ctrl+S (#189, #193 – Chrome přes http přímé stažení blokuje); částka k úhradě se zaokrouhlí na celé koruny (vypnout jde v Nastavení → Doklady);
+- **Faktura – daňový doklad** – placená převodem (účet + QR) nebo hotově; tlačítko **Otevřít PDF** v detailu otevře doklad `<číslo>.pdf` ze stejné šablony jako tisk v nové záložce; uložit jde ikonou stahování v prohlížeči PDF nebo Ctrl+S (#189, #193 – Chrome přes http přímé stažení blokuje); částka k úhradě se zaokrouhlí na celé koruny (vypnout jde v Nastavení → Doklady);
   **vyžaduje zákazníka** na zakázce
 - **Vyúčtování zakázky** – jde i **bez zákazníka** (odběratel nepovinný); QR platba z účtu pro vyúčtování v Nastavení,
   bez něj se vyúčtování vystaví bez QR kódu a bez upozornění (#256)
 
 ## Zabezpečení (#219, #220)
 
-- **PIN pro Nastavení:** ozubené kolo (Nastavení) otevře okno pro PIN; bez PINu se do Nastavení (údaje servisu,
+- **PIN pro Nastavení:** ozubené kolo (Nastavení) otevře stránku pro PIN (Enter odemkne, Esc zpět); bez PINu se do Nastavení (údaje servisu,
   zálohy a jejich stažení, aktualizace, klíče pro boty, registr) nedostanete ani přímou adresou. Ostatní práce
   (zakázky, doklady, mazání, Statistiky, Správa dat) PIN nepotřebuje.
   - Při prvním kliknutí na Nastavení aplikace vyzve k vytvoření PINu (4–12 číslic, 2× zadat).
@@ -415,4 +453,13 @@ Vydání nové verze (ve vývojovém klonu, testy musí procházet):
    Aplikace se pak sama ukončí a správce služeb ji spustí s novým kódem. Když ukončení blokuje otevřené spojení
    (např. MCP klient), aplikace ho po 5 s vynutí a po dalších 10 s se ukončí natvrdo (#252).
 
+V Nastavení → Aktualizace aplikace je vidět také verze databáze. Volba **Vrátit jen program** ponechá současné
+záznamy a objeví se, pokud je databáze slučitelná s předchozím programem. Po převodu stavů zakázek ve 2.0.0
+se při návratu na 1.10.0 použije **Vrátit program i databázi**. Aplikace obnoví zálohu pořízenou těsně před
+aktualizací. Záznamy přidané nebo změněné od té doby zůstanou v samostatné záloze `pred-obnovou-…`.
+Volba obnovy je dostupná, když je záloha před aktualizací čitelná a patří ke správné verzi.
+
 Seznam vydání: https://github.com/ZabojnikM/Autoservis/releases
+
+Pico.css a HTMX jsou součástí aplikace v `app/web/static/vendor` včetně licencí. Běžné obrazovky jejich
+načtením nevyžadují internet. Při aktualizaci těchto knihoven vyměňte soubory i verze v jejich názvech.

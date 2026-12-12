@@ -100,15 +100,18 @@ def vytvor(session: Session, data: dict, commit: bool = True) -> PolozkaCeniku:
     return polozka
 
 
-def uprav(session: Session, polozka_id: int, data: dict) -> PolozkaCeniku:
+def uprav(session: Session, polozka_id: int, data: dict, *, commit: bool = True) -> PolozkaCeniku:
     polozka = ziskej(session, polozka_id)
     # #124: bez průběžného zápisu – rozpracovaná změna kódu / katalogu by jinak narazila na unikátní index
     # dřív, než kontrola ukáže srozumitelnou hlášku
     with session.no_autoflush:
         _nastav(session, polozka, data)
     session.add(polozka)
-    session.commit()
-    session.refresh(polozka)
+    if commit:
+        session.commit()
+        session.refresh(polozka)
+    else:
+        session.flush()
     return polozka
 
 
@@ -214,18 +217,6 @@ def vyber_pro_zakazku(session: Session, hledat: str | None, typ: str, katalog_id
     return [r[0] for r in radky], {r[0].id: (r[1], r[2]) for r in radky if r[1]}, nejpouzivanejsi
 
 
-def pocty_podle_typu(session: Session, hledat: str | None = None, jen_aktivni: bool = False,
-                     katalog_id: int | None = None) -> dict[str, int]:
-    """Počty položek pro záložky Vše / Práce / Materiál (se stejným hledáním jako seznam)."""
-    filtr = _dotaz_seznamu(hledat, None, jen_aktivni, katalog_id).whereclause
-    dotaz = select(PolozkaCeniku.typ, func.count()).group_by(PolozkaCeniku.typ)
-    if filtr is not None:
-        dotaz = dotaz.where(filtr)
-    pocty = {t: 0 for t in TypPolozky.VSECHNY}
-    pocty.update({typ: pocet for typ, pocet in session.exec(dotaz).all()})
-    return pocty
-
-
 # cena je v DB text → pro řazení číslo
 RAZENI = {
     "kod": [PolozkaCeniku.kod.collate("cs"), PolozkaCeniku.nazev.collate("cs")],
@@ -257,24 +248,6 @@ def stranka(session: Session, hledat: str | None = None, typ: str | None = None,
     # výchozí řazení podle kódu (hlavní klíč ceníku); položky bez kódu jsou na konci
     return strankuj_dotaz(session, _dotaz_seznamu(hledat, typ, jen_aktivni, katalog_id), RAZENI, razeni, "kod",
                           od, limit, doplnkove=[PolozkaCeniku.id])
-
-
-def hodnoty_ceny_pro_formular(cena: Decimal | None, sazba_dph: Decimal | None, platce_dph: bool) -> dict:
-    """Cena pro pole formuláře (úprava ceníku i položky zakázky).
-
-    Cena zadaná s DPH se uloží přepočtená na víc desetinných míst (150 s DPH → 123,9669 bez DPH).
-    Takovou cenu ukážeme zase s DPH a zaškrtnutou volbou „cena je s DPH“, ostatní ceny bez DPH
-    s desetinnou čárkou. Uložení beze změny tak cenu nezmění.
-    """
-    if cena is None:
-        return {"cena": "", "cena_s_dph": ""}
-    cena = Decimal(cena)
-    sazba = Decimal(sazba_dph or 0)
-    if platce_dph and sazba and cena != cena.quantize(Decimal("0.01")):
-        s_dph = zaokrouhli(cena * (100 + sazba) / 100)
-        if cena_bez_dph(s_dph, sazba, True) == cena:
-            return {"cena": _carka(s_dph), "cena_s_dph": "1"}
-    return {"cena": _carka(cena), "cena_s_dph": ""}
 
 
 def hodnoty_dvojice_cen(klic: str, cena: Decimal | None, sazba_dph: Decimal | None) -> dict:

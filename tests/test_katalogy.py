@@ -127,13 +127,13 @@ def test_web_prepinac_a_formular(session):
 
     # #70: nový materiál vždy předvybere hlavní katalog, i když je naposledy prohlížený jiný
     hlavni = katalogy.vychozi(session)
-    r = klient.get("/cenik/nova", params={"okno": "1"})
+    r = klient.get("/cenik/nova")
     assert f'<option value="{hlavni.id}" selected>' in r.text and f'<option value="{lkq.id}" >' in r.text
 
     z = _zakazka(session, "2KT2222")
-    r = klient.get(f"/zakazky/{z.id}/cenik", params={"typ": "material", "okno": "1"})
+    r = klient.get(f"/zakazky/{z.id}/cenik", params={"typ": "material"})
     assert "Katalog LKQ" in r.text and "Díl z LKQ" in r.text and "Díl hlavní" not in r.text
-    assert z.cislo not in r.text.split("</h1>")[0]
+    assert z.cislo not in r.text.split("<h1", 1)[1].split("</h1>", 1)[0]
 
 
 def test_novy_material_do_hlavniho_nebo_zvoleneho_katalogu(session):
@@ -148,7 +148,7 @@ def test_novy_material_do_hlavniho_nebo_zvoleneho_katalogu(session):
     assert [p.katalog_id for p in cenik.seznam(session, "Do LKQ")] == [lkq.id]
 
     z = _zakazka(session, "3KT3333")
-    r = klient.get(f"/zakazky/{z.id}/polozky/nova", params={"typ": "material", "okno": "1"})
+    r = klient.get(f"/zakazky/{z.id}/polozky/nova", params={"typ": "material"})
     assert f'<option value="{hlavni.id}" selected>' in r.text
     klient.post(f"/zakazky/{z.id}/polozky", data={"typ": "material", "nazev": "Ruční", "cena": "5", "mnozstvi": "1",
                                                    "ulozit_do_ceniku": "1"})
@@ -162,14 +162,14 @@ def test_okno_ceniku_novy_a_prepinac(session):
     cenik.vytvor(session, {"kod": "P1", "nazev": "Díl z LKQ", "cena": "1", "katalog_id": lkq.id})
     z = _zakazka(session, "4KT4444")
     for typ in ("material", "prace"):
-        r = klient.get(f"/zakazky/{z.id}/cenik", params={"typ": typ, "okno": "1"})
+        r = klient.get(f"/zakazky/{z.id}/cenik", params={"typ": typ})
         assert f'/zakazky/{z.id}/polozky/nova?typ={typ}' in r.text
-    r = klient.get(f"/zakazky/{z.id}/cenik", params={"typ": "material", "okno": "1"})
+    r = klient.get(f"/zakazky/{z.id}/cenik", params={"typ": "material"})
     assert 'data-s-hledanim="kod"' in r.text and "Díl z LKQ" not in r.text
     assert "zdroj=historie" not in r.text   # #188: Z historie má vlastní okno, v okně ceníku už není
-    r = klient.get(f"/zakazky/{z.id}/cenik", params={"typ": "material", "okno": "1", "katalog": str(lkq.id)})
+    r = klient.get(f"/zakazky/{z.id}/cenik", params={"typ": "material", "katalog": str(lkq.id)})
     assert "Díl z LKQ" in r.text and katalogy.KLIC_COOKIE in r.headers["set-cookie"]
-    r = klient.get(f"/zakazky/{z.id}/polozky/nova", params={"typ": "material", "okno": "1", "kod": "ABC 12"})
+    r = klient.get(f"/zakazky/{z.id}/polozky/nova", params={"typ": "material", "kod": "ABC 12"})
     assert 'name="kod" value="ABC 12"' in r.text
 
 
@@ -192,11 +192,11 @@ def test_material_z_historie_vozidla(session):
     assert sorted((h.radek.nazev, h.pocet, h.cena) for h in historie) == [("Filtr", 2, 120), ("Těsnění", 1, 30)]
     assert [h.radek.nazev for h in polozky.historie_vozidla(session, nova, "těs")] == ["Těsnění"]
 
-    r = klient.get(f"/zakazky/{nova.id}/cenik", params={"typ": "material", "okno": "1", "zdroj": "historie"})
+    r = klient.get(f"/zakazky/{nova.id}/cenik", params={"typ": "material", "zdroj": "historie"})
     assert "Filtr" in r.text and "Těsnění" in r.text and "Cizí díl" not in r.text and "Výměna" not in r.text
-    klient.post(f"/zakazky/{nova.id}/polozky", data={"z_historie": str(rucni.id), "mnozstvi": "3", "okno": "1"})
+    klient.post(f"/zakazky/{nova.id}/polozky", data={"z_historie": str(rucni.id), "mnozstvi": "3"})
     filtr = next(h for h in historie if h.radek.nazev == "Filtr")
-    klient.post(f"/zakazky/{nova.id}/polozky", data={"z_historie": str(filtr.radek.id), "mnozstvi": "1", "okno": "1"})
+    klient.post(f"/zakazky/{nova.id}/polozky", data={"z_historie": str(filtr.radek.id), "mnozstvi": "1"})
     session.refresh(nova)
     assert sorted((r.nazev, r.mnozstvi, r.cena, r.polozka_ceniku_id) for r in nova.polozky) ==         [("Filtr", 1, 120, dil.id), ("Těsnění", 3, 30, None)]
     # cizí vozidlo z historie vložit nejde
@@ -204,7 +204,7 @@ def test_material_z_historie_vozidla(session):
         polozky.pridej_z_historie(session, nova.id, cizi.polozky[0].id)
 
     bez = zakazky.prijem(session, zakazka={"pozadavek": "x"})
-    r = klient.get(f"/zakazky/{bez.id}/cenik", params={"typ": "material", "okno": "1", "zdroj": "historie"})
+    r = klient.get(f"/zakazky/{bez.id}/cenik", params={"typ": "material", "zdroj": "historie"})
     assert "nemá přiřazené vozidlo" in r.text
     r = klient.get("/cenik/vyber", params={"zakazka_id": cizi.id, "typ": "material", "zdroj": "historie"})
     assert "zatím nebyl" in r.text
@@ -258,7 +258,7 @@ def test_uprava_materialu_volba_katalogu_a_presun(session):
 
 
 def test_okno_z_historie_hromadne_vlozeni(session):
-    """#188: tlačítko Z historie v zakázce, okno se zaškrtávátky, Vložit vloží všechno označené za aktuální ceny."""
+    """#188: Z historie (od #267 v přepínači Odkud na stránce přidání), zaškrtávátka, Vložit vloží označené za aktuální ceny."""
     klient = TestClient(app)
     dil = cenik.vytvor(session, {"kod": "UFI 25.011.00", "nazev": "Olejový filtr", "cena": "150"})
     stara = _zakazka(session, "7KT7777")
@@ -269,23 +269,25 @@ def test_okno_z_historie_hromadne_vlozeni(session):
     nova = _zakazka(session, "7KT7777")
 
     detail = klient.get(f"/zakazky/{nova.id}").text
-    i_cenik, i_hist, i_novy = (detail.index(t) for t in (f"/zakazky/{nova.id}/cenik?typ=material",
-                                                         f"/zakazky/{nova.id}/historie",
-                                                         f"/zakazky/{nova.id}/polozky/nova?typ=material"))
-    assert i_cenik < i_hist < i_novy   # mezi Ceník a Nový
-    okno = klient.get(f"/zakazky/{nova.id}/historie", params={"okno": "1"}).text
+    assert f"/zakazky/{nova.id}/historie" not in detail   # #267: v detailu jen Z ceníku a Nový materiál
+    pridat = klient.get(f"/zakazky/{nova.id}/cenik", params={"typ": "material"}).text
+    i_cenik, i_hist, i_novy = (pridat.index(t) for t in (f'href="/zakazky/{nova.id}/cenik?typ=material"',
+                                                         f'href="/zakazky/{nova.id}/historie"',
+                                                         f'href="/zakazky/{nova.id}/polozky/nova?typ=material"'))
+    assert i_cenik < i_hist < i_novy   # Odkud: Ceník, Historie vozidla, …; pod tím Nový materiál
+    okno = klient.get(f"/zakazky/{nova.id}/historie").text
     assert 'name="vybrano"' in okno and "vlozit-radek" not in okno and 'form="vlozit-historii"' in okno
     assert 'data-kopirovat="UFI 25.011.00"' in okno and "(mimo ceník)" in okno
-    hledani = klient.get(f"/zakazky/{nova.id}/historie", params={"q": "těs", "vysledky": "1", "okno": "1"}).text
+    hledani = klient.get(f"/zakazky/{nova.id}/historie", params={"q": "těs", "vysledky": "1"}).text
     assert "Těsnění" in hledani and "Olejový filtr" not in hledani and "<header" not in hledani
 
-    # nic neoznačeno → chyba v okně, nic se nevloží
-    r = klient.post(f"/zakazky/{nova.id}/historie/vlozit", data={"okno": "1"})
-    assert "Zaškrtněte díly" in r.text
+    # nic neoznačeno → chyba, nic se nevloží
+    r = klient.post(f"/zakazky/{nova.id}/historie/vlozit")
+    assert r.status_code == 422 and "Označte aspoň jeden řádek" in r.text
     r = klient.post(f"/zakazky/{nova.id}/historie/vlozit",
-                    data={"okno": "1", "vybrano": [str(r_dil.id), str(r_rucni.id)],
-                          f"mnozstvi_{r_dil.id}": "2", f"mnozstvi_{r_rucni.id}": "1"})
-    assert r.status_code == 204
+                    data={"vybrano": [str(r_dil.id), str(r_rucni.id)],
+                          f"mnozstvi_{r_dil.id}": "2", f"mnozstvi_{r_rucni.id}": "1"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == f"/zakazky/{nova.id}#polozky-material"
     session.refresh(nova)
     assert sorted((p.kod, p.mnozstvi, p.cena) for p in nova.polozky) == [("UFI 25.011.00", 2, 199), ("X9", 1, 30)]
 
@@ -294,7 +296,7 @@ def test_kopirovani_kodu_v_okne_ceniku(session):
     klient = TestClient(app)
     cenik.vytvor(session, {"kod": "BO 123", "nazev": "Svíčka", "cena": "80"})
     z = _zakazka(session, "8KT8888")
-    r = klient.get(f"/zakazky/{z.id}/cenik", params={"typ": "material", "okno": "1"})
+    r = klient.get(f"/zakazky/{z.id}/cenik", params={"typ": "material"})
     assert 'data-kopirovat="BO 123"' in r.text
 
 

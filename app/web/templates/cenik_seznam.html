@@ -1,27 +1,36 @@
 {% extends "base.html" %}
-{% from "_makra.html" import zahlavi, hledani_seznamu, stavovy_radek, kopirovat with context %}
+{% from "_makra.html" import zahlavi, hledani_seznamu, stavovy_radek, volitelne_sloupce, kopirovat with context %}
 {# Ceník materiálu – samostatný seznam (práce mají vlastní stránku /prace) #}
 {% block title %}Materiál{% endblock %}
-{% block content %}
-<div class="lista-filtru-seznamu">
-  <a href="/cenik/nova" role="button" data-okno data-insert title="Klávesa Insert">Nový materiál</a>
+{# Návrh 11, etapa 4 (#264): vlevo Nový materiál, Import LKQ, Katalog, Zobrazit i vyřazené a zkratky #}
+{% block akce %}
+  <a href="/cenik/nova" role="button" data-formular data-insert title="Klávesa Insert">Nový materiál</a>
+  <a href="/cenik/import" role="button" class="secondary outline" data-formular
+     title="Načíst dodací list LKQ (CSV nebo PDF) – aktualizuje ceny v ceníku a založí chybějící díly">Import LKQ</a>
   {% if katalogy %}
   {# #62: přepínač katalogů – výběr si pamatuje prohlížeč (cookie), platí i pro okno Přidat materiál v zakázce #}
+  <hr>
+  <p class="nadpis-akci">Katalog</p>
   <nav class="prepinac-katalogu" aria-label="Katalog materiálu">
     {% for k in katalogy %}
     <a href="/cenik?katalog={{ k.id }}{% if q %}&q={{ q|urlencode }}{% endif %}" role="button"
-       class="katalog-tlacitko{% if k.id == katalog.id %} aktivni{% endif %}"
+       class="secondary volba katalog-tlacitko{% if k.id == katalog.id %} aktivni{% endif %}"
        {% if k.id == katalog.id %}aria-current="true"{% endif %}>{{ k.nazev }}</a>
     {% endfor %}
   </nav>
   {% endif %}
-  <a href="/cenik/import" role="button" class="secondary outline" data-okno
-     title="Načíst dodací list LKQ (CSV nebo PDF) – aktualizuje ceny v ceníku a založí chybějící díly">Import LKQ</a>
-  <form method="get" class="filtr">
+  <hr>
+  <p class="nadpis-akci">Zobrazit</p>
+  <label class="akce-zaskrtavatko"><input type="checkbox" name="neaktivni" value="1" form="filtr-materialu" {% if neaktivni %}checked{% endif %}
+         onchange="this.form.submit()"> i vyřazené</label>
+{% endblock %}
+{% block content %}
+<div class="lista-filtru-seznamu">
+  <span class="aktualni-katalog">{{ katalog.nadpis }}</span>
+  <form method="get" class="filtr" id="filtr-materialu">
     {{ hledani_seznamu('Kód, číslo dílu, název…', autofocus=False, napoveda='kód, číslo dílu, název, zaměnitelný díl') }}
-    <label class="tlumene"><input type="checkbox" name="neaktivni" value="1" {% if neaktivni %}checked{% endif %}
-           onchange="this.form.submit()"> zobrazit i vyřazené</label>
   </form>
+  {{ volitelne_sloupce('cenik', 'Další sloupce') }}
 </div>
 
 <div id="seznam">
@@ -30,22 +39,22 @@
 <table class="striped seznam-materialu klik-otevre">
   <thead><tr>
     {{ zahlavi('kod', 'Kód / číslo dílu', stranka) }}{{ zahlavi('nazev', 'Název', stranka) }}
-    {{ zahlavi('zamenitelny', 'Zaměnitelný díl', stranka) }}{{ zahlavi('jednotka', 'MJ', stranka) }}
-    {{ zahlavi('pouzito', 'Použito', stranka, 'cislo') }}
+    {{ zahlavi('zamenitelny', 'Zaměnitelný díl', stranka, 'volitelny-sloupec') }}{{ zahlavi('jednotka', 'MJ', stranka, 'volitelny-sloupec') }}
+    {{ zahlavi('pouzito', 'Použito', stranka, 'cislo volitelny-sloupec') }}
     {{ zahlavi('nakup', 'Nákup bez DPH' if nast.platce_dph else 'Nákup', stranka, 'cislo') }}
     {{ zahlavi('cena', 'Prodej bez DPH' if nast.platce_dph else 'Prodej', stranka, 'cislo') }}
     {% if nast.platce_dph %}{{ zahlavi('dph', 'DPH', stranka, 'cislo') }}<th class="cislo">Prodej s DPH</th>{% endif %}
   </tr></thead>
   <tbody>
   {% for p in polozky %}
-    <tr data-otevrit="/cenik/{{ p.id }}/upravit" data-upravit="/cenik/{{ p.id }}/upravit" data-okno
+    <tr data-otevrit="/cenik/{{ p.id }}/upravit" data-upravit="/cenik/{{ p.id }}/upravit" data-formular
         class="{% if not p.aktivni %}vyrazeno{% endif %}{% if zvyraznit == p.id|string %} zvyrazneny{% endif %}">
       <td class="hlavni kod-dilu kod-s-kopii" title="{{ p.kod or '' }}">{% if p.kod %}{{ kopirovat(p.kod, 'kód') }}{% endif %}{{ p.kod|pomlcka }}</td>
       <td title="{{ p.nazev }}">{{ p.nazev }}{% if not p.aktivni %} <span class="tlumene">(vyřazeno)</span>{% endif %}</td>
-      <td class="kod" title="{{ p.zamenitelny_dil or '' }}">{{ p.zamenitelny_dil|pomlcka }}</td>
-      <td class="tlumene">{{ p.jednotka }}</td>
+      <td class="kod volitelny-sloupec" title="{{ p.zamenitelny_dil or '' }}">{{ p.zamenitelny_dil|pomlcka }}</td>
+      <td class="tlumene volitelny-sloupec">{{ p.jednotka }}</td>
       {# #122: kolikrát byl díl použitý na zakázkách #}
-      <td class="cislo tlumene">{{ (pouziti[p.id] ~ '×') if pouziti.get(p.id) else '–' }}</td>
+      <td class="cislo tlumene volitelny-sloupec">{{ (pouziti[p.id] ~ '×') if pouziti.get(p.id) else '–' }}</td>
       <td class="cislo tlumene">{{ (p.nakupni_cena|penize if p.nakupni_cena is not none else '')|pomlcka }}</td>
       {# #57: konečná cena (s DPH, u neplátce prodejní) polotučně #}
       <td class="cislo{% if not nast.platce_dph %} castka-hlavni{% endif %}">{{ p.cena|penize }}</td>

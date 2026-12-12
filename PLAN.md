@@ -331,6 +331,9 @@ používané moduly starého systému (zakázky, sklad, faktury + vyúčtování
 
 ## Deník změn
 
+- **11. 12. 2026** ([#271](https://github.com/ZabojnikM/Autoservis/issues/271)) Doklady bez evidence úhrad a tisku.
+  QR platba obsahuje celkovou částku dokladu a tisk i PDF se otevírají z detailu.
+
 | Datum | Co se udělalo |
 |---|---|
 | 2026-11-17 | Průzkum podobných softwarů, návrh vzhledu, architektury a plánu fází (PLAN.md) |
@@ -437,6 +440,20 @@ používané moduly starého systému (zakázky, sklad, faktury + vyúčtování
 | 2026-12-07 | Nové rozložení karty materiálu: bloky Díl a Ceny vedle sebe, ceny LKQ (nákup a prodej, bez i s DPH) v tabulce cen s tlačítky Načíst a Převzít, Poznámka přes celou šířku (#254). |
 | 2026-12-09 | Vyúčtování jde vystavit i bez účtu pro QR platbu – vystaví se bez QR kódu, okno na chybějící účet neupozorňuje (#256). |
 | 2026-12-10 | Nástroje LKQ pro boty přes MCP: ceny dílů a položky dodacích listů s hledáním (jen čtení, oprávnění Příjem vozidel nebo Sklad) (#258). |
+| 2026-12-10 | Návrh 11, etapa 1 (větev `navrh-11`, #261): nový vzhled místo „Moderní“ – papírová plocha, petrolejová lišta a levý sloupec, jedna oranžová hlavní akce, ostré rohy, i v tmavém režimu. Levý sloupec všude ve stejném pořadí: Zpět/Zrušit, hlavní akce, další akce, Smazat dole za čárkovanou čarou, zkratky. Funkce a texty beze změny; popis ve `VZHLED.md`. |
+| 2026-12-11 | Návrh 11, etapa 2 (větev `navrh-11`, #262). Detail zakázky má vlevo skupiny pro materiál, práci a stav. Záhlaví ukazuje stav a číslo zakázky, tabulky počet a součet. Insert otvírá ceník přes přemístěné tlačítko. |
+| 2026-12-11 | Návrh 11, etapa 3 (větev `navrh-11`, #263). Přidání materiálu (Z ceníku, Z historie, Z dodacího listu LKQ, Nový materiál) a práce, úprava položky, Upravit zakázku a vystavení dokladu jsou stránky místo oken. Stránky Přidat mají společné rozložení (Zpět na zakázku, Vložit vybrané (N), Odkud, Katalog, Výběr, Nový…), zaškrtávání řádků a součet označených. Po uložení návrat na detail zakázky s hláškou „Přidáno: …“; Esc a Zpět vracejí na zakázku. Podle porovnání s předlohou: LKQ se sloupci předlohy a upravitelným množstvím z dodacího listu, ceník prací s MJ, materiál se Zaměnitelným dílem, formuláře se stejnou hlavou (cesta, SPZ · vozidlo · zákazník). |
+| 2026-12-11 | Stav zakázky jen Otevřená / Zavřená (větev `navrh-11`, #266). Doklad zakázku zavře, smazání dokladu ji otevře; v detailu Zavřít bez dokladu / Znovu otevřít. Staré stavy se při startu převedou (se zálohou), API a MCP mají `otevrene` / `zavrene`. |
+| 2026-12-11 | Detail zakázky: u materiálu jen Z ceníku a Nový materiál; historie vozidla a dodací listy LKQ přes přepínač Odkud na stránce přidání (větev `navrh-11`, #267). |
+| 2026-12-11 | Návrh 11, etapa 4 (větev `navrh-11`, #264). Seznamy: vlevo hlavní akce, filtry (Všechny/Otevřené, Rok, Katalog, i vyřazené, Doklady) a zkratky, tabulka bez hlavy stránky (Martin ji odebral). Detaily „Zpět na …“ a Esc dole. Příjem vozidel: klik vybírá, dvojklik / Enter otevře, sloupec Další krok a akce vybraného řádku vlevo. Statistiky, Hledání a Správa dat s hlavou stránky, Rok ve Statistikách vlevo. |
+| 2026-12-11 | Návrh 11, etapa 5 (větev `navrh-11`, #265). Tmavý režim prošlý na všech obrazovkách (oprava popisku QR). Seznamy na 1366×768 bez posouvání do strany (užší buňky, dvouřádková záhlaví, kratší dlouhé texty s bublinou). Nápověda kláves podle současných tlačítek. Tisk a PDF porovnané s `main`: beze změny kromě názvu stavu z #266. |
+| 2026-12-11 | Návrh 11, etapa 6 (větev `navrh-11`, #268). Formuláře ze seznamů a karet (nové záznamy, úpravy, úhrada, Import LKQ, Příjem, PIN) jsou stránky místo oken; Zrušit, Esc a uložení úprav vrací tam, odkud se formulář otevřel. Tlačítko Nová zakázka je z detailů zakázek skryté jen u otevřené zakázky. Ostatní vstupy do formuláře zůstávají. |
+| 2026-12-11 | Návrh 11 (#269). Menší vysvětlivky vlevo, stránky přidání a úprav zakázky začínají obsahem, hledání přímo v seznamech a cenících. Přehled kláves je pod otazníkem v horní liště. |
+| 2026-12-11 | [#271](https://github.com/ZabojnikM/Autoservis/issues/271): návrat zachová stav seznamu, formulář zakázky ukazuje nejdřív běžné údaje, výběr materiálu drží položky a množství po zdrojích. Karty a seznamy zvýrazňují hlavní údaje. Nastavení má čtyři sekce a obsahuje nabídku pro Windows. |
+| 2026-12-12 | [#273](https://github.com/ZabojnikM/Autoservis/issues/273): nová a upravovaná zakázka zobrazují všechna pole bez rozbalování. Stejně vysoké panely jsou vedle sebe a Zakázka je uprostřed. |
+| 2026-12-12 | [#274](https://github.com/ZabojnikM/Autoservis/issues/274): adresa a fakturační údaje ve formuláři zákazníka, volná čísla dokladů, chybějící díly v náhledu importu a zálohy jsou vidět bez rozbalování. |
+| 2026-12-12 | [#275](https://github.com/ZabojnikM/Autoservis/issues/275): verze databáze a číslovaný převod stavů zakázek. Návrat na starší program podporuje obnovu z původní zálohy a před ní chrání novější data další zálohou (#224, #229). |
+| 2026-12-12 | [#275](https://github.com/ZabojnikM/Autoservis/issues/275): zjednodušené formuláře a jejich testy. Karta ceníku a řádek zakázky se při společné úpravě ukládají najednou. Pico.css a HTMX se načítají z Autoservisu (#221). |
 
 ## Zdroje průzkumu
 

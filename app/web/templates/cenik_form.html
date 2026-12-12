@@ -1,15 +1,12 @@
-{% extends "_okno.html" if okno else "base.html" %}
-{% from "_makra.html" import pole, textove_pole, zacatek_formulare, tlacitka_formulare, tlacitka_karty_z_ceniku, skryta_pole_z_ceniku, radek_zakazky_pole %}
+{% extends "base.html" %}
+{% from "_makra.html" import pole, textove_pole, zacatek_formulare, tlacitka_formulare, radek_zakazky_pole %}
+{% import "_pridat_makra.html" as pridat %}
 {# Okno Materiál – položka ceníku materiálu (práce má vlastní okno prace_form.html) #}
 {% set akce_url = '/cenik/%d/upravit' % polozka.id if polozka else '/cenik/nova' %}
 {% block title %}{{ 'Upravit materiál' if polozka else 'Nový materiál' }}{% endblock %}
 {% block akce %}
-  {% if z_ceniku %}
-  {{ tlacitka_karty_z_ceniku('cenik-form', z_ceniku, q_ceniku, 'material') }}
-  {% else %}
-  {{ tlacitka_formulare('cenik-form', okno, '/cenik', dalsi=not polozka and not radek_zakazky) }}
-  {% endif %}
-  {% if polozka and not z_ceniku and not radek_zakazky %}
+  {{ tlacitka_formulare('cenik-form', '/zakazky/%d#polozky-material' % radek_zakazky.zakazka_id if radek_zakazky else navrat or '/cenik', dalsi=not polozka and not radek_zakazky) }}
+  {% if polozka and not radek_zakazky and not (navrat or '').startswith('/zakazky/') %}
   <form method="post" action="/cenik/{{ polozka.id }}/smazat" class="smazat"
         data-potvrdit="Smazat materiál z ceníku? Zakázky, kde už je použit, zůstanou beze změny." data-potvrdit-ano="Smazat">
     <input type="hidden" name="zpet" data-aktualni>
@@ -18,15 +15,18 @@
   {% endif %}
 {% endblock %}
 {% block content %}
+{% if radek_zakazky %}
+{{ pridat.skryty_nadpis('Upravit materiál') }}
+{% else %}
 <div class="nadpis-radek">
   {# #70: nový materiál – katalog se volí ve formuláři (výchozí hlavní); s jediným katalogem jen v nadpisu #}
   <h1>{% if polozka %}Upravit materiál <span class="oznaceni">{{ polozka.nazev }}{% if katalog %} · {{ katalog.nadpis }}{% endif %}</span>{% else %}Nový materiál{% if katalog and katalogy|length <= 1 %} <span class="oznaceni">{{ katalog.nadpis }}</span>{% endif %}{% endif %}</h1>
 </div>
+{% endif %}
 
-{{ zacatek_formulare(akce_url, 'cenik-form', okno, 'stredni s-kartou-materialu') }}
+{{ zacatek_formulare(akce_url|s_navratem(navrat), 'cenik-form', 'stredni s-kartou-materialu') }}
   <input type="hidden" name="typ" value="material">
   {% if not polozka and katalog and katalogy|length <= 1 %}<input type="hidden" name="katalog_id" value="{{ katalog.id }}">{% endif %}
-  {{ skryta_pole_z_ceniku(z_ceniku, q_ceniku) }}
   {{ radek_zakazky_pole(radek_zakazky) }}
   {% include "_pole_materialu.html" %}
 

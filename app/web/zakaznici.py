@@ -1,23 +1,22 @@
 """Webové stránky – zakaznici (rozděleno z routes.py, #233)."""
-from decimal import Decimal
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
 from app.services import ares
 from app.services import (
-    ChybaValidace, cisty_text, faktury, nastaveni, polozky, zakaznici,
+    ChybaValidace, cisty_text, faktury, polozky, zakaznici,
 )
 from app.web.spolecne import (
-    DB, LIMIT_OKNA, POLE_ZAKAZNIKA, _davka, _formular, _po_ulozeni, _presmeruj, _presmeruj_s_chybou, _status_formulare, _stranka,
+    DB, LIMIT_OKNA, POLE_ZAKAZNIKA, _davka, _formular, _navrat, _presmeruj, _presmeruj_s_chybou, _status_formulare, _stranka,
 )
 
 router = APIRouter()
 
 
 @router.get("/zakaznici", response_class=HTMLResponse)
-def zakaznici_seznam(request: Request, db: DB, q: str = "", razeni: str = "", od: str = "", vse_radky: str = ""):
-    st = zakaznici.stranka(db, q, razeni=razeni, od=od, limit=_davka(vse_radky))
+def zakaznici_seznam(request: Request, db: DB, q: str = "", razeni: str = "", od: str = "", vse_radky: str = "", nacteno: str = ""):
+    st = zakaznici.stranka(db, q, razeni=razeni, od=od, limit=_davka(vse_radky, nacteno))
     return _stranka(request, "zakaznici_seznam.html", aktivni="zakaznici", zakaznici=st.polozky, stranka=st, q=q)
 
 
@@ -53,9 +52,9 @@ def zakaznici_vyber_blok(request: Request, db: DB, vybrat_id: int, pole: str = "
                     vychozi="bez", zprava=None, chyba=None)
 
 
-def _formular_zakaznika(request, zakaznik, hodnoty, okno=False, chyba=None):
-    return _stranka(request, "zakaznik_form.html", _status_formulare(okno, chyba), aktivni="zakaznici",
-                    zakaznik=zakaznik, hodnoty=hodnoty, okno=okno, chyba=chyba)
+def _formular_zakaznika(request, zakaznik, hodnoty, chyba=None):
+    return _stranka(request, "zakaznik_form.html", _status_formulare(chyba), aktivni="zakaznici",
+                    zakaznik=zakaznik, hodnoty=hodnoty, chyba=chyba)
 
 
 @router.get("/zakaznici/ares")
@@ -69,20 +68,19 @@ def zakaznik_z_ares(ico: str = ""):
 
 
 @router.get("/zakaznici/novy", response_class=HTMLResponse)
-def zakaznik_novy(request: Request, okno: str = ""):
-    return _formular_zakaznika(request, None, {}, okno=bool(okno))
+def zakaznik_novy(request: Request):
+    return _formular_zakaznika(request, None, {})
 
 
 @router.post("/zakaznici/novy", response_class=HTMLResponse)
 async def zakaznik_novy_uloz(request: Request, db: DB):
     data = await _formular(request)
-    okno = bool(data.get("okno"))
     try:
         zakaznik = zakaznici.vytvor(db, {p: data.get(p, "") for p in POLE_ZAKAZNIKA})
     except ChybaValidace as e:
         db.rollback()
-        return _formular_zakaznika(request, None, data, okno, e)
-    return _po_ulozeni(okno, f"/zakaznici/{zakaznik.id}", f"/zakaznici/{zakaznik.id}",
+        return _formular_zakaznika(request, None, data, e)
+    return _presmeruj(f"/zakaznici/{zakaznik.id}",
                        f"Zákazník {zakaznik.nazev} založen.")
 
 
@@ -99,8 +97,7 @@ def _detail_zakaznika(request, db, zakaznik_id, zalozka="", chyba=None, status_c
                     zakazky=seznam_zakazek, doklady=doklady, zalozka=zalozka, chyba=chyba,
                     soucty={z.id: polozky.rekapitulace(z) for z in seznam_zakazek},
                     vozidla_zakaznika=sorted(zakaznik.vozidla, key=lambda v: v.spz),
-                    nelze_smazat=zakaznici.duvod_proc_nesmazat(db, zakaznik),
-                    neuhrazeno=sum((f.zbyva for f in doklady), Decimal("0")), nast=nastaveni.nacti(db))
+                    nelze_smazat=zakaznici.duvod_proc_nesmazat(db, zakaznik))
 
 
 @router.get("/zakaznici/{zakaznik_id}", response_class=HTMLResponse)
@@ -109,22 +106,21 @@ def zakaznik_detail(request: Request, db: DB, zakaznik_id: int, zalozka: str = "
 
 
 @router.get("/zakaznici/{zakaznik_id}/upravit", response_class=HTMLResponse)
-def zakaznik_upravit(request: Request, db: DB, zakaznik_id: int, okno: str = ""):
+def zakaznik_upravit(request: Request, db: DB, zakaznik_id: int):
     zakaznik = zakaznici.ziskej(db, zakaznik_id)
     hodnoty = {p: getattr(zakaznik, p) or "" for p in POLE_ZAKAZNIKA}
-    return _formular_zakaznika(request, zakaznik, hodnoty, okno=bool(okno))
+    return _formular_zakaznika(request, zakaznik, hodnoty)
 
 
 @router.post("/zakaznici/{zakaznik_id}/upravit", response_class=HTMLResponse)
 async def zakaznik_upravit_uloz(request: Request, db: DB, zakaznik_id: int):
     data = await _formular(request)
-    okno = bool(data.get("okno"))
     try:
         zakaznici.uprav(db, zakaznik_id, {p: data.get(p, "") for p in POLE_ZAKAZNIKA})
     except ChybaValidace as e:
         db.rollback()
-        return _formular_zakaznika(request, zakaznici.ziskej(db, zakaznik_id), data, okno, e)
-    return _po_ulozeni(okno, f"/zakaznici/{zakaznik_id}", zprava="Zákazník uložen.")
+        return _formular_zakaznika(request, zakaznici.ziskej(db, zakaznik_id), data, e)
+    return _presmeruj(_navrat(request) or f"/zakaznici/{zakaznik_id}", zprava="Zákazník uložen.")
 
 
 @router.post("/zakaznici/{zakaznik_id}/smazat", response_class=HTMLResponse)

@@ -27,7 +27,7 @@ from decimal import Decimal
 from sqlmodel import Session, col, func, or_, select
 
 from app.models import Katalog, PolozkaCeniku, PolozkaZakazky, TypPolozky
-from app.services import ChybaValidace, cisty_text, desetinne_nebo_none
+from app.services import ChybaValidace, dekoduj_csv, cisty_text, desetinne_nebo_none
 
 # předpona výrobce / dodavatele před číslem dílu: „UFI 25.011.00“, „BO 0242235668“, „OE 6Y0821102“
 _PREDPONA = re.compile(r"^[A-Z]{2,4}\s+(?=\S*\d)")
@@ -251,21 +251,12 @@ class PlanSkupiny:
     karty: list[dict] = field(default_factory=list)  # pro náhled: id, kod, nazev, katalog, pouzito
 
 
-def _dekoduj(obsah: bytes) -> str:
-    for kodovani in ("utf-8-sig", "cp1250"):
-        try:
-            return obsah.decode(kodovani)
-        except UnicodeDecodeError:
-            continue
-    raise ChybaValidace(CHYBA_SOUBORU)
-
-
 def nacti_csv(session: Session, obsah: bytes) -> list[PlanSkupiny]:
     """Seznam CSV → skupiny ke sloučení (zkontrolované proti databázi, nic se neukládá).
     Skupinu tvoří řádky se stejným číslem ve sloupci Skupina a „ano“ ve sloupci Sloučit."""
     if not obsah:
         raise ChybaValidace("Vyberte soubor se seznamem ke sloučení.")
-    text = _dekoduj(obsah)
+    text = dekoduj_csv(obsah, CHYBA_SOUBORU)
     prvni = text.splitlines()[0] if text.strip() else ""
     oddelovac = ";" if ";" in prvni or "," not in prvni else ","
     ctecka = csv.reader(io.StringIO(text), delimiter=oddelovac)

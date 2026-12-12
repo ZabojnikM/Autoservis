@@ -1,27 +1,32 @@
 {% extends "base.html" %}
-{% from "_makra.html" import tabulka_zakazek, stavovy_radek, hledani_seznamu, vyber_roku with context %}
+{% from "_makra.html" import tabulka_zakazek, stavovy_radek, hledani_seznamu, rok_vlevo with context %}
 {% block title %}Zakázky{% endblock %}
-{% block content %}
-<div class="lista-filtru-seznamu">
-  <a href="/zakazky/nova" role="button" data-okno data-insert title="Klávesa Insert">Nová zakázka</a>
-  {% set vybrany_stav = stav or ('vse' if vse else '') %}
+{% set vybrany_stav = stav or ('vse' if vse else '') %}
+{# Návrh 11, etapa 4 (#264): vlevo Nová zakázka, Zobrazit (Všechny / Otevřené), Rok a zkratky #}
+{% block akce %}
+  <a href="/zakazky/nova" role="button" data-formular data-insert title="Klávesa Insert">Nová zakázka</a>
+  <hr>
+  <p class="nadpis-akci">Zobrazit</p>
   <nav class="prepinac-katalogu prepinac-zakazek" aria-label="Stav zakázky">
     {% for hodnota, nazev in [('vse', 'Všechny'), ('', 'Otevřené')] %}
     {% set vybrano = vybrany_stav == hodnota %}
     <button type="button" form="filtr-zakazek" value="{{ hodnota }}" aria-pressed="{{ 'true' if vybrano else 'false' }}"
-            class="katalog-tlacitko{% if vybrano %} aktivni{% endif %}"
+            class="secondary volba katalog-tlacitko{% if vybrano %} aktivni{% endif %}"
             onclick="this.form.elements.stav.value = this.value; this.form.requestSubmit()">{{ nazev }}</button>
     {% endfor %}
   </nav>
+  {{ rok_vlevo(roky, rok, 'filtr-zakazek') }}
+{% endblock %}
+{% block content %}
+<div class="lista-filtru-seznamu">
   <form method="get" class="filtr" id="filtr-zakazek">
     <input type="hidden" name="stav" value="{{ vybrany_stav }}">
     {{ hledani_seznamu('Číslo, SPZ, zákazník, požadavek…', autofocus=False, napoveda='číslo zakázky, SPZ, zákazník, požadavek') }}
-    {{ vyber_roku(roky, rok) }}
   </form>
 </div>
 
 <div id="seznam">
 {{ tabulka_zakazek(zakazky, stranka=stranka) }}
-{% if zakazky %}{{ stavovy_radek(stranka, 'Klik na řádek otevře zakázku') }}{% endif %}
+{% if zakazky %}{{ stavovy_radek(stranka) }}{% endif %}
 </div>
 {% endblock %}

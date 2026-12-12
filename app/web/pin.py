@@ -8,7 +8,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.db import get_session
 from app.services import ChybaValidace, pin
-from app.web.spolecne import DB, _formular, _po_ulozeni, _presmeruj, _presmeruj_s_chybou, _stranka, _status_formulare
+from app.web.spolecne import DB, _formular, _presmeruj, _presmeruj_s_chybou, _stranka, _status_formulare
 
 router = APIRouter()
 CHRANENO = "/nastaveni"
@@ -26,21 +26,21 @@ def _nastav_cookie(odpoved: Response, hodnota: str) -> Response:
     return odpoved
 
 
-def _okno_pinu(request: Request, db, dalsi: str, okno: bool, chyba=None):
-    return _stranka(request, "pin.html", _status_formulare(okno, chyba), aktivni="nastaveni", okno=okno, chyba=chyba,
+def _formular_pinu(request: Request, db, dalsi: str, chyba=None):
+    return _stranka(request, "pin.html", _status_formulare(chyba), aktivni="nastaveni", chyba=chyba,
                     dalsi=_cil(dalsi), nastaven=pin.nastaven(db), blokace=pin.zablokovano_do(db),
                     max_pokusu=pin.MAX_POKUSU, min_delka=pin.MIN_DELKA, max_delka=pin.MAX_DELKA)
 
 
 @router.get("/pin", response_class=HTMLResponse)
-def pin_okno(request: Request, db: DB, dalsi: str = CHRANENO, okno: str = ""):
-    return _okno_pinu(request, db, dalsi, bool(okno))
+def pin_stranka(request: Request, db: DB, dalsi: str = CHRANENO):
+    return _formular_pinu(request, db, dalsi)
 
 
 @router.post("/pin", response_class=HTMLResponse)
 async def pin_odemknout(request: Request, db: DB):
     data = await _formular(request)
-    okno, dalsi = bool(data.get("okno")), _cil(data.get("dalsi"))
+    dalsi = _cil(data.get("dalsi"))
     try:
         if pin.nastaven(db):
             if not pin.over(db, data.get("pin")):
@@ -48,8 +48,8 @@ async def pin_odemknout(request: Request, db: DB):
         else:
             pin.nastav(db, data.get("pin_novy"), data.get("pin_znovu"))
     except ChybaValidace as e:
-        return _okno_pinu(request, db, dalsi, okno, e)
-    return _nastav_cookie(_po_ulozeni(okno, dalsi, dalsi), pin.token(db))
+        return _formular_pinu(request, db, dalsi, e)
+    return _nastav_cookie(_presmeruj(dalsi), pin.token(db))
 
 
 @router.post("/pin/zamknout")
@@ -72,7 +72,9 @@ async def pin_zmenit(request: Request, db: DB):
 
 async def ochrana_nastaveni(request: Request, call_next):
     """Middleware: /nastaveni… jen po odemčení PINem; odemčení se s každou akcí v Nastavení prodlouží."""
-    if not pin.ZAPNUTO or not request.url.path.startswith(CHRANENO):
+    # Sledování restartu vrací jen revizi programu. Obnovená databáze může mít jiný PIN.
+    if (not pin.ZAPNUTO or not request.url.path.startswith(CHRANENO)
+            or request.method == "GET" and request.url.path == "/nastaveni/aktualizace/spusteno"):
         return await call_next(request)
     zdroj = request.app.dependency_overrides.get(get_session, get_session)
     gen = zdroj()

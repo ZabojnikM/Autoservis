@@ -38,8 +38,7 @@ def _vystav(session, typ, poradi=""):
 
 def _stav_rady(session, typ):
     """Čísla dokladů, volná čísla a další nabízené číslo řady – druhá řada se nesmí změnit."""
-    cisla = sorted(f.cislo for f in faktury.seznam(session, "vse") if getattr(f, "typ", None) == typ
-                   and not getattr(f, "je_volne_misto", False))
+    cisla = sorted(f.cislo for f in faktury.seznam(session, "vse") if f.typ == typ)
     return cisla, [c.cislo for c in faktury.volna_cisla(session, typ)], faktury.dalsi_cislo(session, typ)
 
 
@@ -57,23 +56,24 @@ def test_scenare_z_issue(session, typ, druhy):
     _vystav(session, typ)
     assert _stav_rady(session, typ)[0] == [f"{p}0042", f"{p}0043", f"{p}0044"]
 
-    # 1) smazat 0042: označená mezera, ostatní čísla stejná, nabídne se 0045
+    # 1) smazat 0042: číslo se uvolní, ostatní čísla stejná, nabídne se 0045
     faktury.smaz(session, prvni.id)
     assert _stav_rady(session, typ) == ([f"{p}0043", f"{p}0044"], [f"{p}0042"], f"{p}0045")
     assert _stav_rady(session, druhy) == druha
     seznam = client.get("/faktury", params={"filtr": FILTRY[typ]}).text
-    radek = seznam.split(f"{p}0042")[1].split("</tr>")[0]
-    assert "Volné po smazání" in radek
+    assert f"{p}0042" not in seznam
     assert f"{p}0042" not in client.get("/faktury", params={"filtr": FILTRY[druhy]}).text
     formular = client.get(f"/zakazky/{_zakazka(session).id}/vystavit", params={"typ": typ}).text
-    assert f">{p}</span>" in formular and 'value="0045"' in formular and f">{p}0042</button>" in formular
+    assert f">{p}</span>" in formular and 'value="0045"' in formular
+    assert "<details" not in formular and "Použít volné číslo" in formular
+    assert f'title="Použít číslo {p}0042"' in formular and f">{p}0042</button>" in formular
 
     # 2) přepsat návrh na 0042: číslo se použije, mezera zmizí, příště opět 0045
     znovu = _vystav(session, typ, "0042")
     assert znovu.cislo == f"{p}0042"
     assert _stav_rady(session, typ) == ([f"{p}0042", f"{p}0043", f"{p}0044"], [], f"{p}0045")
     assert _stav_rady(session, druhy) == druha
-    assert "Volné po smazání" not in client.get("/faktury", params={"filtr": FILTRY[typ]}).text
+    assert f"{p}0042</a>" in client.get("/faktury", params={"filtr": FILTRY[typ]}).text
 
     # 3) obsazené číslo 0043: chyba, doklad se nevystaví
     z = _zakazka(session)
@@ -119,8 +119,9 @@ def test_smazani_v_souhrnu_a_hledani(session):
     _vystav(session, TypDokladu.FAKTURA)
     faktury.smaz(session, f.id)
     seznam = faktury.seznam(session, "faktury")
-    assert faktury.souhrn(seznam).pocet == 1  # volné místo se do počtu ani součtu nepočítá
-    assert any(getattr(x, "je_volne_misto", False) for x in faktury.seznam(session, "vse", hledat=f.cislo))
-    assert not any(getattr(x, "je_volne_misto", False) for x in faktury.seznam(session, "vse", hledat="Novák"))
+    assert len(seznam) == faktury.souhrn(seznam).pocet == 1
+    assert not faktury.seznam(session, "vse", hledat=f.cislo)
+    odpoved = client.get("/faktury", params={"filtr": "faktury", "q": f.cislo})
+    assert odpoved.status_code == 200 and "Nic nenalezeno." in odpoved.text
     for razeni in ["cislo", "vystaveno", "splatnost", "odberatel", "vozidlo", "celkem", "zbyva", "stav"]:
         assert client.get("/faktury", params={"razeni": razeni}).status_code == 200

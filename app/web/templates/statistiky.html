@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_makra.html" import hlava_seznamu %}
 {# #160: Statistiky – výkon servisu z uzavřených zakázek po měsících a za rok #}
 {% block title %}Statistiky {{ s.rok }}{% endblock %}
 {% macro radek(m, tag='td') -%}
@@ -11,17 +12,18 @@
   <{{ tag }} class="cislo"><strong>{{ m.celkem|penize }}</strong></{{ tag }}>
   <{{ tag }} class="cislo">{{ m.vydelek_celkem|penize }}</{{ tag }}>
 {%- endmacro %}
-{% block content %}
-<div class="nadpis-radek">
-  <h1>Statistiky <span class="oznaceni">rok {{ s.rok }}</span></h1>
+{# Návrh 11, etapa 4 (#264): výběr roku vlevo, nahoře hlava stránky #}
+{% block akce %}
   <form method="get" action="/statistiky" class="vyber-roku">
-    <label>Rok
+    <label class="akce-select">Rok
       <select name="rok" onchange="this.form.submit()">
         {% for r in s.roky %}<option value="{{ r }}" {% if r == s.rok %}selected{% endif %}>{{ r }}</option>{% endfor %}
         {% if s.rok not in s.roky %}<option value="{{ s.rok }}" selected>{{ s.rok }}</option>{% endif %}
       </select></label>
   </form>
-</div>
+{% endblock %}
+{% block content %}
+{{ hlava_seznamu('Statistiky', 'rok %d' % s.rok, 'Částky bez DPH') }}
 <p class="tlumene napoveda">Z uzavřených zakázek podle data uzavření, částky bez DPH.
   <strong>Výdělek na materiálu je odhad</strong> = prodej − nákup podle dnešní nákupní ceny v ceníku (zakázka nákupní cenu
   z doby prodeje neukládá).{% if s.rok_celkem.bez_nakupu %} Bez nákupní ceny: {{ s.rok_celkem.bez_nakupu }} řádků materiálu

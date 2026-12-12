@@ -1,66 +1,21 @@
+{% from "_pridat_makra.html" import zaskrtni_vysledky %}
 {% from "_makra.html" import kopirovat %}
-{# Výsledky hledání v ceníku pro přidání do zakázky (okno Přidat z ceníku).
-   okno=True: přidání přes HTMX, odpověď = znovu vykreslené okno s hláškou.
-   Řádek: jen množství s − / + a Vložit (také dvojklik nebo Enter na vybraném řádku), bez Upravit –
-   karta položky se upravuje v ceníku (Materiál / Práce). #}
+{# Řádky ceníku pro hromadný výběr položek do zakázky. #}
 {# typ_okna = material / prace: jen jeden ceník se sloupci jako karta Materiál / Práce (bez sloupce Typ);
    bez typu oba ceníky se sloupcem Typ. #}
 {% set ukaz_typ = not typ_okna %}
-{# #102: sloupec Zaměnitelný díl jen když je u některého nalezeného dílu vyplněný #}
-{% set ukaz_zamenitelny = typ_okna == 'material' and (nalezene|default([])|selectattr('zamenitelny_dil')|list) %}
+{# #102: sloupec Zaměnitelný díl jen když je u některého nalezeného dílu vyplněný; na stránce (návrh 11, #263) vždy #}
+{% set ukaz_zamenitelny = typ_okna == 'material' %}
+{# Návrh 11 (#263): ceník prací na stránce má sloupec MJ před cenami (cena pak bez „/ jednotka“) #}
+{% set ukaz_mj = typ_okna == 'prace' %}
 {# #102, #113: materiál – počet použití na zakázkách; díly použité aspoň `casto`× podbarvené,
    před ostatními (použité méně často nebo vůbec) oddělovací řádek „Méně používané díly“ #}
 {% set s_pouzitim = pouziti is defined %}
-{% if historie %}
-{# #69: materiál dříve vydaný na vozidlo zakázky – jeden řádek na díl (poslední použití, počet použití).
-   Cena: díl v ceníku = aktuální cena z ceníku, jinak cena ze starší zakázky. #}
-{% if not zakazka.vozidlo_id %}
-<p class="tlumene" style="padding:.5rem .6rem">Zakázka nemá přiřazené vozidlo – historie materiálu není k dispozici.</p>
-{% elif radky_historie %}
-<table class="vyber-cenik striped vyber-historie">
-  <colgroup><col class="sl-kod"><col><col class="sl-naposledy"><col class="sl-pocet"><col class="sl-cena-mj"><col class="sl-cena"><col class="sl-mnozstvi"></colgroup>
-  <thead><tr><th>Kód</th><th>Název</th><th>Naposledy</th><th class="cislo">Použito</th>
-    <th class="cislo">Cena bez DPH</th>
-    <th class="cislo">{% if nast.platce_dph %}Cena s DPH{% endif %}</th><th class="cislo">Množství</th></tr></thead>
-  <tbody>
-  {% for h in radky_historie %}
-    {% set r = h.radek %}
-    <tr data-pridat data-kod="{{ r.kod or '' }}" title="Dvojklik nebo Enter = vložit do zakázky">
-      <td class="zkratit kod-polozky-okna" title="{{ r.kod or '' }}"><strong>{{ r.kod or '' }}</strong></td>
-      <td title="{{ r.nazev }}">{{ r.nazev }}{% if not h.vzor %} <span class="tlumene" title="Díl není v ceníku – cena ze starší zakázky">(mimo ceník)</span>{% endif %}</td>
-      <td class="tlumene zkratit" title="Zakázka {{ h.zakazka.cislo }}, množství {{ r.mnozstvi|mnozstvi }} {{ r.jednotka }}">{{ h.zakazka.datum_prijeti|datum }} · {{ h.zakazka.cislo }}</td>
-      <td class="cislo tlumene">{{ h.pocet }}×</td>
-      <td class="cislo">{{ h.cena|penize }} <span class="tlumene">/ {{ r.jednotka }}</span></td>
-      <td class="cislo tlumene">{% if nast.platce_dph %}{{ (h.cena * (100 + h.sazba_dph) / 100)|penize }}{% endif %}</td>
-      <td class="bunka-pridat"><div>
-        <form method="post" action="/zakazky/{{ zakazka_id }}/polozky" class="radek-pridat"
-              {% if okno %}hx-post="/zakazky/{{ zakazka_id }}/polozky" hx-target="#okno-formular-obsah"{% endif %}>
-          <input type="hidden" name="z_historie" value="{{ r.id }}">
-          {% if okno %}<input type="hidden" name="okno" value="1"><input type="hidden" name="q" value="{{ q }}">{% endif %}
-          <input type="hidden" name="typ_okna" value="material">
-          <span class="krokovac">
-            <button type="button" class="krok" data-krok="-1" tabindex="-1" aria-label="Ubrat 1">−</button>
-            <input type="text" name="mnozstvi" value="1" inputmode="decimal" aria-label="Množství – {{ r.nazev }}"
-                   class="vstup-mnozstvi" onfocus="this.select()">
-            <button type="button" class="krok" data-krok="1" tabindex="-1" aria-label="Přidat 1">+</button>
-          </span>
-          <button type="submit" class="maly vlozit-radek">Vložit</button>
-        </form>
-      </div></td>
-    </tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% elif q %}
-<p class="tlumene" style="padding:.5rem .6rem">V historii vozidla nic nenalezeno.</p>
-{% else %}
-<p class="tlumene" style="padding:.5rem .6rem">Na vozidlo {{ zakazka.vozidlo.spz or '' }} zatím nebyl ve starších zakázkách vydán žádný materiál.</p>
-{% endif %}
-{% elif nalezene %}
+{% if nalezene %}
 {% if nejpouzivanejsi %}<p class="nadpis-nejpouzivanejsi">Nejpoužívanější díly – pište kód nebo název pro hledání ve všech dílech</p>{% endif %}
 <table class="vyber-cenik striped vyber-{{ typ_okna or 'vse' }}">
-  <colgroup>{% if ukaz_typ %}<col class="sl-typ">{% endif %}<col class="sl-kod"><col>{% if ukaz_zamenitelny %}<col class="sl-zamenitelny">{% endif %}{% if s_pouzitim %}<col class="sl-pocet">{% endif %}<col class="sl-cena-mj"><col class="sl-cena"><col class="sl-mnozstvi"></colgroup>
-  <thead><tr>{% if ukaz_typ %}<th>Typ</th>{% endif %}<th>Kód</th><th>Název</th>{% if ukaz_zamenitelny %}<th>Zaměnitelný díl</th>{% endif %}
+  <colgroup><col class="sl-vyber">{% if ukaz_typ %}<col class="sl-typ">{% endif %}<col class="sl-kod"><col>{% if ukaz_zamenitelny %}<col class="sl-zamenitelny">{% endif %}{% if ukaz_mj %}<col class="sl-mj">{% endif %}{% if s_pouzitim %}<col class="sl-pocet">{% endif %}<col class="sl-cena-mj"><col class="sl-cena"><col class="sl-mnozstvi"></colgroup>
+  <thead><tr><th class="sl-vyber">{{ zaskrtni_vysledky() }}</th>{% if ukaz_typ %}<th>Typ</th>{% endif %}<th>Kód</th><th>Název</th>{% if ukaz_zamenitelny %}<th>Zaměnitelný díl</th>{% endif %}{% if ukaz_mj %}<th>MJ</th>{% endif %}
     {% if s_pouzitim %}<th class="cislo" title="Kolikrát byl díl použitý na zakázkách">Použito</th>{% endif %}
     <th class="cislo">Cena bez DPH</th>
     <th class="cislo">{% if nast.platce_dph %}Cena s DPH{% endif %}</th><th class="cislo">Množství</th></tr></thead>
@@ -71,33 +26,29 @@
     {% set pouzito = pouziti.get(p.id) if s_pouzitim else none %}
     {% set casty = pouzito is not none and pouzito[0] >= casto %}
     {% if s_pouzitim and stav_pouziti.predchozi and not casty %}
-    <tr class="oddelovac-pouziti"><td colspan="{{ 6 + (1 if ukaz_typ else 0) + (1 if ukaz_zamenitelny else 0) }}">Méně používané díly</td></tr>
+    <tr class="oddelovac-pouziti"><td colspan="{{ 6 + (1 if ukaz_typ else 0) + (1 if ukaz_zamenitelny else 0) + (1 if ukaz_mj else 0) + 1 }}">Méně používané díly</td></tr>
     {% endif %}
     {% set stav_pouziti.predchozi = casty %}
-    <tr data-pridat data-kod="{{ p.kod or '' }}" {% if casty %}class="pouzivany"{% endif %} title="Dvojklik nebo Enter = vložit do zakázky">
+    <tr data-vyber data-kod="{{ p.kod or '' }}" data-cena="{{ cena }}" {% if casty %}class="pouzivany"{% endif %}
+        title="Mezerník = označit, Enter = vložit označené, dvojklik = vložit jen tento řádek">
+      {% set oznaceno = (oznacene|default({})).get(p.id) %}
+      <td class="sl-vyber"><input type="checkbox" name="vybrano" value="{{ p.id }}" aria-label="Označit {{ p.nazev }}"{% if oznaceno %} checked{% endif %}></td>
       {% if ukaz_typ %}<td><span class="typ typ-{{ p.typ }}">{{ p.nazev_typu }}</span></td>{% endif %}
       {# kód je hlavní údaj – tučně, seznam je podle něj seřazený (#28) #}
       <td class="zkratit kod-polozky-okna kod-s-kopii" title="{{ p.kod or '' }}">{% if p.kod %}{{ kopirovat(p.kod, 'kód') }}{% endif %}<strong>{{ p.kod or '' }}</strong></td>
       <td title="{{ p.nazev }}{% if p.poznamka %} – {{ p.poznamka }}{% endif %}">{{ p.nazev }}</td>
       {% if ukaz_zamenitelny %}<td class="tlumene zkratit" title="{{ p.zamenitelny_dil or '' }}">{{ p.zamenitelny_dil or '' }}</td>{% endif %}
+      {% if ukaz_mj %}<td class="tlumene">{{ p.jednotka }}</td>{% endif %}
       {% if s_pouzitim %}<td class="cislo tlumene"{% if pouzito %} title="Naposledy {{ pouzito[1]|datum }}"{% endif %}>{{ (pouzito[0] ~ '×') if pouzito else '–' }}</td>{% endif %}
-      <td class="cislo">{{ cena|penize }} <span class="tlumene">/ {{ p.jednotka }}</span></td>
+      <td class="cislo">{{ cena|penize }}{% if not ukaz_mj %} <span class="tlumene">/ {{ p.jednotka }}</span>{% endif %}</td>
       <td class="cislo tlumene">{% if nast.platce_dph %}{{ (cena * (100 + p.sazba_dph) / 100)|penize }}{% endif %}</td>
       <td class="bunka-pridat"><div>
-        {# Vložit zapíše řádek rovnou do zakázky; v okně přes HTMX – okno se vrátí s potvrzením (#46) #}
-        <form method="post" action="/zakazky/{{ zakazka_id }}/polozky" class="radek-pridat"
-              {% if okno %}hx-post="/zakazky/{{ zakazka_id }}/polozky" hx-target="#okno-formular-obsah"{% endif %}>
-          <input type="hidden" name="polozka_ceniku_id" value="{{ p.id }}">
-          {% if okno %}<input type="hidden" name="okno" value="1"><input type="hidden" name="q" value="{{ q }}">{% endif %}
-          {% if typ_okna %}<input type="hidden" name="typ_okna" value="{{ typ_okna }}">{% endif %}
-          <span class="krokovac">
-            <button type="button" class="krok" data-krok="-1" tabindex="-1" aria-label="Ubrat 1">−</button>
-            <input type="text" name="mnozstvi" value="1" inputmode="decimal" aria-label="Množství – {{ p.nazev }}"
-                   class="vstup-mnozstvi" onfocus="this.select()">
-            <button type="button" class="krok" data-krok="1" tabindex="-1" aria-label="Přidat 1">+</button>
-          </span>
-          <button type="submit" class="maly vlozit-radek">Vložit</button>
-        </form>
+        <span class="krokovac">
+          <button type="button" class="krok" data-krok="-1" tabindex="-1" aria-label="Ubrat 1">−</button>
+          <input type="text" name="mnozstvi_{{ p.id }}" value="{{ oznaceno or '1' }}" inputmode="decimal" aria-label="Množství – {{ p.nazev }}"
+                 class="vstup-mnozstvi" onfocus="this.select()">
+          <button type="button" class="krok" data-krok="1" tabindex="-1" aria-label="Přidat 1">+</button>
+        </span>
       </div></td>
     </tr>
   {% endfor %}

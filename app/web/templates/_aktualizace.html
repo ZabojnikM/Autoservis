@@ -4,6 +4,7 @@
   {% if chyba %}<p class="upozorneni-ram" role="alert">{{ chyba }}</p>{% endif %}
   {% if hlaseni %}<p class="uspech" role="status">{{ hlaseni }}</p>{% endif %}
   <p>Verze {{ APP_VERSION }}{% if s.git %} · <code>{{ s.popis }}</code>{% endif %}</p>
+  {% if s.verze_db is not none %}<p class="tlumene">Verze databáze {{ s.verze_db or 1 }}</p>{% endif %}
 
   {% if ceka_na %}
   <p class="tlumene">Stránka se po restartu sama obnoví.</p>
@@ -13,7 +14,7 @@
       const t = setInterval(async () => {
         try {
           const r = await fetch("/nastaveni/aktualizace/spusteno", {cache: "no-store"});
-          if (r.ok && (await r.json()).commit === cil) { clearInterval(t); location.reload(); }
+          if (r.redirected || (r.ok && (await r.json()).commit.startsWith(cil))) { clearInterval(t); location.reload(); }
         } catch (e) { /* aplikace se právě restartuje */ }
       }, 2000);
     })();
@@ -47,16 +48,30 @@
           hx-swap="outerHTML" hx-disabled-elt="this">Zkontrolovat aktualizace</button>
 
   {% if s.predchozi %}
-  {# #49: jen název zálohy a datum, celá cesta na serveru až v Podrobnostech #}
   <p class="tlumene">Poslední aktualizace {{ s.predchozi.cas|replace('T', ' ') }}: {{ s.predchozi.predchozi[:7] }} → {{ s.predchozi.nova[:7] }}{% if s.predchozi.cil %} ({{ s.predchozi.cil }}){% endif %}.
     {% if s.predchozi.zaloha_db %}{% set soubor = s.predchozi.zaloha_db.replace('\\', '/').split('/')[-1] %}
     Záloha databáze před aktualizací: <strong>{{ soubor }}</strong> ({{ s.predchozi.cas[:10] }}).{% endif %}</p>
   {% if s.predchozi.zaloha_db %}
-  <details class="podrobnosti-zalohy tlumene"><summary>Podrobnosti</summary><code>{{ s.predchozi.zaloha_db }}</code></details>
+  <p class="tlumene">Cesta k záloze: <code>{{ s.predchozi.zaloha_db }}</code></p>
   {% endif %}
+  {% if s.navrat %}
+  {% if s.navrat.nedostupny %}<p class="upozorneni-ram">{{ s.navrat.nedostupny }}</p>{% else %}
+  {% if s.navrat.zmena_db %}<p class="{{ 'upozorneni-ram' if s.navrat.vyzaduje_obnovu else 'tlumene' }}">{{ s.navrat.zmena_db }}</p>{% endif %}
+  {% if not s.navrat.vyzaduje_obnovu %}
   <button type="button" class="secondary" hx-post="/nastaveni/aktualizace/vratit" hx-target="#aktualizace"
           hx-swap="outerHTML" hx-disabled-elt="this"
-          hx-confirm="Vrátit kód na verzi {{ s.predchozi.predchozi[:7] }}? Data v databázi zůstanou, jak jsou.">Vrátit předchozí verzi</button>
+          hx-confirm="Vrátit program na předchozí verzi a ponechat současná data?">Vrátit jen program</button>
+  {% endif %}
+  {% if s.navrat.zaloha %}
+  <button type="button" class="secondary" hx-post="/nastaveni/aktualizace/vratit" hx-target="#aktualizace"
+          hx-vals='{{ {"potvrzena_aktualizace": s.predchozi.cas}|tojson }}'
+          hx-swap="outerHTML" hx-disabled-elt="this"
+          hx-confirm="Vrátit program i databázi? Záznamy přidané nebo změněné od {{ s.predchozi.cas|replace('T', ' ') }} budou v samostatné záloze před obnovou a v obnovené databázi už nebudou.">Vrátit program i databázi</button>
+  {% elif s.navrat.chyba_zalohy %}
+  <p class="tlumene">{{ s.navrat.chyba_zalohy }}</p>
+  {% endif %}
+  {% endif %}
+  {% endif %}
   {% endif %}
   {% endif %}
 </fieldset>

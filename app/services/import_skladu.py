@@ -26,7 +26,7 @@ from decimal import Decimal
 from sqlmodel import Session, col, select
 
 from app.models import PolozkaCeniku, TypPolozky
-from app.services import ChybaValidace, cenik, desetinne_nebo_none, import_lkq, katalogy, slouceni
+from app.services import ChybaValidace, cenik, dekoduj_csv, desetinne_nebo_none, import_lkq, katalogy, slouceni
 
 CHYBA_SOUBORU = ("Soubor se nepodařilo přečíst. Nahrajte dodací list LKQ (CSV) nebo tabulku CSV se záhlavím, "
                  "ve kterém jsou sloupce Kód, Název a Prodej (případně MOC nebo Cena) a nepovinně Nákup.")
@@ -88,7 +88,7 @@ def nacti(obsah: bytes) -> list[Radek]:
         dodaci_list = import_lkq.nacti_csv(obsah)
         radky = [Radek(d.kod, d.nazev, d.moc, d.nakup, d.dph) for d in dodaci_list.dily]
     except ChybaValidace:
-        radky = _tabulka(import_lkq._dekoduj(obsah))
+        radky = _tabulka(dekoduj_csv(obsah, import_lkq.CHYBA_SOUBORU))
     podle_kodu = {}
     for r in radky:
         podle_kodu[r.kod.strip()] = r

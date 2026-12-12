@@ -18,8 +18,8 @@ def _data(session):
                          katalog_id=katalogy.vychozi(session).id)
     v = Vozidlo(spz="1SK1500")
     session.add_all([dil, novy, v]); session.commit()
-    stara = Zakazka(cislo="2026-0001", vozidlo_id=v.id, stav="predano")
-    otevrena = Zakazka(cislo="2026-0002", vozidlo_id=v.id, stav="prijato")
+    stara = Zakazka(cislo="2026-0001", vozidlo_id=v.id, stav="zavrena")
+    otevrena = Zakazka(cislo="2026-0002", vozidlo_id=v.id, stav="otevrena")
     session.add_all([stara, otevrena]); session.commit()
     session.add(PolozkaZakazky(zakazka_id=stara.id, polozka_ceniku_id=dil.id, katalog_id=stary.id, typ="material",
                                kod="OLD 123", nazev="Starý filtr", mnozstvi=Decimal("1"), cena=Decimal("90")))

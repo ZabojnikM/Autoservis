@@ -2,7 +2,7 @@
 from datetime import datetime
 
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse
 
 from app.models import StavZakazky, TypPolozky
 from app.services import (
@@ -12,7 +12,7 @@ from app.services import (
 )
 from app.web.sablony import _mnozstvi
 from app.web.spolecne import (
-    DB, HISTORIE, PANEL_ZAKAZNIKA, POLE_ZAKAZKY, POLE_ZAKAZNIKA, _davka, _formular, _hodnoty_zakaznika, _iso, _karta_ceniku, _najdi, _nova_polozka_ceniku, _okno_ceniku, _po_ulozeni, _po_ulozeni_okna, _presmeruj, _presmeruj_s_chybou, _s_predponou, _status_formulare, _stranka, _vybrany_rok, _zapamatuj_katalog,
+    DB, HISTORIE, PANEL_ZAKAZNIKA, POLE_ZAKAZKY, POLE_ZAKAZNIKA, _davka, _formular, _navrat, _hodnoty_zakaznika, _iso, _karta_ceniku, _najdi, _nova_polozka_ceniku, _stranka_ceniku, _presmeruj, _presmeruj_s_chybou, _s_predponou, _status_formulare, _stranka, _typ_ceniku, _vybrany_rok, _zapamatuj_katalog,
 )
 
 router = APIRouter()
@@ -32,23 +32,21 @@ def hledat(request: Request, db: DB, q: str = ""):
     presna = vozidla.najdi_podle_vin(db, q) if vozidla.je_vin(q) else vozidla.najdi_podle_spz(db, q)
     if presna:
         return _presmeruj(f"/vozidla/{presna.id}")
-    # hledany_text = text v horním globálním hledání (filtry seznamů se do něj nepropisují)
-    return _stranka(request, "hledat.html", vysledek=vysledek, q=q, hledany_text=q, hledany_vin=vozidla.je_vin(q))
+    return _stranka(request, "hledat.html", vysledek=vysledek, q=q, hledany_vin=vozidla.je_vin(q))
 
 
 @router.get("/zakazky", response_class=HTMLResponse)
 def zakazky_seznam(request: Request, db: DB, stav: str = "", q: str = "", vse: str = "", rok: str = "",
-                   razeni: str = "", od: str = "", vse_radky: str = ""):
+                   razeni: str = "", od: str = "", vse_radky: str = "", nacteno: str = ""):
     if stav == "vse":
         stav, vse = "", "1"
-    filtr = stav or (None if vse else StavZakazky.ZALOZKA_OTEVRENE)
+    stav = StavZakazky.normalizuj(stav) or ""  # staré odkazy (?stav=predano) dál fungují
+    filtr = stav or (None if vse else StavZakazky.OTEVRENE)
     rok_cislo, rok = _vybrany_rok(rok)
-    st = zakazky.stranka(db, stav=filtr, hledat=q, razeni=razeni, od=od, limit=_davka(vse_radky), rok=rok_cislo)
-    pocty = zakazky.pocty_podle_stavu(db, rok_cislo)
+    st = zakazky.stranka(db, stav=filtr, hledat=q, razeni=razeni, od=od, limit=_davka(vse_radky, nacteno), rok=rok_cislo)
     return _stranka(
         request, "zakazky_seznam.html", aktivni="zakazky",
-        zakazky=st.polozky, stranka=st, stav=stav, q=q, vse=vse, pocty=pocty, rok=rok, roky=zakazky.roky_prijeti(db),
-        pocet_otevrenych=sum(pocty[s] for s in StavZakazky.ZALOZKA_OTEVRENE), pocet_vsech=sum(pocty.values()),
+        zakazky=st.polozky, stranka=st, stav=stav, q=q, vse=vse, rok=rok, roky=zakazky.roky_prijeti(db),
     )
 PANEL_VOZIDLA = [p for p in vozidla.POLE if p not in ("spz", "motor", "poznamka")]
 POLE_PRIJMU = POLE_ZAKAZKY + ["datum_prijeti"]
@@ -69,8 +67,8 @@ def _otevrene_vozidla(db, vozidlo):
 
 @router.get("/zakazky/nova", response_class=HTMLResponse)
 def zakazka_nova(request: Request, db: DB, vozidlo_id: int | None = None, spz: str = "", vin: str = "",
-                 zakaznik_id: int | None = None, okno: str = "", tachometr: str = ""):
-    """Příjem vozidla – celá stránka, nebo s `okno=1` jen obsah okna (dialog nad seznamem).
+                 zakaznik_id: int | None = None, tachometr: str = ""):
+    """Příjem vozidla.
     `spz` z hledání, které vypadá jako VIN (17 znaků), se bere jako VIN – nové vozidlo ho má v poli VIN."""
     if not vin and vozidla.je_vin(spz):
         vin, spz = spz, ""
@@ -84,18 +82,18 @@ def zakazka_nova(request: Request, db: DB, vozidlo_id: int | None = None, spz: s
     hodnoty |= {"datum_prijeti": datetime.now().strftime("%Y-%m-%dT%H:%M")}
     if cisty_text(tachometr):  # stav km z Příjmu vozidel
         hodnoty["tachometr"] = cisty_text(tachometr)
-    return _prijem(request, db, hodnoty, okno=bool(okno))
+    return _prijem(request, db, hodnoty)
 
 
-def _prijem(request, db, hodnoty, chyba=None, status_code=200, okno=False, zakazka=None):
+def _prijem(request, db, hodnoty, chyba=None, status_code=200, zakazka=None):
     """Okno Zakázka – nová (příjem), nebo s `zakazka` úprava existující (stejné panely i ovládání)."""
     vozidlo = _najdi(db, vozidla, hodnoty.get("vozidlo_id"))
     otevrene = [z for z in _otevrene_vozidla(db, vozidlo) if not zakazka or z.id != zakazka.id]
     return _stranka(
         # v okně i chyba vrací 200 – HTMX jinak odpověď nezobrazí
-        request, "zakazka_prijem.html", status_code=200 if okno else status_code, aktivni="zakazky",
+        request, "zakazka_prijem.html", status_code=status_code, aktivni="zakazky",
         hodnoty=hodnoty, hz=hodnoty, vozidlo=vozidlo, zakaznik=_najdi(db, zakaznici, hodnoty.get("zakaznik_id")),
-        otevrene=otevrene, cislo=zakazka.cislo if zakazka else zakazky.dalsi_cislo(db), chyba=chyba, okno=okno,
+        otevrene=otevrene, cislo=zakazka.cislo if zakazka else zakazky.dalsi_cislo(db), chyba=chyba,
         zakazka=zakazka,
     )
 
@@ -151,10 +149,8 @@ async def zakazka_nova_uloz(request: Request, db: DB):
     try:
         nova = zakazky.prijem_z_formulare(db, *_data_panelu(data))
     except ChybaValidace as e:
-        return _prijem(request, db, data, chyba=e, status_code=422, okno=bool(data.get("okno")))
+        return _prijem(request, db, data, chyba=e, status_code=422)
     zprava = f"Zakázka {nova.cislo} založena."
-    if data.get("okno"):
-        return _po_ulozeni_okna(f"/zakazky/{nova.id}", zprava)
     return _presmeruj(f"/zakazky/{nova.id}", zprava)
 
 
@@ -176,85 +172,102 @@ def _detail_zakazky(request, db, zakazka_id, chyba=None, hodnoty=None, status_co
 
 
 @router.get("/zakazky/{zakazka_id}/cenik", response_class=HTMLResponse)
-def zakazka_cenik(request: Request, db: DB, zakazka_id: int, q: str = "", okno: str = "", typ: str = "",
+def zakazka_cenik(request: Request, db: DB, zakazka_id: int, q: str = "", typ: str = "",
                   zdroj: str = "", katalog: str = ""):
     """`katalog` = přepnutí katalogu v okně (zapamatuje se), `zdroj=historie` = materiál z historie vozidla."""
     if zdroj == HISTORIE:  # #188: historie má vlastní okno Z historie
-        return _okno_historie(request, db, zakazka_id, q, okno=bool(okno))
+        return _stranka_historie(request, db, zakazka_id, q)
     if katalog:
         vybrany = katalogy.viditelny(db, katalog)
-        return _zapamatuj_katalog(_okno_ceniku(request, db, zakazka_id, q, okno=bool(okno), typ=typ,
+        return _zapamatuj_katalog(_stranka_ceniku(request, db, zakazka_id, q, typ=typ,
                                                katalog=vybrany), vybrany)
-    return _okno_ceniku(request, db, zakazka_id, q, okno=bool(okno), typ=typ)
+    return _stranka_ceniku(request, db, zakazka_id, q, typ=typ)
 
 
 # ---------------------------------------------------------------- okno Z historie (#188)
 
-def _okno_historie(request, db, zakazka_id, q="", okno=False, chyba=None, jen_vysledky=False):
+def _stranka_historie(request, db, zakazka_id, q="", chyba=None, jen_vysledky=False, oznacene=None):
     """Materiál dříve vydaný na vozidlo zakázky – zaškrtávátka, Vložit nahoře vloží všechno označené
     (díl z ceníku za aktuální cenu z ceníku)."""
     q = cisty_text(q) or ""
     zakazka = zakazky.ziskej(db, zakazka_id)
     return _stranka(request, "_historie_vysledky.html" if jen_vysledky else "zakazka_historie.html",
-                    _status_formulare(okno, chyba), aktivni="zakazky", zakazka=zakazka, q=q, okno=okno,
+                    _status_formulare(chyba), aktivni="zakazky", zakazka=zakazka, q=q,
                     radky_historie=polozky.historie_vozidla(db, zakazka, q), nast=nastaveni.nacti(db),
-                    hlaseni_chyba=chyba)
+                    hlaseni_chyba=chyba, oznacene=oznacene or {})
 
 
 @router.get("/zakazky/{zakazka_id}/historie", response_class=HTMLResponse)
-def zakazka_historie(request: Request, db: DB, zakazka_id: int, q: str = "", okno: str = "", vysledky: str = ""):
+def zakazka_historie(request: Request, db: DB, zakazka_id: int, q: str = "", vysledky: str = ""):
     """`vysledky=1` = jen tabulka (HTMX hledání v okně)."""
-    return _okno_historie(request, db, zakazka_id, q, okno=bool(okno), jen_vysledky=bool(vysledky))
+    return _stranka_historie(request, db, zakazka_id, q, jen_vysledky=bool(vysledky))
 
 
 @router.post("/zakazky/{zakazka_id}/historie/vlozit", response_class=HTMLResponse)
 async def zakazka_historie_vlozit(request: Request, db: DB, zakazka_id: int):
-    """Vložit z okna Z historie: zaškrtnuté řádky (vybrano[] = id řádku starší zakázky, mnozstvi_<id>)."""
     form = await request.form()
-    okno = bool(form.get("okno"))
-    vyber = [(v, form.get(f"mnozstvi_{v}") or "1") for v in form.getlist("vybrano") if str(v).isdigit()]
+    vyber = _vybrane_polozky(form)
     try:
         radky = polozky.vloz_z_historie(db, zakazka_id, vyber)
     except ChybaValidace as e:
         db.rollback()
-        return _okno_historie(request, db, zakazka_id, str(form.get("q") or ""), okno, chyba=str(e))
-    zprava = f"Vloženo z historie: {len(radky)} " + ("díl" if len(radky) == 1 else "díly" if len(radky) < 5 else "dílů")
-    if okno:
-        return _po_ulozeni_okna(zprava=zprava)
-    return _presmeruj(f"/zakazky/{zakazka_id}#polozky", zprava)
+        return _stranka_historie(request, db, zakazka_id, str(form.get("q") or ""),
+                                chyba=str(e) if vyber else _VYBERTE_RADEK,
+                                oznacene={int(v): m for v, m in vyber})
+    return _presmeruj(f"/zakazky/{zakazka_id}#polozky-material", _zprava_pridano(radky))
+
+
+_VYBERTE_RADEK = "Označte aspoň jeden řádek (Mezerník), nebo vyberte řádek šipkami a stiskněte Enter."
+
+
+def _vybrane_polozky(form) -> list[tuple[str, str]]:
+    return [(v, str(form.get(f"mnozstvi_{v}") or "1")) for v in form.getlist("vybrano") if str(v).isdigit()]
+
+
+def _zprava_pridano(radky) -> str:
+    """Hláška nahoře na detailu zakázky po vložení z ceníku nebo z historie (#263)."""
+    if len(radky) == 1:
+        r = radky[0]
+        return f"Přidáno: {r.nazev} ({_mnozstvi(r.mnozstvi)} {r.jednotka})"
+    return f"Přidáno položek: {len(radky)}."
 
 
 @router.post("/zakazky/{zakazka_id}/polozky/vlozit")
 async def zakazka_vloz_polozky(request: Request, db: DB, zakazka_id: int):
-    """Vložit z okna Přidat z ceníku: zapíše vybrané položky (polozka_ceniku_id[] + mnozstvi[]) najednou.
-    Chyba = 422 s textem (okno zůstane otevřené), úspěch = obnovení stránky pod oknem."""
+    """Zapíše všechny vybrané položky ceníku společně."""
     form = await request.form()
-    vyber = list(zip(form.getlist("polozka_ceniku_id"), form.getlist("mnozstvi")))
+    vyber = _vybrane_polozky(form)
+    if "polozka_ceniku_id" in form and "vybrano" not in form:
+        # Staré formuláře posílaly dvě stejně dlouhá pole.
+        vyber = list(zip(form.getlist("polozka_ceniku_id"), form.getlist("mnozstvi")))
     try:
         radky = polozky.vloz_z_ceniku(db, zakazka_id, vyber)
     except ChybaValidace as e:
-        return Response(str(e), status_code=422, media_type="text/plain; charset=utf-8")
-    return _po_ulozeni_okna(zprava=f"Vloženo položek: {len(radky)}.")
+        db.rollback()
+        return _stranka_ceniku(request, db, zakazka_id, str(form.get("q") or ""),
+                               chyba=str(e) if vyber else _VYBERTE_RADEK, typ=form.get("typ_okna"),
+                               oznacene={int(v): m for v, m in vyber if str(v).isdigit()})
+    return _presmeruj(f"/zakazky/{zakazka_id}#polozky-{radky[0].typ}", _zprava_pridano(radky))
 
 
-def _formular_polozky(request, db, zakazka_id, hodnoty, okno=False, chyba=None, radek=None):
+def _formular_polozky(request, db, zakazka_id, hodnoty, chyba=None, radek=None):
     """Okno ruční položky – stejná pole jako karta Materiál / Práce + množství (polozka_form.html).
     `radek` = úprava ručního řádku zakázky; chyba KodUzVCeniku nabídne existující položku ceníku."""
-    return _stranka(request, "polozka_form.html", _status_formulare(okno, chyba), aktivni="zakazky",
+    return _stranka(request, "polozka_form.html", _status_formulare(chyba), aktivni="zakazky",
                     zakazka=zakazky.ziskej(db, zakazka_id), hodnoty=hodnoty, nast=nastaveni.nacti(db),
-                    okno=okno, chyba=chyba, radek=radek, katalogy=katalogy.viditelne(db),
+                    chyba=chyba, radek=radek, katalogy=katalogy.viditelne(db),
                     existujici=chyba.polozka if isinstance(chyba, polozky.KodUzVCeniku) else None)
 
 
 @router.get("/zakazky/{zakazka_id}/polozky/nova", response_class=HTMLResponse)
-def zakazka_nova_polozka(request: Request, db: DB, zakazka_id: int, okno: str = "", typ: str = "", kod: str = ""):
+def zakazka_nova_polozka(request: Request, db: DB, zakazka_id: int, typ: str = "", kod: str = ""):
     """`kod` = předvyplněný kód (tlačítko Nový v okně Přidat materiál převezme text hledání, #68)."""
     typ = typ if typ in TypPolozky.VSECHNY else TypPolozky.MATERIAL
     # nový materiál / nová práce: výchozí „i do ceníku“ (úprava ručního řádku zůstává „jen do zakázky“)
     hodnoty = _nova_polozka_ceniku(db, typ) | {"mnozstvi": "1", "ulozit_do_ceniku": "1"}
     if typ == TypPolozky.MATERIAL and cisty_text(kod):
         hodnoty["kod"] = cisty_text(kod)
-    return _formular_polozky(request, db, zakazka_id, hodnoty, okno=bool(okno))
+    return _formular_polozky(request, db, zakazka_id, hodnoty)
 
 
 @router.get("/zakazky/{zakazka_id}/tisk", response_class=HTMLResponse)
@@ -272,7 +285,6 @@ async def zakazka_pridej_polozku(request: Request, db: DB, zakazka_id: int):
     Z okna ceníku: okno zůstane otevřené s hláškou (lze přidávat dál); ruční položka z okna obnoví detail.
     """
     data = await _formular(request)
-    okno = bool(data.pop("okno", ""))
     # „uložit i do ceníku“ → katalog zvolený ve formuláři, jinak hlavní (#70)
     data.setdefault("katalog_id", str(katalogy.vychozi(db).id))
     z_historie = cisty_text(data.get("z_historie"))
@@ -284,37 +296,35 @@ async def zakazka_pridej_polozku(request: Request, db: DB, zakazka_id: int):
             radek = polozky.pridej_z_ceniku(db, zakazka_id, int(data["polozka_ceniku_id"]),
                                             mnozstvi=data.get("mnozstvi"))
         else:
-            polozky.pridej_rucne(db, zakazka_id, data)
+            radek = polozky.pridej_rucne(db, zakazka_id, data)
     except ChybaValidace as e:
         db.rollback()
+        if z_historie:
+            return _stranka_historie(request, db, zakazka_id, data.get("q", ""), chyba=str(e))
         if z_ceniku:
-            return _okno_ceniku(request, db, zakazka_id, data.get("q", ""), okno, chyba=str(e),
-                                typ=data.get("typ_okna"), zdroj=HISTORIE if z_historie else None)
-        return _formular_polozky(request, db, zakazka_id, data, okno, e)
-    if z_ceniku and okno:  # Vložit v okně ceníku (#48): okno se zavře a detail zakázky obnoví s hláškou
-        return _po_ulozeni_okna(zprava=f"Přidáno: {radek.nazev} ({_mnozstvi(radek.mnozstvi)} {radek.jednotka})")
-    return _po_ulozeni(okno, f"/zakazky/{zakazka_id}#polozky", zprava="Položka přidána.")
+            return _stranka_ceniku(request, db, zakazka_id, data.get("q", ""), chyba=str(e), typ=data.get("typ_okna"))
+        return _formular_polozky(request, db, zakazka_id, data, e)
+    return _presmeruj(f"/zakazky/{zakazka_id}#polozky-{radek.typ}", _zprava_pridano([radek]))
 
 
 @router.get("/polozky/{polozka_id}/upravit", response_class=HTMLResponse)
-def polozka_upravit(request: Request, db: DB, polozka_id: int, okno: str = ""):
+def polozka_upravit(request: Request, db: DB, polozka_id: int):
     """Úprava řádku zakázky: položka z ceníku se upravuje na své kartě (materiál / práce) – uloží se
     do ceníku i do řádku. Ruční položka (bez ceníku) má vlastní formulář. Množství se mění přímo v řádku."""
     radek = polozky.ziskej(db, polozka_id)
     vzor = cenik.najdi(db, radek.polozka_ceniku_id) if radek.polozka_ceniku_id else None
     if vzor:
-        return _karta_ceniku(request, db, vzor, okno=bool(okno), radek=radek)
+        return _karta_ceniku(request, db, vzor, radek=radek)
     nast = nastaveni.nacti(db)
     hodnoty = {"nazev": radek.nazev, "kod": radek.kod or "", "jednotka": radek.jednotka, "typ": radek.typ,
                "mnozstvi": _mnozstvi(radek.mnozstvi), "sazba_dph": _mnozstvi(radek.sazba_dph)} \
         | cenik.hodnoty_dvojice_cen("cena", radek.cena, radek.sazba_dph if nast.platce_dph else 0)
-    return _formular_polozky(request, db, radek.zakazka_id, hodnoty, okno=bool(okno), radek=radek)
+    return _formular_polozky(request, db, radek.zakazka_id, hodnoty, radek=radek)
 
 
 @router.post("/polozky/{polozka_id}/upravit", response_class=HTMLResponse)
 async def polozka_upravit_uloz(request: Request, db: DB, polozka_id: int):
     data = await _formular(request)
-    okno = bool(data.pop("okno", ""))
     data.setdefault("cena_s_dph", "")
     data.setdefault("katalog_id", str(katalogy.vychozi(db).id))
     try:
@@ -322,8 +332,8 @@ async def polozka_upravit_uloz(request: Request, db: DB, polozka_id: int):
     except ChybaValidace as e:
         db.rollback()
         radek = polozky.ziskej(db, polozka_id)
-        return _formular_polozky(request, db, radek.zakazka_id, data, okno, e, radek=radek)
-    return _po_ulozeni(okno, f"/zakazky/{radek.zakazka_id}#polozky", zprava=f"Položka „{radek.nazev}“ uložena.")
+        return _formular_polozky(request, db, radek.zakazka_id, data, e, radek=radek)
+    return _presmeruj(f"/zakazky/{radek.zakazka_id}#polozky", zprava=f"Položka „{radek.nazev}“ uložena.")
 
 
 @router.post("/polozky/{polozka_id}/mnozstvi")
@@ -357,43 +367,34 @@ async def polozka_cena(request: Request, db: DB, polozka_id: int):
 
 
 @router.post("/polozky/{polozka_id}/smazat", response_class=HTMLResponse)
-async def polozka_smazat(request: Request, db: DB, polozka_id: int):
-    """Odebrání řádku – z detailu zakázky (přesměrování), nebo z okna Přidat z ceníku (okno zůstane)."""
-    data = await _formular(request)
+def polozka_smazat(db: DB, polozka_id: int):
+    """Odebere řádek a vrátí detail zakázky."""
     radek = polozky.ziskej(db, polozka_id)
-    nazev = radek.nazev
     try:
         zakazka_id = polozky.smaz(db, polozka_id)
     except ChybaValidace as e:
-        if data.get("okno"):
-            return _okno_ceniku(request, db, radek.zakazka_id, data.get("q", ""), True, chyba=str(e))
         return _presmeruj_s_chybou(f"/zakazky/{radek.zakazka_id}", e)
-    if data.get("okno"):
-        return _okno_ceniku(request, db, zakazka_id, data.get("q", ""), True, pridano=True,
-                            zprava=f"Odebráno: {nazev}")
     return _presmeruj(f"/zakazky/{zakazka_id}#polozky", "Položka odebrána.")
 
 
 @router.get("/zakazky/{zakazka_id}/upravit", response_class=HTMLResponse)
-def zakazka_upravit(request: Request, db: DB, zakazka_id: int, okno: str = ""):
-    """Úprava zakázky ve stejném okně jako příjem (Zákazník | Zakázka | Vozidlo) – jde změnit
-    i vozidlo a datum přijetí. Celá stránka, nebo s `okno=1` jen obsah okna."""
+def zakazka_upravit(request: Request, db: DB, zakazka_id: int):
+    """Úprava zakázky včetně vozidla a data přijetí."""
     zakazka = zakazky.ziskej(db, zakazka_id)
     if zakazka.platna_faktura:
         doklad = f"/faktury/{zakazka.platna_faktura.id}"
-        return _po_ulozeni(bool(okno), doklad, doklad)
+        return _presmeruj(doklad)
     hodnoty = {p: _iso(getattr(zakazka, p)) for p in POLE_ZAKAZKY} \
         | {"datum_prijeti": zakazka.datum_prijeti.strftime("%Y-%m-%dT%H:%M")} \
         | _hodnoty_vozidla(zakazka.vozidlo) | _hodnoty_zakaznika(zakazka.zakaznik)
     if zakazka.tachometr is None:
         hodnoty["tachometr"] = ""
-    return _prijem(request, db, hodnoty, okno=bool(okno), zakazka=zakazka)
+    return _prijem(request, db, hodnoty, zakazka=zakazka)
 
 
 @router.post("/zakazky/{zakazka_id}/upravit", response_class=HTMLResponse)
 async def zakazka_upravit_uloz(request: Request, db: DB, zakazka_id: int):
     data = await _formular(request)
-    okno = bool(data.get("okno"))
     try:
         if "spz" in data:  # okno Zakázka s panely (webové formuláře)
             zakazky.uprav_z_formulare(db, zakazka_id, *_data_panelu(data))
@@ -405,10 +406,9 @@ async def zakazka_upravit_uloz(request: Request, db: DB, zakazka_id: int):
             zakazky.uprav(db, zakazka_id, zmeny)
     except ChybaValidace as e:
         db.rollback()
-        return _prijem(request, db, data, chyba=e, status_code=422, okno=okno,
+        return _prijem(request, db, data, chyba=e, status_code=422,
                        zakazka=zakazky.ziskej(db, zakazka_id))
-    # z okna: zůstat na stránce, odkud se okno otevřelo
-    return _po_ulozeni(okno, f"/zakazky/{zakazka_id}", zprava="Zakázka uložena.")
+    return _presmeruj(_navrat(request) or f"/zakazky/{zakazka_id}", zprava="Zakázka uložena.")
 
 
 @router.post("/zakazky/{zakazka_id}/stav")
@@ -419,9 +419,12 @@ async def zakazka_stav(request: Request, db: DB, zakazka_id: int):
         zakazka = zakazky.zmen_stav(db, zakazka_id, data.get("stav", ""), bez_dokladu=bool(data.get("bez_dokladu")))
     except ChybaValidace as e:
         return _presmeruj_s_chybou(zpet, e)
-    zprava = f"Stav zakázky: {zakazka.nazev_stavu}."
     if zakazka.uzavrena_bez_dokladu:
-        zprava = "Zakázka uzavřena bez dokladu."
+        zprava = "Zakázka zavřena bez dokladu."
+    elif zakazka.je_otevrena:
+        zprava = "Zakázka znovu otevřena."
+    else:
+        zprava = f"Zakázka: {zakazka.nazev_stavu}."
     return _presmeruj(zpet, zprava)
 
 

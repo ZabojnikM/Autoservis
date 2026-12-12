@@ -61,14 +61,6 @@ def _zpet(q: str | None) -> str:
     return SLOUCENI + (f"?q={quote(q)}" if q else "")
 
 
-def _zaloha() -> str:
-    """Záloha databáze před sloučením; když nejde udělat, nic se neslučuje."""
-    try:
-        return zalohy.pred_sloucenim().name
-    except zalohy.ChybaZalohy as e:
-        raise ChybaValidace(f"Úprava neproběhla, protože se nepodařilo zálohovat databázi. {e}") from e
-
-
 def _str(request, db, q="", plany=None, chyba=None):
     return _stranka(request, "sprava_slouceni.html", 400 if chyba else 200, aktivni="sprava", q=q,
                     skupiny=[] if plany is not None else slouceni.navrhy(db, q),
@@ -93,7 +85,7 @@ async def sluc(request: Request, db: DB):
         ids = [int(v) for v in form.getlist("karty") if str(v).isdigit()]
         if len(set(ids) | {int(cil)}) < 2:
             raise ChybaValidace("Vyberte aspoň dvě karty ke sloučení.")
-        zaloha = _zaloha()
+        zaloha = zalohy.pred_hromadnou_upravou()
         vysledek = slouceni.sluc(db, int(cil), ids, form.get("kod"), form.get("nazev"), form.get("cena"))
     except ChybaValidace as e:
         db.rollback()
@@ -130,7 +122,7 @@ async def sluc_seznam(request: Request, db: DB):
         plany = [p for p in plany if p.skupina in vybrane]
         if not any(not p.chyba for p in plany):
             raise ChybaValidace("Není vybraná žádná skupina bez chyby.")
-        zaloha = _zaloha()
+        zaloha = zalohy.pred_hromadnou_upravou()
     except ChybaValidace as e:
         return _presmeruj(SLOUCENI, str(e), chyba=True)
     souhrn = slouceni.sluc_seznam(db, plany)
@@ -212,7 +204,7 @@ async def import_uloz(request: Request, db: DB):
         if nenalezene:
             raise ChybaValidace(f"Ručně dopsané staré kódy nejsou v ceníku: {', '.join(nenalezene[:10])}. "
                                 "Opravte je a nahrajte soubor znovu.")
-        zaloha = _zaloha()
+        zaloha = zalohy.pred_hromadnou_upravou()
         katalog_id = _cilovy_katalog(db, katalog, novy_nazev, zalozit=True)
     except ChybaValidace as e:
         db.rollback()
@@ -319,7 +311,7 @@ async def dily_provest(request: Request, db: DB):
         plan = hromadne.planuj(db, akce, _ids(form.get("ids")), par)
         if not plan.provede_se:
             raise ChybaValidace("Není co změnit – všechny vybrané díly by se přeskočily.")
-        zaloha = _zaloha()
+        zaloha = zalohy.pred_hromadnou_upravou()
         pocet = hromadne.proved(db, plan)
     except ChybaValidace as e:
         db.rollback()
@@ -365,7 +357,7 @@ async def sklad_smazat(request: Request, db: DB, katalog_id: int):
                                               bool(form.get("p_vyradit")))
         if plan.preskoci_se:
             raise ChybaValidace("Některé díly nejde přesunout – sklad se nesmazal.")
-        zaloha = _zaloha()
+        zaloha = zalohy.pred_hromadnou_upravou()
         pocet = hromadne.proved(db, plan)
         hromadne.smaz_sklad(db, katalog_id)
     except ChybaValidace as e:
@@ -402,7 +394,7 @@ async def bez_vazby_napoj(request: Request, db: DB):
     try:
         if not kody:
             raise ChybaValidace("Zaškrtněte kódy, které se mají napojit.")
-        zaloha = _zaloha()
+        zaloha = zalohy.pred_hromadnou_upravou()
     except ChybaValidace as e:
         return _presmeruj("/sprava-dat/kontroly/bez-vazby", str(e), chyba=True)
     pocet = kontroly.napoj(db, kody)

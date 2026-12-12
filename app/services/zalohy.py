@@ -293,6 +293,14 @@ def pred_sloucenim(db_path: Path = None, zalohy: Path | None = None) -> Path:
     return cil
 
 
+def pred_hromadnou_upravou() -> str:
+    """Přichystá zálohu pro web nebo API a zastaví hromadnou změnu při chybě zálohy."""
+    try:
+        return pred_sloucenim().name
+    except (ChybaZalohy, OSError) as e:
+        raise ChybaValidace(f"Úprava neproběhla, protože se nepodařilo zálohovat databázi. {e}") from e
+
+
 def cas_stavu(hodnota: str | None) -> datetime | None:
     try:
         cas = datetime.fromisoformat(hodnota) if hodnota else None
@@ -532,12 +540,13 @@ def over_obnovu(cilova_slozka: str, db_path: Path | None = None, zalohy: Path | 
         return _over_obnovu(cilova_slozka, db_path, Path(zalohy or ZALOHY), datetime.now())
 
 
-def obnov(soubor: Path, db_path: Path = None, zalohy: Path | None = None, eng=None) -> dict:
+def obnov(soubor: Path, db_path: Path = None, zalohy: Path | None = None, eng=None, *, migrovat: bool = True) -> dict:
     """Přepíše databázi obsahem zálohy. Postup:
     1. kontrola zálohy (u zálohy ze sdílené složky nad místní kopií),
     2. záloha současného stavu `pred-obnovou-…db` (maže se jen ručně),
     3. SQLite backup ze zálohy do běžící databáze – za běhu bezpečné, aplikace nemusí stát,
-    4. migrace (`init_db`) – starší záloha dostane nové sloupce, kontrola integrity.
+    4. při běžné obnově migrace (`init_db`) a kontrola integrity. Při návratu aplikace
+       se záloha už nepřevádí, starší program ji musí dostat v původním stavu.
     """
     from app import db as databaze
 
@@ -560,16 +569,17 @@ def obnov(soubor: Path, db_path: Path = None, zalohy: Path | None = None, eng=No
             pocty = zkontroluj_zalohu(zdroj_soubor)
             pred = vytvor(db_path, zalohy, _predpona("pred-obnovou", db_path))
             try:
-                zdroj = sqlite3.connect(f"file:{zdroj_soubor}?mode=ro", uri=True)
+                zdroj = sqlite3.connect(zdroj_soubor.resolve().as_uri() + "?mode=ro", uri=True)
                 cil = sqlite3.connect(db_path, timeout=30)
                 try:
                     zdroj.backup(cil)
                 finally:
                     cil.close()
                     zdroj.close()
-                eng.dispose()
-                databaze.init_db(eng)
-                _zkontroluj(db_path)
+                if migrovat:
+                    eng.dispose()
+                    databaze.init_db(eng)
+                    _zkontroluj(db_path)
             except (sqlite3.Error, ChybaZalohy) as e:
                 raise ChybaZalohy(f"Obnova selhala: {e}. Předchozí stav je v záloze {pred.name}.") from e
         except ChybaZalohy as e:

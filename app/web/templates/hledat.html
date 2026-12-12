@@ -1,14 +1,33 @@
 {% extends "base.html" %}
 {% from "_makra.html" import tabulka_zakazek, spz %}
 {% block title %}Hledání{% endblock %}
+{# Návrh 11, etapa 4 (#264): vlevo Zpět (na předchozí stránku aplikace, jinak na zakázky) a nahoře hlava s počty #}
+{% block akce %}
+  <a href="/zakazky" role="button" class="zpet"
+     onclick="if (document.referrer.startsWith(location.origin + '/') && history.length > 1) { event.preventDefault(); history.back(); }">Zpět</a>
+{% endblock %}
+{% macro pocet(n, jeden, dva, pet) -%}{{ n }} {{ jeden if n == 1 else (dva if 2 <= n <= 4 else pet) }}{%- endmacro %}
 {% block content %}
-<h1>Hledání: „{{ q }}“</h1>
+<div class="str-hlava">
+  <nav class="drobky" aria-label="Kde jste"><b>Hledání</b></nav>
+  <div class="str-radek">
+    <h1>Hledání: „{{ q }}“</h1>
+    <div class="str-kontext">{{ pocet(vysledek.vozidla|length, 'vozidlo', 'vozidla', 'vozidel') }} ·
+      {{ pocet(vysledek.zakaznici|length, 'zákazník', 'zákazníci', 'zákazníků') }} ·
+      {{ pocet(vysledek.zakazky|length, 'zakázka', 'zakázky', 'zakázek') }}</div>
+  </div>
+</div>
+
+<form method="get" action="/hledat" class="radek-s-tlacitky hledani-vysledku">
+  <input type="search" name="q" value="{{ q }}" aria-label="Hledaný výraz" placeholder="SPZ, VIN, zákazník nebo zakázka">
+  <button type="submit">Hledat</button>
+</form>
 
 {% if vysledek.prazdny %}
   <p>Nic nenalezeno.</p>
   {# 17 znaků = VIN (jde do pole VIN), jinak SPZ #}
-  {% if q and hledany_vin %}<p><a href="/zakazky/nova?vin={{ q|urlencode }}" role="button">Přijmout vozidlo s VIN {{ q }}</a></p>
-  {% elif q %}<p><a href="/zakazky/nova?spz={{ q|urlencode }}" role="button">Přijmout vozidlo {{ q }}</a></p>{% endif %}
+  {% if q and hledany_vin %}<p><a href="/zakazky/nova?vin={{ q|urlencode }}" role="button" data-formular>Přijmout vozidlo s VIN {{ q }}</a></p>
+  {% elif q %}<p><a href="/zakazky/nova?spz={{ q|urlencode }}" role="button" data-formular>Přijmout vozidlo {{ q }}</a></p>{% endif %}
 {% endif %}
 
 {% if vysledek.vozidla %}

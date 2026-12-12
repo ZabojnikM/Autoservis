@@ -1,0 +1,54 @@
+{# Společný rámec stránek „Přidat do zakázky“: akce vlevo, hledání a tabulka v obsahu. #}
+{% macro skryty_nadpis(text) -%}
+<h1 class="jen-pro-ctecky">{{ text }}</h1>
+{%- endmacro %}
+
+{# Zpět na zakázku: Esc z kteréhokoli místa stránky (data-esc), do oddílu materiálu / práce #}
+{% macro zpet(zakazka, typ='material') -%}
+  <a href="/zakazky/{{ zakazka.id }}#polozky-{{ typ }}" role="button" class="zpet" data-esc>Zpět na zakázku</a>
+{%- endmacro %}
+
+{# Hlavní akce: odešle formulář s označenými řádky; počet doplní app.js (data-pocet-vybranych) #}
+{% macro vlozit(form_id, mena='Kč', text='Vložit vybrané') -%}
+  <hr>
+  <button type="submit" form="{{ form_id }}" class="vlozit-vybrane" title="Vloží označené řádky (Enter)"><span>{{ text }}
+    <span class="bez-zalomeni">(<span data-pocet-vybranych>0</span>)</span></span>
+    <small class="soucet-v-tlacitku"><span data-soucet-vybranych>0,00</span> {{ mena }} bez DPH</small></button>
+{%- endmacro %}
+
+{# Odkud: ceník, historie vozidla, dodací listy LKQ – jen u materiálu #}
+{% macro odkud(zakazka, aktivni) -%}
+  <hr>
+  <p class="nadpis-akci">Odkud</p>
+  {% for klic, adresa, nazev in [('cenik', '/zakazky/%d/cenik?typ=material' % zakazka.id, 'Ceník'),
+                                 ('historie', '/zakazky/%d/historie' % zakazka.id, 'Historie vozidla'),
+                                 ('lkq', '/cenik/import?zakazka_id=%d' % zakazka.id, 'Dodací listy LKQ')] %}
+  <a href="{{ adresa }}" role="button" data-prepnout-vyber class="secondary volba{% if klic == aktivni %} aktivni{% endif %}"
+     {% if klic == aktivni %}aria-current="page"{% endif %}>{{ nazev }}</a>
+  {% endfor %}
+{%- endmacro %}
+
+{% macro zaskrtni_vysledky() -%}
+<input type="checkbox" aria-label="Označit zobrazené řádky" title="Označit nebo odznačit zobrazené řádky"
+       tabindex="-1" data-oznacit-tabulku>
+{%- endmacro %}
+
+{# Nový materiál / Nová práce: u materiálu převezme text hledání do kódu (data-s-hledanim, #68) #}
+{% macro novy(zakazka, typ='material', s_hledanim=True) -%}
+  <hr>
+  <a href="/zakazky/{{ zakazka.id }}/polozky/nova?typ={{ typ }}" role="button" class="secondary outline tlacitko-novy"
+     {% if s_hledanim and typ == 'material' %}data-s-hledanim="kod"{% endif %}
+     title="{{ 'Nový materiál – kód převezme z hledání' if typ == 'material' else 'Nová práce' }} (jen do zakázky, nebo i do ceníku)">
+    {{- 'Nový materiál' if typ == 'material' else 'Nová práce' }}</a>
+{%- endmacro %}
+
+{# Pruh pod tabulkou: počet a součet označených (doplní app.js) a nápověda #}
+{% macro pata(s_cenou=True, pozn='', mena='Kč') -%}
+<div class="pata-vyberu neni-tisk">
+  <span class="soucet-vyberu">Vybráno <strong data-pocet-vybranych>0</strong>{% if s_cenou %} ·
+    <strong data-soucet-vybranych>0,00</strong> {{ mena }} bez DPH{% endif %}</span>
+  <span class="tlumene"><kbd>Mezerník</kbd> označí řádek · <kbd>Enter</kbd> vloží označené (když není nic označené,
+    řádek pod kurzorem) · dvojklik vloží jen ten řádek</span>
+</div>
+<p class="tlumene maly-text napoveda-vyberu">{{ pozn }}{% if pozn %} {% endif %}Po vložení se vrátíte na zakázku, nahoře uvidíte Přidáno: …</p>
+{%- endmacro %}

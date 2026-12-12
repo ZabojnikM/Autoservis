@@ -21,7 +21,7 @@
       <dt>Termín STK</dt><dd>{{ stk(v.termin_stk, v.stav_registru) }}</dd>
       {% if v.stav_registru %}<dt>Stav v registru</dt><dd title="Načteno {{ v.registr_nacteno|datumcas }}">{{ v.stav_registru|lower }}</dd>{% endif %}
     </dl>
-    {% if not tisk and vyplneno < 5 %}<p class="prazdny-udaj neni-tisk">{% if not vyplneno %}Další údaje nevyplněny · {% endif %}<a href="/vozidla/{{ v.id }}/upravit" data-okno>Doplnit údaje vozidla</a></p>{% endif %}
+    {% if not tisk and vyplneno < 5 %}<p class="prazdny-udaj neni-tisk">{% if not vyplneno %}Další údaje nevyplněny · {% endif %}<a href="/vozidla/{{ v.id }}/upravit" data-formular>Doplnit údaje vozidla</a></p>{% endif %}
   </section>
   <section class="panel">
     <h2 class="titulek-panelu">Majitel</h2>
@@ -36,7 +36,7 @@
     </dl>
     {% else %}
     <p class="hlavni-udaj bez-zakaznika">Bez majitele</p>
-    {% if not tisk %}<p class="neni-tisk"><a href="/vozidla/{{ v.id }}/upravit" data-okno>Doplnit majitele</a></p>{% endif %}
+    {% if not tisk %}<p class="neni-tisk"><a href="/vozidla/{{ v.id }}/upravit" data-formular>Doplnit majitele</a></p>{% endif %}
     {% endif %}
   </section>
   <section class="panel">

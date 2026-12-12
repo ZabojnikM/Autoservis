@@ -9,7 +9,8 @@ from decimal import Decimal
 from sqlmodel import Session
 
 from app.models import ApiKlic
-from app.services import ChybaValidace, sprava, zalohy
+from app.services import ChybaValidace, sprava
+from app.services.zalohy import pred_hromadnou_upravou as zaloha
 
 
 def hodnota(v):
@@ -32,13 +33,6 @@ def over_otisk(ocekavany: str | None, skutecny: str) -> None:
         raise ChybaValidace("Chybí otisk náhledu – nejdřív zavolejte náhled a ukažte ho uživateli.")
     if ocekavany != skutecny:
         raise ChybaValidace("Data se od náhledu změnila (nebo jsou jiné parametry). Udělejte nový náhled.")
-
-
-def zaloha() -> str:
-    try:
-        return zalohy.pred_sloucenim().name
-    except zalohy.ChybaZalohy as e:
-        raise ChybaValidace(f"Úprava neproběhla, protože se nepodařilo zálohovat databázi. {e}") from e
 
 
 def denik(session: Session, klic: ApiKlic | None, akce: str, popis: str, pocet: int, zaloha_: str = "") -> None:

@@ -26,7 +26,7 @@ def test_prijem_noveho_vozidla_zalozi_zakaznika_i_vozidlo(session):
     assert z.zakaznik.nazev == "Jan Novák"
     assert z.vozidlo.zakaznik_id == z.zakaznik_id
     assert z.tachometr == 123456
-    assert z.stav == StavZakazky.PRIJATO
+    assert z.stav == StavZakazky.OTEVRENA
 
 
 def test_prijem_existujiciho_vozidla_podle_spz(session):
@@ -117,23 +117,25 @@ def test_uprava_vozidla_na_obsazenou_spz(session):
 
 def test_zmena_stavu_a_uzavreni(session):
     z = _prijmi_nove(session)
-    z = zakazky.zmen_stav(session, z.id, StavZakazky.PREDANO, bez_dokladu=True)
-    assert z.uzavreno is not None and not z.je_otevrena
-    z = zakazky.zmen_stav(session, z.id, StavZakazky.V_OPRAVE)
-    assert z.uzavreno is None
+    z = zakazky.zmen_stav(session, z.id, StavZakazky.ZAVRENA, bez_dokladu=True)
+    assert z.uzavreno is not None and not z.je_otevrena and z.nazev_stavu == "Zavřená"
+    z = zakazky.zmen_stav(session, z.id, StavZakazky.OTEVRENA)
+    assert z.uzavreno is None and z.je_otevrena and z.nazev_stavu == "Otevřená"
+    # staré kódy stavů se převedou (#266)
+    assert zakazky.zmen_stav(session, z.id, "predano", bez_dokladu=True).stav == StavZakazky.ZAVRENA
+    assert zakazky.zmen_stav(session, z.id, "v_oprave").stav == StavZakazky.OTEVRENA
     with pytest.raises(ChybaValidace):
         zakazky.zmen_stav(session, z.id, "neexistuje")
 
 
-def test_seznam_a_pocty(session):
+def test_seznam_filtruje_otevrene_a_hleda_podle_spz_a_jmena(session):
     a = _prijmi_nove(session)
     _prijmi_nove(session, spz="5EE5555", nazev="Petr Malý")
-    zakazky.zmen_stav(session, a.id, StavZakazky.PREDANO, bez_dokladu=True)
+    zakazky.zmen_stav(session, a.id, StavZakazky.ZAVRENA, bez_dokladu=True)
     assert len(zakazky.seznam(session, jen_otevrene=True)) == 1
     assert len(zakazky.seznam(session, hledat="5ee 5555")) == 1
     assert len(zakazky.seznam(session, hledat="malý")) == 1
-    pocty = zakazky.pocty_podle_stavu(session)
-    assert pocty[StavZakazky.PRIJATO] == 1 and pocty[StavZakazky.PREDANO] == 1
+    assert zakazky.stranka(session).celkem == 2
 
 
 def test_po_terminu(session):

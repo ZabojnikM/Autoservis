@@ -1,7 +1,7 @@
 """Testy webu – zakázky a příjem (rozděleno z test_web.py, #233)."""
 import re
 from datetime import date
-from tests.web_pomucky import client, _prijem, _zakazka_s_polozkou, _je_okno
+from tests.web_pomucky import client, _prijem, _zakazka_s_polozkou
 from tests.web_pomucky import ucet_pro_vyuctovani  # noqa: F401 – fixtury (autouse)
 
 
@@ -12,25 +12,6 @@ def test_prijem_a_detail():
     assert "Nejde startovat" in detail.text
     assert "Jana Dvořáková" in detail.text
     assert "1AB2345" in client.get("/").text
-
-
-def test_prijem_a_uprava_v_okne():
-    # okno=1: jen obsah okna (bez celé stránky), HTMX odeslání
-    r = client.get("/zakazky/nova", params={"okno": "1"})
-    assert r.status_code == 200 and "<html" not in r.text and 'hx-post="/zakazky/nova"' in r.text
-    assert "data-zavrit-okno" in r.text
-    # chyba v okně: 200 (HTMX zobrazí) a hodnoty zůstanou
-    r = _prijem(tachometr="-5", okno="1")
-    assert r.status_code == 200 and "nemůže být záporný" in r.text and "<html" not in r.text
-    # uložení z okna: přesměrování přes HTMX hlavičku
-    r = _prijem(okno="1")
-    assert r.status_code == 204 and r.headers["HX-Redirect"].startswith("/zakazky/")
-    loc = r.headers["HX-Redirect"].split("?")[0]
-    r = client.get(f"{loc}/upravit", params={"okno": "1"})
-    assert "<html" not in r.text and f'hx-post="{loc}/upravit"' in r.text
-    r = client.post(f"{loc}/upravit", data={"pozadavek": "Z okna", "okno": "1", "zakaznik_id": "bez"})
-    assert r.status_code == 204 and r.headers["HX-Refresh"] == "true"
-    assert "Z okna" in client.get(loc).text
 
 
 def test_prijem_chyba_zachova_hodnoty():
@@ -50,12 +31,17 @@ def test_prijem_bez_popisu_zakazky():
 def test_zmena_stavu():
     loc = _prijem().headers["location"].split("?")[0]
     otevrena = client.get(loc).text
-    assert "Uzavřít bez dokladu" in otevrena  # #90: jiné znění než štítek zakázky s dokladem
-    assert "Zakázka zůstává otevřená, dokud není doklad." in otevrena  # #166
-    assert ">Uzavřeno</button>" not in otevrena
-    r = client.post(f"{loc}/stav", data={"stav": "predano", "bez_dokladu": "1"}, follow_redirects=True)
-    assert "Uzavřeno bez dokladu" in r.text
-    assert "1AB2345" not in client.get("/").text  # uzavřená není mezi otevřenými zakázkami
+    # #266: jen Otevřená / Zavřená – žádná tlačítka Přijato / V opravě / Předáno
+    assert '<span class="stav stav-otevrena">Otevřená</span>' in otevrena
+    assert ">Zavřít bez dokladu</button>" in otevrena and "Znovu otevřít" not in otevrena
+    for stary in ("Přijato</button>", "V opravě", "Předáno</button>"):
+        assert stary not in otevrena
+    r = client.post(f"{loc}/stav", data={"stav": "zavrena", "bez_dokladu": "1"}, follow_redirects=True)
+    assert '<span class="stav stav-zavrena">Zavřená</span> <span class="stav stav-bez-dokladu"' in r.text
+    assert ">Znovu otevřít</button>" in r.text and ">Zavřít bez dokladu</button>" not in r.text
+    assert "1AB2345" not in client.get("/").text  # zavřená není mezi otevřenými zakázkami
+    r = client.post(f"{loc}/stav", data={"stav": "otevrena"}, follow_redirects=True)
+    assert ">Zavřít bez dokladu</button>" in r.text and 'stav-otevrena' in r.text
 
 
 def test_vyber_roku_je_letosni():
@@ -101,7 +87,7 @@ def test_detail_zakazky_mrizka_polozek():
     assert 'class="hlavicka-zakazky"' in detail and 'class="soucty"' in detail
     pid = re.search(r'data-odebrat="/polozky/(\d+)/smazat"', detail).group(1)
     assert f'data-upravit="/polozky/{pid}/upravit"' in detail
-    for akce in [f'href="/polozky/{pid}/upravit" role="button" class="maly upravit-radek" data-okno',
+    for akce in [f'href="/polozky/{pid}/upravit" role="button" class="maly upravit-radek"',
                  f'data-smazat-radek="/polozky/{pid}/smazat"',
                  f'href="{loc}/cenik?typ=material"', f'href="{loc}/polozky/nova?typ=material"',
                  f'href="{loc}/cenik?typ=prace"', f'href="{loc}/polozky/nova?typ=prace"']:
@@ -109,36 +95,28 @@ def test_detail_zakazky_mrizka_polozek():
     # dvě mřížky: nahoře Materiál, pod ní Práce; Diagnostika (práce) je v mřížce Práce, materiál zatím žádný
     assert detail.index('id="polozky-material"') < detail.index('id="polozky-prace"') < detail.index("Diagnostika")
     assert "Zatím žádný materiál." in detail and "Zatím žádná práce." not in detail
-    # #26: v titulku název, pak tlačítka, souhrn (počet a částka) až na konci vpravo
-    titulek = detail.split('id="polozky-prace"')[1].split("</div>")[0]
-    # #41: velký nadpis oddílu, krátká tlačítka Ceník · Nový (· Import zašedlý jen u materiálu), souhrn vpravo
-    assert '<h2 class="nadpis-oddilu">Práce</h2>' in titulek
-    assert titulek.index('<h2 class="nadpis-oddilu">Práce</h2>') < titulek.index(">Ceník</a>")         < titulek.index(">Nový</a>") < titulek.index('class="tlumene souhrn-mrizky">1 položka')
-    assert ">Import</button>" not in titulek and 'class="misto-tlacitka"' in titulek
-    material = detail.split('id="polozky-material"')[1].split('id="polozky-prace"')[0]
-    assert '<h2 class="nadpis-oddilu">Materiál</h2>' in material  # #8: Import už funguje (dodací list LKQ)
-    assert 'href="/cenik/import?zakazka_id=' in material and ">Import</a>" in material
-    # tlačítka přidání už nejsou v levém sloupci
-    assert 'role="button" data-okno>Přidat z ceníku</a>' not in detail and ">Ruční položka</a>" not in detail
+    # #262: v titulku je název, počet a součet. Přidání položky se ovládá vlevo.
+    prace = detail.split('id="polozky-prace"')[1].split("</div>")[0]
+    material = detail.split('id="polozky-material"')[1].split("</div>")[0]
+    for titulek, nazev, pocet in [(prace, "Práce", "1 položka"), (material, "Materiál", "0 položek")]:
+        assert f'<h2 class="nadpis-oddilu">{nazev}</h2>' in titulek
+        assert pocet in titulek and "bez DPH" in titulek and "data-okno" not in titulek
+    akce = detail.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
+    # #267: u materiálu jen Z ceníku a Nový materiál; historie a LKQ až v přepínači Odkud na stránce přidání
+    assert "/cenik/import?zakazka_id=" not in akce and "/historie" not in akce
+    pridat = client.get(f"{loc}/cenik?typ=material").text
+    odkud = pridat.split('<p class="nadpis-akci">Odkud</p>', 1)[1].split("<hr>", 1)[0]
+    for adresa, nazev in [(f"{loc}/cenik?typ=material", "Ceník"), (f"{loc}/historie", "Historie vozidla"),
+                          (f"/cenik/import?zakazka_id={loc.rsplit('/', 1)[1]}", "Dodací listy LKQ")]:
+        assert f'href="{adresa}"' in odkud and f">{nazev}</a>" in odkud, nazev
     # Upravit / Odebrat položku už nejsou v levém sloupci (jsou přímo v řádku, Upravit vlevo od Smazat)
     assert 'data-radek="upravit" data-okno>' not in detail and 'data-radek="odebrat">' not in detail
     assert detail.index(f'href="/polozky/{pid}/upravit" role="button"') < detail.index(f'data-smazat-radek="/polozky/{pid}/smazat"')
-    # prázdná zakázka: odkazy na přidání v mřížce, bez tlačítek pro řádky
+    # Prázdná zakázka má vlevo přidání položky a v tabulce žádné akce řádků.
     prazdna = _prijem(spz="9Z99999").headers["location"].split("?")[0]
     detail = client.get(prazdna).text
     assert "Zatím žádný materiál." in detail and "Zatím žádná práce." in detail and "upravit-radek" not in detail
     assert 'class="soucty"' not in detail
-
-
-def test_rucni_polozka_v_okne():
-    loc = _prijem().headers["location"].split("?")[0]
-    _je_okno(client.get(f"{loc}/polozky/nova", params={"okno": "1"}), f"{loc}/polozky")
-    r = client.post(f"{loc}/polozky", data={"typ": "material", "nazev": "Bez ceny", "okno": "1"})
-    assert r.status_code == 200 and "Vyplňte cenu" in r.text and 'value="Bez ceny"' in r.text
-    r = client.post(f"{loc}/polozky", data={"typ": "prace", "nazev": "Seřízení", "mnozstvi": "1", "cena": "500",
-                                            "okno": "1"})
-    assert r.status_code == 204 and r.headers["HX-Refresh"] == "true"
-    assert "Seřízení" in client.get(loc).text
 
 
 # ---------------------------------------------------------------- zakázkový list A4
@@ -216,7 +194,7 @@ def test_prazdny_pozadavek_a_interni_poznamka():
     """#40: prázdný požadavek ukáže „Nevyplněno · Doplnit“, interní poznámka je zvlášť."""
     loc = _prijem(spz="5P55555", pozadavek="", poznamka="Klíče na recepci").headers["location"].split("?")[0]
     detail = client.get(loc).text
-    assert "Nevyplněno" in detail and f'href="{loc}/upravit" data-okno>Doplnit</a>' in detail
+    assert "Nevyplněno" in detail and f'href="{loc}/upravit">Doplnit</a>' in detail
     assert 'class="interni-poznamka neni-tisk"' in detail and "Klíče na recepci" in detail
 
 
@@ -252,7 +230,7 @@ def test_radek_polozky_upravit_vlevo_smazat_vpravo():
     loc = _prijem(spz="9RD0103").headers["location"].split("?")[0]
     zid = loc.rsplit("/", 1)[1]
     vyber = client.get("/cenik/vyber", params={"q": "RD103", "zakazka_id": zid})
-    cid = re.search(r'name="polozka_ceniku_id" value="(\d+)"', vyber.text).group(1)
+    cid = re.search(r'name="vybrano" value="(\d+)"', vyber.text).group(1)  # stránka Přidat z ceníku (#263)
     client.post(f"{loc}/polozky", data={"polozka_ceniku_id": cid, "mnozstvi": "1"})
     detail = client.get(loc).text
     radek = re.search(r'<tr data-otevrit="/polozky/\d+/upravit".*?</tr>', detail, re.S).group(0)
@@ -263,13 +241,18 @@ def test_radek_polozky_upravit_vlevo_smazat_vpravo():
     assert hlavicka[0].startswith("sl-upravit") and hlavicka[-1].startswith("sl-smazat")
 
 
-def test_detail_zakazky_tlacitko_nova_zakazka_nahore():
-    """Detail zakázky: v levém sloupci akcí je úplně nahoře Nová zakázka (prázdná, otevře se v okně)."""
+def test_detail_prazdne_zakazky_poradi_akci():
+    """V prázdné zakázce je nahoře Zpět (#261); Nová zakázka v detailu otevřené zakázky není (#268)."""
     loc = _prijem(spz="9NZ0001").headers["location"].split("?")[0]
     detail = client.get(loc).text
-    akce = detail.split('<aside class="akce')[1]
-    prvni = re.search(r'<a [^>]*role="button"[^>]*>([^<]+)</a>', akce)
-    assert prvni.group(1) == "Nová zakázka" and 'href="/zakazky/nova"' in prvni.group(0)
+    akce = detail.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
+    tlacitka = re.findall(r'<a [^>]*role="button"[^>]*>([^<]+)</a>', akce)
+    assert tlacitka == [
+        "Zpět", "Z ceníku", "Nový materiál",
+        "Z ceníku", "Nová práce", "Upravit zakázku", "Tisk",
+    ]
+    assert "/zakazky/nova" not in akce
+    assert "data-okno" not in akce  # Návrh 11 (#263): přidávání a formuláře jsou stránky, ne okna
 
 
 def test_detail_zakazky_celkem_s_dph_a_smazani_v_uprave():
@@ -280,8 +263,8 @@ def test_detail_zakazky_celkem_s_dph_a_smazani_v_uprave():
     r = _prijem(spz="1SM1650")
     loc = r.headers["location"].split("?")[0]
     assert re.fullmatch(r"/zakazky/\d+", loc)  # #164 – celá stránka
-    r = client.post("/zakazky/nova", data={"spz": "1SM1651", "k_nazev": "TEST", "okno": "1"})
-    assert re.fullmatch(r"/zakazky/\d+", r.headers["HX-Redirect"])  # #164 – z okna
+    r = client.post("/zakazky/nova", data={"spz": "1SM1651", "k_nazev": "TEST"}, follow_redirects=False)
+    assert re.fullmatch(r"/zakazky/\d+", r.headers["location"])
     client.post(f"{loc}/polozky", data={"typ": "prace", "nazev": "Diagnostika", "mnozstvi": "1", "cena": "1000"})
     detail = client.get(loc).text
     assert '<span class="celkem">Celkem s DPH <strong>1 210,00' in detail.replace("\u00a0", " ")
@@ -293,5 +276,5 @@ def test_detail_zakazky_celkem_s_dph_a_smazani_v_uprave():
     # s dokladem: v detailu zašedlé tlačítko s důvodem, úprava přejde na doklad
     client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "uhrazeno_ihned": "1"})
     detail = client.get(loc).text
-    assert re.search(r'<button type="button" class="secondary outline" disabled[^>]*>Smazat zakázku</button>', detail)
+    assert re.search(r'<button type="button" class="secondary outline smazat-zakazano" disabled[^>]*>Smazat zakázku</button>', detail)
     assert f'action="{loc}/smazat"' not in detail

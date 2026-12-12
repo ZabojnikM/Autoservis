@@ -34,35 +34,22 @@
 </label>
 {%- endmacro %}
 
-{% macro zacatek_formulare(akce, id, okno, trida='') -%}
-{# Otevření formuláře ve stylu okna (jako Nová zakázka). V okně (okno=True) se odesílá přes HTMX
-   a odpověď (chyba) se vrátí zpět do okna; jinak běžné odeslání celé stránky. Uzavřít </form> v šabloně. #}
-<form method="post" action="{{ akce }}" class="formular prijem enter-dalsi {{ trida }}" id="{{ id }}"
-      {% if okno %}hx-post="{{ akce }}" hx-target="#okno-formular-obsah"{% endif %}>
-  {% if okno %}<input type="hidden" name="okno" value="1">{% endif %}
+{% macro zacatek_formulare(akce, id, trida='') -%}
+{# Uzavřít </form> v šabloně. #}
+<form method="post" action="{{ akce }}" class="formular prijem enter-dalsi {{ trida }}" id="{{ id }}">
 {%- endmacro %}
 
-{% macro tlacitka_formulare(id, okno, zpet, ok='Uložit', zakazano='', dalsi=False) -%}
-{# Tlačítka do bloku akce (sloupec vlevo): OK a Zrušit (v okně) / Zpět (celá stránka).
+{% macro tlacitka_formulare(id, zpet, ok='Uložit', zakazano='', dalsi=False) -%}
+{# Tlačítka do bloku akce (sloupec vlevo): Uložit a Zrušit.
    zakazano = důvod, proč uložit nejde (tlačítko je zašedlé a důvod je pod ním).
-   dalsi = i „Uložit a další“ (nová položka ceníku) – obě ukládací akce u sebe, Zrušit oddělené (#49). #}
+   dalsi = i „Uložit a další“ (nová položka ceníku) – obě ukládací akce u sebe, Zrušit oddělené (#49).
+   Návrh 11 (#261): Zrušit / Zpět nahoře, pod čarou hlavní akce. #}
+  {# Návrh 11 (#263): stránka místo okna – Zrušit (i Esc z pole, při změnách se zeptá) vrátí na `zpet` #}
+  <a href="{{ zpet }}" class="zpet" role="button" data-esc data-hlidat-zmeny>Zrušit</a>
+  <hr>
   <button type="submit" form="{{ id }}" {% if zakazano %}disabled title="{{ zakazano }}"{% endif %}>{{ ok }}</button>
   {% if dalsi %}<button type="submit" form="{{ id }}" name="dalsi" value="1" class="secondary">Uložit a další</button>{% endif %}
-  {% if okno %}
-  <button type="button" class="zpet{% if dalsi %} oddelene{% endif %}" data-zavrit-okno>Zrušit</button>
-  {% else %}
-  <a href="{{ zpet }}" class="zpet{% if dalsi %} oddelene{% endif %}" role="button">Zpět</a>
-  {% endif %}
   {% if zakazano %}<p class="poznamka chyba-text">{{ zakazano }}</p>{% endif %}
-  <p class="tlumene poznamka">Enter = další pole · Ctrl+Enter = uložit · Esc = zrušit</p>
-{%- endmacro %}
-
-{% macro tlacitka_karty_z_ceniku(id, z_ceniku, q, typ='') -%}
-{# Karta položky ceníku otevřená tlačítkem Upravit v okně Přidat z ceníku: Uložit a Zpět (do okna ceníku). #}
-  <button type="submit" form="{{ id }}">Uložit</button>
-  <button type="button" class="zpet" hx-get="/zakazky/{{ z_ceniku }}/cenik" hx-target="#okno-formular-obsah"
-          hx-vals='{{ {"okno": "1", "q": q or "", "typ": typ}|tojson }}'>Zpět</button>
-  <p class="tlumene poznamka">Enter = další pole · Ctrl+Enter = uložit · Esc = zrušit</p>
 {%- endmacro %}
 
 {% macro radek_zakazky_pole(radek) -%}
@@ -72,17 +59,13 @@
   i do této zakázky. Množství se mění přímo v řádku zakázky.</p>{% endif %}
 {%- endmacro %}
 
-{% macro skryta_pole_z_ceniku(z_ceniku, q) -%}
-{% if z_ceniku %}<input type="hidden" name="z_ceniku" value="{{ z_ceniku }}"><input type="hidden" name="q" value="{{ q }}">{% endif %}
-{%- endmacro %}
-
 {% macro tlacitko_smazat(akce, text, potvrzeni, duvod=None) -%}
 {# Smazání vlevo v akcích. Když smazat nejde (`duvod`), tlačítko zůstane zašedlé a důvod je napsaný pod ním. #}
 {% if duvod %}
-  <button type="button" class="secondary outline" disabled title="{{ duvod }}">{{ text }}</button>
+  <button type="button" class="secondary outline smazat-zakazano" disabled title="{{ duvod }}">{{ text }}</button>
   <p class="tlumene poznamka">{{ duvod }}</p>
 {% else %}
-  <form method="post" action="{{ akce }}" data-potvrdit="{{ potvrzeni }}" data-potvrdit-ano="Smazat">
+  <form method="post" action="{{ akce }}" data-potvrdit="{{ potvrzeni }}" data-potvrdit-ano="Smazat" class="smazat-formular">
     <button type="submit" class="smazat-akce">{{ text }}</button>
   </form>
 {% endif %}
@@ -95,7 +78,7 @@
 
 {% macro stav(zakazka) -%}
 <span class="stav stav-{{ zakazka.stav }}">{{ zakazka.nazev_stavu }}</span>
-{%- if zakazka.uzavrena_bez_dokladu %} <span class="stav stav-bez-dokladu" title="Uzavřeno bez faktury / vyúčtování">bez dokladu</span>{% endif %}
+{%- if zakazka.uzavrena_bez_dokladu %} <span class="stav stav-bez-dokladu" title="Zavřeno bez faktury / vyúčtování">bez dokladu</span>{% endif %}
 {%- endmacro %}
 
 {% macro spz(text) -%}
@@ -124,10 +107,13 @@
 hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" hx-push-url="true"
 {%- endmacro %}
 
+{% macro volitelne_sloupce(seznam, popisek) -%}
+<label class="volba-sloupcu"><input type="checkbox" data-volba-sloupcu="{{ seznam }}"> {{ popisek }}</label>
+{%- endmacro %}
+
 {% macro hledani_seznamu(placeholder, autofocus=True, napoveda=None) -%}
-{# Pole hledání ve formuláři .filtr – výsledky se mění při psaní; zachová řazení.
-   #86: štítek „Hledat v seznamu“ odliší pole od hledání přes celý servis nahoře; krátká nápověda se vejde celá,
-   úplný výčet prohledávaných údajů je v bublině. #}
+{# Pole hledání ve formuláři .filtr: filtruje při psaní a zachová řazení.
+   Výčet prohledávaných údajů je v bublině. #}
 <span class="stitek-hledani-seznamu" aria-hidden="true">Hledat v seznamu</span>
 <input type="search" name="q" value="{{ request.query_params.get('q', '') }}" placeholder="{{ placeholder }}"
        aria-label="Hledat jen v tomto seznamu" title="Hledá jen v tomto seznamu{% if napoveda %}: {{ napoveda }}{% endif %}"
@@ -139,11 +125,29 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
        {% if not request.query_params.get('razeni') %}disabled{% endif %}>
 {%- endmacro %}
 
-{% macro vyber_roku(roky, rok) -%}
-<select name="rok" onchange="this.form.submit()" aria-label="Rok">
+{% macro vyber_roku(roky, rok, form='') -%}
+<select name="rok" onchange="this.form.submit()" aria-label="Rok"{% if form %} form="{{ form }}"{% endif %}>
   <option value="vse" {% if not rok %}selected{% endif %}>všechny roky</option>
   {% for r in roky %}<option value="{{ r }}" {% if rok == r|string %}selected{% endif %}>{{ r }}</option>{% endfor %}
 </select>
+{%- endmacro %}
+
+{# ---------- Návrh 11, etapa 4 (#264): seznamy s levým sloupcem ----------
+   Vlevo hlavní akce a filtry. Seznamy hlavu stránky nemají (Martin ji odebral, počet je ve stavovém
+   řádku); hlava_seznamu zůstává pro Statistiky, Hledání a Správu dat. #}
+{% macro hlava_seznamu(nazev, pocet=None, kontext='') -%}
+<div class="str-hlava">
+  <nav class="drobky" aria-label="Kde jste"><b>{{ nazev }}</b></nav>
+  <div class="str-radek">
+    <h1>{{ nazev }}{% if pocet is not none %} <span class="pocet" id="pocet-seznamu">{{ pocet|cislo if pocet is number else pocet }}</span>{% endif %}</h1>
+    {% if kontext %}<div class="str-kontext">{{ kontext }}</div>{% endif %}
+  </div>
+</div>
+{%- endmacro %}
+
+{# Rok v levém sloupci: výběr patří k formuláři hledání (`form`), změna stránku znovu načte #}
+{% macro rok_vlevo(roky, rok, form) -%}
+  <label class="akce-select">Rok {{ vyber_roku(roky, rok, form) }}</label>
 {%- endmacro %}
 
 {% macro zahlavi(klic, popisek, stranka, trida='') -%}
@@ -153,7 +157,7 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
 {% set nove = ('-' ~ klic) if (aktivni and not sestupne) else klic %}
 <th class="razeni {{ trida }}{% if aktivni %} serazeno{% endif %}"
     {% if aktivni %}aria-sort="{{ 'descending' if sestupne else 'ascending' }}"{% endif %}>
-  <a href="{{ url_s(request, razeni=nove, od=None) }}" {{ hx_seznam(url_s(request, razeni=nove, od=None)) }}
+  <a href="{{ url_s(request, razeni=nove, od=None, nacteno=None, vybrat=None) }}" {{ hx_seznam(url_s(request, razeni=nove, od=None, nacteno=None, vybrat=None)) }}
      title="Seřadit">{{ popisek }}{% if aktivni %}<span class="sipka">{{ '▼' if sestupne else '▲' }}</span>{% endif %}</a>
 </th>
 {%- endmacro %}
@@ -163,16 +167,15 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
 <div class="stavovy-radek" id="stav-seznamu">
   <span>Zobrazeno {{ stranka.do }} z {{ stranka.celkem }}
     {% if stranka.dalsi is not none %}
-    <button type="button" class="nacist-dalsi" hx-get="{{ url_s(request, od=stranka.dalsi) }}"
+    <button type="button" class="nacist-dalsi" hx-get="{{ url_s(request, od=stranka.dalsi, nacteno=None, vybrat=None) }}"
             hx-select="#seznam tbody > tr" hx-target="#seznam tbody" hx-swap="beforeend"
-            hx-select-oob="#stav-seznamu">Načíst další ({{ [stranka.celkem - stranka.do, stranka.polozky|length]|min }})</button>
-    <button type="button" class="nacist-dalsi" hx-get="{{ url_s(request, od=stranka.dalsi, vse_radky=1) }}"
+            hx-select-oob="#stav-seznamu">Načíst další ({{ [stranka.celkem - stranka.do, velikost_stranky]|min }})</button>
+    <button type="button" class="nacist-dalsi" hx-get="{{ url_s(request, od=stranka.dalsi, vse_radky=1, nacteno=None, vybrat=None) }}"
             hx-select="#seznam tbody > tr" hx-target="#seznam tbody" hx-swap="beforeend"
             hx-select-oob="#stav-seznamu">Načíst vše</button>
     {% endif %}
   </span>
   {% if poznamka %}<span>{{ poznamka }}</span>{% endif %}
-  <span class="napoveda-klaves" title="Ovládání z klávesnice (#185)">↑↓ výběr · Enter otevřít · ←→ další záložka menu · Insert nový · psaním do hledání</span>
 </div>
 {%- endmacro %}
 
@@ -214,15 +217,16 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
   </tr></thead>
   <tbody>
   {% for z in zakazky %}
-    <tr data-otevrit="/zakazky/{{ z.id }}" {% if z.je_otevrena %}data-upravit="/zakazky/{{ z.id }}/upravit"{% endif %}
+    {% set detail = odkaz_na_detail(request, z.id, stranka) if stranka else '/zakazky/' ~ z.id %}
+    <tr data-otevrit="{{ detail }}"{% if stranka %} id="radek-{{ z.id }}"{% endif %} {% if z.je_otevrena %}data-upravit="/zakazky/{{ z.id }}/upravit"{% endif %}
         title="Klik otevře zakázku">
-      <td class="hlavni"><a href="/zakazky/{{ z.id }}">{{ z.cislo }}</a></td>
+      <td class="hlavni"><a href="{{ detail }}">{{ z.cislo }}</a></td>
       <td>{{ z.datum_prijeti|datum }}</td>
-      {% if ukaz_vozidlo %}{% set v = z.vozidlo %}<td>{% if v %}{{ spz(v.spz) }} <span class="popis-vozidla">{{ v.popis }}</span>{% else %}<span class="tlumene">bez vozidla</span>{% endif %}</td>
+      {% if ukaz_vozidlo %}{% set v = z.vozidlo %}<td class="sl-vozidlo"{% if v and v.popis %} title="{{ v.spz }} {{ v.popis }}"{% endif %}>{% if v %}{{ spz(v.spz) }} <span class="popis-vozidla">{{ v.popis }}</span>{% else %}<span class="tlumene">bez vozidla</span>{% endif %}</td>
       <td class="kod vin sl-vin">{% if v and v.vin %}{{ kopirovat(v.vin) }}<span class="vin-text">{{ v.vin }}</span>{% else %}{{ none|pomlcka }}{% endif %}</td>
       <td class="sl-motor">{{ (v.kod_motoru if v else none)|pomlcka }}</td>
       <td class="sl-stk">{% if v %}{{ stk(v.termin_stk, v.stav_registru) }}{% else %}{{ none|pomlcka }}{% endif %}</td>{% endif %}
-      {% if ukaz_zakaznika %}<td>{{ (z.zakaznik.nazev if z.zakaznik else '')|pomlcka }}</td>{% endif %}
+      {% if ukaz_zakaznika %}<td class="sl-zakaznik"{% if z.zakaznik %} title="{{ z.zakaznik.nazev }}"{% endif %}>{{ (z.zakaznik.nazev if z.zakaznik else '')|pomlcka }}</td>{% endif %}
       <td class="sl-stav">{{ stav(z) }}</td>
     </tr>
   {% endfor %}
@@ -278,7 +282,7 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
   {% if zprava %}<p class="uspech">{{ zprava }}</p>{% endif %}
   <button type="button" class="secondary outline otevrit-okno"
           hx-get="/zakaznici/okno" hx-vals='{"pole": "{{ pole_vyberu }}"}' hx-target="#okno-obsah"
-          hx-on::after-request="document.getElementById('okno-databaze').showModal()">📋 Databáze zákazníků – najít a vložit</button>
+          hx-on::after-request="if (event.detail.successful) otevriDatabazi(this)">📋 Databáze zákazníků – najít a vložit</button>
   {{ vyber_zakaznika(pole_vyberu, vybrany=vybrany, novy=True, bez=True,
                      vychozi=zvoleno if zvoleno in ('novy', 'bez') else vychozi) }}
   <div class="novy-zakaznik">
@@ -299,12 +303,4 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
     </div>
   </div>
 </div>
-{%- endmacro %}
-
-
-
-{# #167: stav tisku dokladu – Vytištěno (s datem v bublině) / Nevytištěno #}
-{% macro stav_tisku(f) -%}
-{% if f.vytisteno %}<span class="stav-tisku vytisteno" title="{{ ('Vytištěno ' ~ (f.vytisteno_kdy|datumcas)) if f.vytisteno_kdy else 'Vytištěno (ve starém systému)' }}">Vytištěno</span>
-{%- else %}<span class="stav-tisku nevytisteno" title="Zatím nepotvrzeno – po tisku potvrďte, nebo v detailu Označit jako vytištěné">Nevytištěno</span>{% endif %}
 {%- endmacro %}

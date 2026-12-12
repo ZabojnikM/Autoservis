@@ -30,8 +30,8 @@
                 hx-vals='{"vybrat_id": "{{ k.id }}"}' hx-include="#formular-dokladu [name=typ]"
                 hx-target="#panel-odberatel" hx-swap="outerHTML"
                 hx-on::after-request="document.getElementById('okno-databaze').close()">Vložit</button>
-        {% elif cil == 'prijem' %}
-        <button type="button" class="maly" hx-get="/zakazky/nova/zakaznik" hx-vals='{"vybrat_id": "{{ k.id }}"}'
+        {% elif cil in ('prijem', 'vozidlo') %}
+        <button type="button" class="maly" hx-get="/zakazky/nova/zakaznik{% if cil == 'vozidlo' %}?cil=vozidlo{% endif %}" hx-vals='{"vybrat_id": "{{ k.id }}"}'
                 hx-target="#panel-zakaznik" hx-swap="outerHTML"
                 hx-on::after-request="document.getElementById('okno-databaze').close()">Vložit</button>
         {% else %}

@@ -71,8 +71,8 @@
   </p>
 
   {% if na_serveru %}
-  <details class="tlumene">
-    <summary>Zálohy na serveru ({{ na_serveru_pocet }}{% if na_serveru_pocet > na_serveru|length %}, zobrazeno {{ na_serveru|length }} nejnovějších{% endif %})</summary>
+  <section class="tlumene">
+    <h3>Zálohy na serveru ({{ na_serveru_pocet }}{% if na_serveru_pocet > na_serveru|length %}, zobrazeno {{ na_serveru|length }} nejnovějších{% endif %})</h3>
     <table class="katalogy">
       <tbody>
       {% for z in na_serveru %}
@@ -85,18 +85,18 @@
       </tbody>
     </table>
     <p>Složka na serveru: <code>{{ slozka_serveru }}</code> · databáze <code>{{ db }}</code></p>
-  </details>
+  </section>
   {% endif %}
   {% if ve_slozce %}
-  <details class="tlumene">
-    <summary>Týdenní zálohy ve složce ({{ ve_slozce|length }})</summary>
+  <section class="tlumene">
+    <h3>Týdenní zálohy ve složce ({{ ve_slozce|length }})</h3>
     <table class="katalogy">
       <tbody>
       {% for z in ve_slozce %}<tr><td>{{ z.cas|datumcas }}</td><td>{{ z.nazev }}</td><td>{{ z.velikost_text }}</td>
         <td>{{ tlacitko_obnovy(z, 'slozka') }}</td></tr>{% endfor %}
       </tbody>
     </table>
-  </details>
+  </section>
   {% endif %}
 </fieldset>
 </section>

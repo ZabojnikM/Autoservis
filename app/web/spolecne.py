@@ -11,12 +11,12 @@ from app.db import get_session
 from app.services import pin
 from app.models import Nastaveni, TypPolozky, Zakazka, Zakaznik
 from app.services import (
-    cenik, cisty_text, katalogy, nastaveni, polozky, vozidla,
+    cenik, cisty_text, katalogy, nastaveni, vozidla,
     zakaznici,
     zakazky, zalohy,
 )
 from app.services.strankovani import VELIKOST_STRANKY
-from app.web.sablony import _mnozstvi, templates
+from app.web.sablony import _mnozstvi, bezpecny_navrat, templates
 
 DB = Annotated[Session, Depends(get_session)]
 
@@ -54,7 +54,13 @@ def _udaje_listy(request: Request) -> dict:
 
 def _stranka(request: Request, sablona: str, status_code: int = 200, **kontext) -> HTMLResponse:
     kontext.setdefault("lista", _udaje_listy(request))
+    kontext.setdefault("navrat", _navrat(request))
     return templates.TemplateResponse(request, sablona, kontext, status_code=status_code)
+
+
+def _navrat(request: Request) -> str | None:
+    """#268: kam se formulář vrátí (Zrušit, u úprav i Uložit) – parametr `zpet`, jen cesta uvnitř aplikace."""
+    return bezpecny_navrat(request.query_params.get("zpet"))
 
 
 def _se_zpravou(odpoved: Response, zprava: str | None, chyba: bool = False) -> Response:
@@ -75,21 +81,9 @@ def _presmeruj_s_chybou(url: str, e: Exception) -> RedirectResponse:
     return _presmeruj(url, str(e), chyba=True)
 
 
-def _po_ulozeni_okna(url: str | None = None, zprava: str | None = None) -> Response:
-    """Formulář uložený z okna (HTMX): přejdi na `url`, nebo jen obnov stránku pod oknem."""
-    hlavicka = {"HX-Redirect": url} if url else {"HX-Refresh": "true"}
-    return _se_zpravou(Response(status_code=204, headers=hlavicka), zprava)
-
-
-def _status_formulare(okno: bool, chyba) -> int:
+def _status_formulare(chyba) -> int:
     """Chyba ve formuláři = 422; v okně ale 200, jinak by ji HTMX do okna nevložilo."""
-    return 422 if chyba and not okno else 200
-
-
-def _po_ulozeni(okno: bool, stranka: str, z_okna: str | None = None, zprava: str | None = None) -> Response:
-    """Po uložení formuláře: celá stránka → přesměrovat na `stranka`;
-    z okna → přejít na `z_okna`, nebo (None) zůstat a obnovit stránku pod oknem. `zprava` = krátká hláška."""
-    return _po_ulozeni_okna(z_okna, zprava) if okno else _presmeruj(stranka, zprava)
+    return 422 if chyba else 200
 
 
 async def _formular(request: Request) -> dict[str, str]:
@@ -104,9 +98,14 @@ def _s_predponou(data: dict, predpona: str, pole: list[str]) -> dict:
 
 # ---------------------------------------------------------------- zakázky
 
-def _davka(vse_radky: str) -> int:
-    """Kolik řádků seznamu načíst najednou („Načíst vše“ = bez omezení)."""
-    return 1_000_000 if vse_radky else VELIKOST_STRANKY
+def _davka(vse_radky: str, nacteno: str = "") -> int:
+    """Vrátí velikost dávky, při návratu obnoví i už načtené řádky."""
+    if vse_radky:
+        return 1_000_000
+    try:
+        return min(max(int(nacteno), VELIKOST_STRANKY), 1_000_000)
+    except ValueError:
+        return VELIKOST_STRANKY
 
 
 def _vybrany_rok(rok: str) -> tuple[int | None, str]:
@@ -158,31 +157,20 @@ def _typ_ceniku(typ) -> str | None:
 HISTORIE = "historie"  # zdroj okna Přidat materiál: místo katalogu materiál ze starších zakázek vozidla (#69)
 
 
-def _okno_ceniku(request, db, zakazka_id, q="", okno=False, chyba=None, zprava=None, pridano=False, typ=None,
-                 zdroj=None, katalog=None):
-    """Okno „Přidat z ceníku“ (jako F9 ve starém systému) – hledání v ceníku a výběr položek.
-
-    V okně se položky jen vybírají do seznamu vpravo (drží ho prohlížeč); do zakázky je zapíše až
-    Vložit (POST /zakazky/{id}/polozky/vlozit). Storno okno zavře a zakázky se nedotkne.
-    Celá stránka (bez okna) přidává rovnou do zakázky.
-    `typ` = materiál / práce: okno nabízí jen tento ceník (se sloupci jako karta Materiál / Práce).
-    `zdroj` = HISTORIE: materiál dříve vydaný na vozidlo zakázky (#69); `katalog` = právě zvolený katalog."""
+def _stranka_ceniku(request, db, zakazka_id, q="", chyba=None, typ=None, katalog=None, oznacene=None):
+    """Stránka Přidat z ceníku zachová vyhledávání a množství i při chybě vložení."""
     q = cisty_text(q) or ""
     typ = _typ_ceniku(typ)
     zakazka = zakazky.ziskej(db, zakazka_id)
-    db.refresh(zakazka)
     katalog = katalog or _katalog(request, db)
-    historie = typ == TypPolozky.MATERIAL and zdroj == HISTORIE
-    return _stranka(request, "zakazka_cenik.html", _status_formulare(okno, chyba), aktivni="zakazky",
-                    zakazka=zakazka, zakazka_id=zakazka_id, q=q, okno=okno, typ_okna=typ, katalog=katalog,
-                    katalogy=katalogy.viditelne(db) if typ == TypPolozky.MATERIAL else [], historie=historie,
-                    **_vysledky_okna(db, zakazka, q, typ, katalog, historie),
-                    nast=nastaveni.nacti(db), hlaseni_chyba=chyba, hlaseni=zprava, pridano=pridano)
+    return _stranka(request, "zakazka_cenik.html", _status_formulare(chyba), aktivni="zakazky",
+                    zakazka=zakazka, q=q, typ_okna=typ, katalog=katalog,
+                    katalogy=katalogy.viditelne(db) if typ == TypPolozky.MATERIAL else [],
+                    **_vysledky_ceniku(db, q, typ, katalog),
+                    nast=nastaveni.nacti(db), hlaseni_chyba=chyba, oznacene=oznacene or {})
 
 
-def _vysledky_okna(db, zakazka, q, typ, katalog, historie) -> dict:
-    if historie:
-        return {"radky_historie": polozky.historie_vozidla(db, zakazka, q), "nalezene": [], "limit": LIMIT_CENIKU}
+def _vysledky_ceniku(db, q, typ, katalog) -> dict:
     if typ == TypPolozky.MATERIAL:  # #102: nejpoužívanější díly a řazení podle počtu použití
         nalezene, pouziti, nejpouzivanejsi = cenik.vyber_pro_zakazku(db, q, typ, katalog.id, LIMIT_CENIKU)
         return {"nalezene": nalezene, "pouziti": pouziti, "nejpouzivanejsi": nejpouzivanejsi, "limit": LIMIT_CENIKU,
@@ -215,8 +203,7 @@ def _adresa_ceniku(typ: str) -> str:
 ROK_SEKUND = 365 * 24 * 3600
 
 
-def _formular_ceniku(request, db, polozka, hodnoty, okno=False, chyba=None, zprava=None, z_ceniku=None, q="",
-                     radek=None):
+def _formular_ceniku(request, db, polozka, hodnoty, chyba=None, radek=None):
     """`radek` = řádek zakázky, jehož úpravou se karta otevřela (z detailu zakázky) – po uložení
     se změny propíšou i do něj."""
     typ = polozka.typ if polozka else hodnoty.get("typ") or TypPolozky.MATERIAL
@@ -227,23 +214,22 @@ def _formular_ceniku(request, db, polozka, hodnoty, okno=False, chyba=None, zpra
         katalog = katalogy.podle_id(db, polozka.katalog_id)
     else:  # nový materiál: hlavní katalog, ve formuláři jde přepnout (hodnota jde dál ve formuláři, #70)
         katalog = katalogy.podle_id(db, hodnoty.get("katalog_id"))
-    return _stranka(request, "prace_form.html" if prace else "cenik_form.html", _status_formulare(okno, chyba),
+    return _stranka(request, "prace_form.html" if prace else "cenik_form.html", _status_formulare(chyba),
                     aktivni="zakazky" if radek else "prace" if prace else "cenik", polozka=polozka, hodnoty=hodnoty,
                     # #150: nový díl jen do viditelných skladů; úprava existujícího vidí i jeho (skrytý) sklad
                     katalog=katalog, katalogy=(katalogy.seznam(db) if polozka else katalogy.viditelne(db)) if not prace else [],
-                    nast=nastaveni.nacti(db), okno=okno, chyba=chyba, zprava=zprava,
-                    adresa_ceniku=_adresa_ceniku(typ), z_ceniku=z_ceniku if okno else None, q_ceniku=q or "",
+                    nast=nastaveni.nacti(db), chyba=chyba,
                     radek_zakazky=radek)
 
 
-def _karta_ceniku(request, db, p, okno=False, z_ceniku=None, q="", radek=None):
+def _karta_ceniku(request, db, p, radek=None):
     nast = nastaveni.nacti(db)
     hodnoty = {pole: getattr(p, pole) if getattr(p, pole) is not None else "" for pole in POLE_CENIKU}
     hodnoty |= {"sazba_dph": _mnozstvi(p.sazba_dph), "aktivni": p.aktivni}
     sazba = p.sazba_dph if nast.platce_dph else 0
     hodnoty |= cenik.hodnoty_dvojice_cen("cena", p.cena, sazba)
     hodnoty |= cenik.hodnoty_dvojice_cen("nakupni_cena", p.nakupni_cena, sazba)
-    return _formular_ceniku(request, db, p, hodnoty, okno=okno, z_ceniku=z_ceniku, q=q, radek=radek)
+    return _formular_ceniku(request, db, p, hodnoty, radek=radek)
 
 
 def _nova_polozka_ceniku(db, typ: str) -> dict:

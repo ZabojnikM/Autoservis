@@ -41,9 +41,12 @@ Jiné prostředí se nepoužívá.
   - Migraci a změnu schématu napiš a otestuj **nejdřív nad kopií DB** (8002), do vydání ji pusť až ověřenou.
   - Před každým zásahem do DB (migrace, hromadné úpravy, import) udělej zálohu do `data/backups/`
     (`pred-<co>-RRRRMMDD-HHMMSS.db`).
+  - Nevratnou změnu dat nebo struktury přidej jako novou funkci `m00N` v `app/migrace.py` a zvyš `app/verze_db.txt`.
+    Vydanou migraci neměň. Ověř opakovaný start, návrat transakce při chybě a přechod z vydané verze na kopii DB.
 - Při testování v prohlížeči zakládej jen záznamy označené **TEST** a po testu maž **jen ty své**.
   Nikdy nemaž celou databázi. Testuje se jen na kopii (8002, `AUTOSERVIS_DB`), **nikdy v ostrém provozu**.
 - Peníze se ukládají jako přesná desetinná čísla (text), ne float. Vystavený doklad je kopie a už se nemění.
+  Tisk a PDF doklad nijak neoznačují. Nové doklady nezakládají záznamy o úhradách.
 
 ## Veřejné repo – co sem nepatří
 Repo `ZabojnikM/Autoservis` je **veřejné** (licence MIT). Do kódu, komentářů, dokumentů, názvů souborů,
@@ -65,10 +68,17 @@ commitů, issues ani release notes **nepiš**:
 - Aplikace je **jen pro počítač**, cílové okno má 1920×1080. Mobil a tablet se neřeší (byla by to samostatná
   větev vývoje). Mobilní nálezy do issues nezakládej.
 - Desktopové ovládání podle starého systému: menu nahoře, akce ve sloupci vlevo, v seznamech otevře záznam jeden klik na řádek (#39, #89),
-  formuláře v okně nad stránkou, Enter přejde na další pole, Ctrl+Enter uloží a Esc zavře okno. Podrobnosti jsou
-  v `VZHLED.md`, `UX_PROBLEMY.md` a v README v části „Ovládání“.
+  formuláře jako stránky s Uložit a Zrušit vlevo (Návrh 11, #263, #268), Enter přejde na další pole, Ctrl+Enter uloží
+  a Esc = Zrušit (vrátí tam, odkud se formulář otevřel). Odkaz na formulář má `data-formular`, návrat nese parametr `zpet`. Podrobnosti jsou
+  v `VZHLED.md`, `UX_PROBLEMY.md` a v README v části „Ovládání“. Detail otevřené zakázky nemá tlačítko Nová zakázka.
+- Hledání je přímo v seznamech a cenících. Přidávání a formuláře ze zakázky začínají rovnou obsahem, s nadpisem pro čtečku obrazovky (#269).
+- Ve výběrových oknech začíná kurzor v hledání a po Esc se vrací do pole formuláře. Potvrzovací okna vybírají jako první Zrušit (#271).
+- Nová a upravovaná zakázka mají na běžném monitoru stejně vysoké panely Vozidlo, Zakázka a Zákazník v tomto pořadí. Všechna pole jsou rovnou vidět (#273).
+- Adresa a údaje pro fakturaci zákazníka jsou přímo ve formuláři. Podrobnosti dokladů, importu a záloh se zobrazují bez rozbalování (#274).
+- Přehled kláves patří do nápovědy pod otazníkem v horní liště (#269).
 - Změnu UI ověř v prohlížeči (náhled nad kopií DB), ne jen testy.
 - Barvy společných prvků ber z proměnných v `app/web/static/app.css`. Ověř čitelnost ve světlém i tmavém režimu. Tmavé barvy patří do `@media screen`.
+- Pico.css a HTMX se načítají z `app/web/static/vendor`. Při výměně aktualizuj verzi v názvu souboru a přiloženou licenci.
 
 ## Verze, vydání a ostrý provoz
 - Verze má tvar `MAJOR.MINOR.OPRAVA`. Verze `1.0.0` přišla s úplným přechodem ze starého systému.

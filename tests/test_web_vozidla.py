@@ -1,6 +1,6 @@
 """Testy webu – vozidla a zákazníci (rozděleno z test_web.py, #233)."""
 import re
-from tests.web_pomucky import client, _prijem, _zakazka_s_polozkou, _je_okno
+from tests.web_pomucky import client, _prijem, _zakazka_s_polozkou
 from tests.web_pomucky import ucet_pro_vyuctovani  # noqa: F401 – fixtury (autouse)
 
 
@@ -8,7 +8,7 @@ def test_htmx_nalezeni_vozidla():
     _prijem()
     r = client.get("/zakazky/nova/vozidlo", params={"spz": "1ab 2345"})
     assert "Vozidlo z databáze" in r.text and 'value="Fabia"' in r.text
-    assert "otevřenou zakázku" in r.text
+    assert "Pokračovat v otevřené zakázce" in r.text
     # prázdný panel zákazníka → doplní se majitel vozidla (out-of-band)
     assert 'id="panel-zakaznik"' in r.text and 'value="Jana Dvořáková"' in r.text
     # vyplněný panel zákazníka se nepřepisuje
@@ -20,7 +20,7 @@ def test_htmx_nalezeni_vozidla():
 
 def test_druha_zakazka_na_zname_vozidlo():
     loc = _prijem().headers["location"]
-    vozidlo_id = re.search(r'href="/vozidla/(\d+)"', client.get("/vozidla").text).group(1)
+    vozidlo_id = re.search(r'href="/vozidla/(\d+)\?zpet=[^"]*"', client.get("/vozidla").text).group(1)
     r = client.post("/zakazky/nova", data={"spz": "1AB2345", "vozidlo_id": vozidlo_id,
                                            "pozadavek": "Přezutí"}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] != loc
@@ -32,6 +32,21 @@ def test_vyber_zakaznika():
     _prijem()
     r = client.get("/zakaznici/vyber", params={"q": "dvoř", "pole": "zakaznik_vyber", "novy": "1"})
     assert "Jana Dvořáková" in r.text and "Nový zákazník" in r.text
+
+
+def test_formulare_zakaznika_zobrazuji_fakturacni_udaje_bez_rozbalovani(session):
+    ze_zaznamu = {"ulice": "Testovací 12", "psc": "60200", "mesto": "Brno", "ico": "12345678", "dic": "CZ12345678"}
+    zalozeni = client.post("/zakaznici/novy", data={"nazev": "Servis Test", **ze_zaznamu}, follow_redirects=False)
+    assert zalozeni.status_code == 303
+    adresa_upravy = zalozeni.headers["location"].split("?")[0] + "/upravit"
+    for adresa in ("/zakaznici/novy", adresa_upravy):
+        odpoved = client.get(adresa)
+        assert odpoved.status_code == 200 and "<details" not in odpoved.text
+        assert "Adresa a údaje pro fakturaci" in odpoved.text and "Načíst podle IČO" in odpoved.text
+        for pole, hodnota in ze_zaznamu.items():
+            assert f'name="{pole}"' in odpoved.text
+            if adresa == adresa_upravy:
+                assert f'value="{hodnota}"' in odpoved.text
 
 
 def test_novy_zakaznik_a_vozidlo():
@@ -60,7 +75,7 @@ def test_prijem_bez_zakaznika_a_doplneni_web():
 
     # vyúčtování jde i bez zákazníka, faktura jen s odběratelem (#208: vybere se v okně vystavení)
     client.post(f"{loc}/polozky", data={"typ": "material", "nazev": "Díl", "mnozstvi": "1", "cena": "100"})
-    assert "Vystavit fakturu" in client.get(loc).text
+    assert f'href="{loc}/vystavit?typ=faktura"' in client.get(loc).text
     okno = client.get(f"{loc}/vystavit?typ=faktura").text
     assert "Zakázka nemá zákazníka" in okno and 'id="panel-odberatel"' in okno
     r = client.post(f"{loc}/vystavit", data={"typ": "faktura", "odb_nazev": "", "zakaznik_id": ""})
@@ -71,7 +86,7 @@ def test_prijem_bez_zakaznika_a_doplneni_web():
     zid = client.post("/zakaznici/novy", data={"nazev": "Pozdější Majitel"},
                       follow_redirects=False).headers["location"].rsplit("/", 1)[1]
     r = client.post(f"{loc}/upravit", data={"pozadavek": "Bez majitele", "zakaznik_id": zid}, follow_redirects=True)
-    assert "Pozdější Majitel" in r.text and "Vystavit fakturu" in r.text
+    assert "Pozdější Majitel" in r.text and f'href="{loc}/vystavit?typ=faktura"' in r.text
     vid = re.search(r'href="/vozidla/(\d+)"', r.text).group(1)
     assert "Pozdější Majitel" in client.get(f"/vozidla/{vid}").text  # vozidlu se přiřadil taky
     r = client.post(f"/vozidla/{vid}/upravit", data={"spz": "4DD4444", "zakaznik_id": "bez"}, follow_redirects=True)
@@ -133,8 +148,8 @@ def test_vozidlo_a_zakazka_novy_nebo_stavajici_zakaznik_web():
 
 def test_prijem_ulozi_zmeny_vybraneho_zakaznika_a_vozidla():
     _prijem()
-    zid = re.search(r'href="/zakaznici/(\d+)"', client.get("/zakaznici").text).group(1)
-    vid = re.search(r'href="/vozidla/(\d+)"', client.get("/vozidla").text).group(1)
+    zid = re.search(r'href="/zakaznici/(\d+)\?zpet=[^"]*"', client.get("/zakaznici").text).group(1)
+    vid = re.search(r'href="/vozidla/(\d+)\?zpet=[^"]*"', client.get("/vozidla").text).group(1)
     r = client.post("/zakazky/nova", data={
         "zakaznik_id": zid, "k_nazev": "Jana Dvořáková", "k_telefon": "777 999 000", "k_mesto": "Zlín",
         "vozidlo_id": vid, "spz": "1AB2345", "v_znacka": "Škoda", "v_model": "Fabia", "v_olej": "5W-30",
@@ -146,27 +161,27 @@ def test_prijem_ulozi_zmeny_vybraneho_zakaznika_a_vozidla():
     assert "777 999 000" in zakaznik and "Zlín" in zakaznik
     vozidlo = client.get(f"/vozidla/{vid}").text
     assert "5W-30" in vozidlo and "01.05.2027" in vozidlo and "15.03.2017" in vozidlo
-    assert len(re.findall(r'href="/zakaznici/\d+"', client.get("/zakaznici").text)) == 1  # žádný nový zákazník
+    assert len(re.findall(r'href="/zakaznici/\d+\?zpet=[^"]*"', client.get("/zakaznici").text)) == 1  # žádný nový zákazník
 
 
 def test_prijem_jako_novy_zakaznik_a_nove_vozidlo():
     _prijem()
-    zid = re.search(r'href="/zakaznici/(\d+)"', client.get("/zakaznici").text).group(1)
+    zid = re.search(r'href="/zakaznici/(\d+)\?zpet=[^"]*"', client.get("/zakaznici").text).group(1)
     r = client.post("/zakazky/nova", data={
         "zakaznik_id": zid, "jako_novy": "1", "k_nazev": "Jana Dvořáková ml.", "spz": "2ZZ0001",
         "v_znacka": "Kia", "v_kod_motoru": "G4FA", "pozadavek": "Brzdy"}, follow_redirects=True)
     assert "Jana Dvořáková ml." in r.text
     seznam = client.get("/zakaznici").text
-    assert "Jana Dvořáková ml." in seznam and len(re.findall(r'href="/zakaznici/\d+"', seznam)) == 2
+    assert "Jana Dvořáková ml." in seznam and len(re.findall(r'href="/zakaznici/\d+\?zpet=[^"]*"', seznam)) == 2
     assert "Jana Dvořáková</a>" in seznam  # původní zůstal beze změny
     vozidla_text = client.get("/vozidla", params={"q": "2ZZ0001"}).text
-    vid = re.search(r'href="/vozidla/(\d+)"', vozidla_text).group(1)
+    vid = re.search(r'href="/vozidla/(\d+)\?zpet=[^"]*"', vozidla_text).group(1)
     assert "G4FA" in client.get(f"/vozidla/{vid}").text
 
 
 def test_prijem_prepsana_spz_neprejmenuje_vybrane_vozidlo():
     _prijem()
-    vid = re.search(r'href="/vozidla/(\d+)"', client.get("/vozidla").text).group(1)
+    vid = re.search(r'href="/vozidla/(\d+)\?zpet=[^"]*"', client.get("/vozidla").text).group(1)
     client.post("/zakazky/nova", data={"vozidlo_id": vid, "spz": "9NN9999", "v_znacka": "Jiné",
                                        "pozadavek": "x"}, follow_redirects=False)
     assert "1AB2345" in client.get(f"/vozidla/{vid}").text  # původní SPZ zůstala
@@ -195,7 +210,7 @@ def test_okno_vozidel_vlozi_vozidlo_i_zakaznika():
 def test_okno_vozidel_ukaze_nejdriv_vozidla_vybraneho_zakaznika():
     _prijem()
     _prijem(spz="7Z12345", k_nazev="Petr Novák")
-    zid = re.search(r'href="/zakaznici/(\d+)">Petr Novák', client.get("/zakaznici").text).group(1)
+    zid = re.search(r'href="/zakaznici/(\d+)\?zpet=[^"]*">Petr Novák', client.get("/zakaznici").text).group(1)
     r = client.get("/vozidla/okno", params={"zakaznik_id": zid})
     assert "Vozidla zákazníka" in r.text and "7Z12345" in r.text and "1AB2345" not in r.text
     r = client.get("/vozidla/okno", params={"zakaznik_id": zid, "vse": "1"})
@@ -225,42 +240,41 @@ def test_okno_zakazniku_na_prijmu_a_jinde():
     assert client.get("/zakaznici/vyber/blok", params={"vybrat_id": 999}).status_code == 404
 
 
+def test_formular_vozidla_ponecha_udaje_viditelne_i_po_vyberu_majitele():
+    zakaznik = client.post("/zakaznici/novy", data={"nazev": "TEST Majitel", "ulice": "Zkušební 1"},
+                           follow_redirects=False)
+    zid = zakaznik.headers["location"].rsplit("/", 1)[1]
+    vozidlo = client.post("/vozidla/nove", data={"spz": "1AB2720", "panel_zakaznika": "1"},
+                          follow_redirects=False)
+    assert vozidlo.status_code == 303
+    uprava_vozidla = vozidlo.headers["location"].split("?")[0] + "/upravit"
+
+    for url in ("/vozidla/nove", uprava_vozidla):
+        html = client.get(url).text
+        formular = html.split('<form method="post"', 1)[1].split("</form>", 1)[0]
+        assert "<details" not in formular
+        assert "nebo nechte prázdné" not in formular
+        assert 'name="vin"' in formular
+        assert 'class="panel poznamka-vozidla"' in formular
+        assert formular.index('name="k_dic"') < formular.index('name="poznamka"')
+
+    vyber = client.get("/zakaznici/okno", params={"cil": "vozidlo", "q": "TEST Majitel"}).text
+    assert 'hx-get="/zakazky/nova/zakaznik?cil=vozidlo"' in vyber
+    for parametry in ({"cil": "vozidlo", "vybrat_id": zid}, {"cil": "vozidlo"}):
+        panel = client.get("/zakazky/nova/zakaznik", params=parametry).text
+        assert "Zákazník (majitel)" in panel and "<details" not in panel
+        assert panel.count('name="k_ulice"') == 1
+        assert panel.index('name="k_nazev"') < panel.index('name="k_ulice"') < panel.index('name="k_telefon"')
+        assert "nebo nechte prázdné" not in panel
+        assert ("Zkušební 1" in panel) == ("vybrat_id" in parametry)
+
+
 def test_vyber_zakaznika_prochazeni():
     _prijem()
     r = client.get("/zakaznici/vyber", params={"pole": "zakaznik_id", "novy": "1", "bez": "1", "vychozi": "bez"})
     assert "Jana Dvořáková" in r.text
     assert re.search(r'value="\d+"\s+checked', r.text) is None
     assert re.search(r'value="bez"\s+checked', r.text)
-
-
-def test_vozidlo_v_okne():
-    _je_okno(client.get("/vozidla/nove", params={"okno": "1"}), "/vozidla/nove")
-    r = client.post("/vozidla/nove", data={"spz": "", "okno": "1", "zakaznik_id": "bez"})
-    assert r.status_code == 200 and "<html" not in r.text and 'class="chyba"' in r.text
-    r = client.post("/vozidla/nove", data={"spz": "2B33333", "znacka": "Opel", "okno": "1", "zakaznik_id": "bez"})
-    assert r.status_code == 204 and r.headers["HX-Redirect"].startswith("/vozidla/")
-    loc = r.headers["HX-Redirect"]
-    _je_okno(client.get(f"{loc}/upravit", params={"okno": "1"}), f"{loc}/upravit")
-    r = client.post(f"{loc}/upravit", data={"spz": "2B33333", "model": "Astra", "okno": "1", "zakaznik_id": "bez"})
-    assert r.status_code == 204 and r.headers["HX-Refresh"] == "true"
-    assert "Astra" in client.get(loc).text
-    # celá stránka dál funguje postaru
-    r = client.post(f"{loc}/upravit", data={"spz": "2B33333", "zakaznik_id": "bez"}, follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == loc
-    assert "<html" in client.get(f"{loc}/upravit").text
-
-
-def test_zakaznik_v_okne():
-    _je_okno(client.get("/zakaznici/novy", params={"okno": "1"}), "/zakaznici/novy")
-    r = client.post("/zakaznici/novy", data={"nazev": "", "okno": "1"})
-    assert r.status_code == 200 and 'class="chyba"' in r.text
-    r = client.post("/zakaznici/novy", data={"nazev": "Okenní s.r.o.", "okno": "1"})
-    assert r.status_code == 204
-    loc = r.headers["HX-Redirect"]
-    _je_okno(client.get(f"{loc}/upravit", params={"okno": "1"}), f"{loc}/upravit")
-    r = client.post(f"{loc}/upravit", data={"nazev": "Okenní a syn", "okno": "1"})
-    assert r.status_code == 204 and r.headers["HX-Refresh"] == "true"
-    assert "Okenní a syn" in client.get(loc).text
 
 
 # ---------------------------------------------------------------- detail vozidla a zákazníka (historie)
@@ -294,28 +308,29 @@ def test_detail_zakaznika_zalozky_historie():
     r = client.get(f"/zakaznici/{zid}")
     assert "Vozidla (1)" in r.text and "Zakázky (1)" in r.text and "Doklady (0)" in r.text
     # Nová zakázka na zákazníka bez výběru vozidla, bez tlačítek „Otevřít …“, tabulky otevírají jedním klikem
-    assert "1AB2345" in r.text and f'href="/zakazky/nova?zakaznik_id={zid}" role="button" data-okno>Nová zakázka</a>' in r.text
+    assert "1AB2345" in r.text and f'href="/zakazky/nova?zakaznik_id={zid}" role="button" data-formular>Nová zakázka</a>' in r.text
     assert 'data-radek="otevrit">' not in r.text and 'class="striped klik-otevre"' in r.text
-    okno = client.get("/zakazky/nova", params={"zakaznik_id": zid, "okno": "1"}).text
+    okno = client.get("/zakazky/nova", params={"zakaznik_id": zid}).text
     assert 'value="Jana Dvořáková"' in okno and re.search(r'name="spz" value=""', okno)
     zakazky_text = client.get(f"/zakaznici/{zid}", params={"zalozka": "zakazky"}).text
     assert "Nejde startovat" in zakazky_text and re.search(r"1\s(000|210),00", zakazky_text)  # podle plátcovství DPH
     client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "odb_nazev": "Jana Dvořáková", "forma_uhrady": "prevod"})
     doklady = client.get(f"/zakaznici/{zid}", params={"zalozka": "doklady"}).text
-    assert "Doklady (1)" in doklady and "/faktury/" in doklady and "Neuhrazeno" in doklady
+    assert "Doklady (1)" in doklady and "/faktury/" in doklady and "Splatnost" in doklady
+    assert "Neuhrazeno" not in doklady and "Zbývá" not in doklady
 
 
 def test_uprava_zakazky_zmeni_vozidlo_i_datum_prijeti():
     loc = _prijem().headers["location"]
     r = client.post(f"{loc}/upravit", data={
         "spz": "3XY3333", "vozidlo_id": "", "v_znacka": "Opel", "zakaznik_id": "", "k_nazev": "Jana Dvořáková",
-        "datum_prijeti": "2026-11-01T07:30", "pozadavek": "Opraveno", "okno": "1"})
-    assert r.status_code == 204
+        "datum_prijeti": "2026-11-01T07:30", "pozadavek": "Opraveno"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == loc
     detail = client.get(loc).text
     assert "3XY3333" in detail and "01.11.2026 07:30" in detail and "Opraveno" in detail
     # chyba: kurzor na pole (data-pole), okno zůstane
-    r = client.post(f"{loc}/upravit", data={"spz": "3XY3333", "tachometr": "-1", "okno": "1"})
-    assert r.status_code == 200 and 'data-pole="tachometr"' in r.text
+    r = client.post(f"{loc}/upravit", data={"spz": "3XY3333", "tachometr": "-1"})
+    assert r.status_code == 422 and 'data-pole="tachometr"' in r.text
 
 
 def test_hledani_vin_prijme_vozidlo_s_vin():
@@ -348,7 +363,7 @@ def test_karta_vozidla_udaje_jako_v_zakazce():
 def test_detail_vozidla_bez_tlacitka_otevrit():
     """Historie vozidla se otevírá jedním klikem, tlačítko Otevřít zakázku vlevo už není."""
     _zakazka_s_polozkou()
-    vid = re.search(r'href="/vozidla/(\d+)"', client.get("/vozidla").text).group(1)
+    vid = re.search(r'href="/vozidla/(\d+)\?zpet=[^"]*"', client.get("/vozidla").text).group(1)
     for zalozka in ["zakazky", "prace", "material"]:
         text = client.get(f"/vozidla/{vid}", params={"zalozka": zalozka}).text
         assert "Otevřít zakázku<" not in text and 'data-radek="otevrit">' not in text, zalozka

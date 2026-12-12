@@ -33,8 +33,8 @@ def test_hlaska_po_ulozeni_v_cookie():
     r = client.post("/vozidla/nove", data={"spz": "3C33333", "zakaznik_id": "bez"}, follow_redirects=False)
     assert r.status_code == 303 and unquote(r.cookies.get("zprava")) == "Vozidlo 3C33333 založeno."
     loc = r.headers["location"]
-    r = client.post(f"{loc}/upravit", data={"spz": "3C33333", "okno": "1", "zakaznik_id": "bez"})
-    assert r.status_code == 204 and unquote(r.cookies.get("zprava")) == "Vozidlo uloženo."
+    r = client.post(f"{loc}/upravit", data={"spz": "3C33333", "zakaznik_id": "bez"}, follow_redirects=False)
+    assert r.status_code == 303 and unquote(r.cookies.get("zprava")) == "Vozidlo uloženo."
     r = client.post(f"{loc}/smazat", follow_redirects=False)
     assert unquote(r.cookies.get("zprava")) == "Vozidlo smazáno."
     # chyba hlášku nenastaví
@@ -53,11 +53,14 @@ def test_mazani_s_potvrzenim_v_okne_aplikace():
         assert 'onsubmit="return confirm' not in client.get(url).text, url
 
 def test_tlacitko_zpet_je_vsude_stejne():
-    # jednotné „Zpět“ – žádné „Zpět na seznam“, „Zpět do ceníku“…
+    # jednotné „Zpět“ – žádné „Zpět na seznam“, „Zpět do ceníku“…; výjimky jsou schválené podle Návrhu 11:
+    # „Zpět na zakázku“ na stránkách Přidat do zakázky (#263) a „Zpět na vozidla / zákazníky / faktury / příjem“
+    # na detailech (#264)
     from pathlib import Path
     sablony = Path(__file__).resolve().parent.parent / "app" / "web" / "templates"
     for soubor in sablony.glob("*.html"):
-        assert not re.search(r">\s*Zpět \w", soubor.read_text(encoding="utf-8")), soubor.name
+        assert not re.search(r">\s*Zpět (?!na (zakázku|vozidla|zákazníky|faktury|příjem)<)\w",
+                             soubor.read_text(encoding="utf-8")), soubor.name
 
 
 def test_kontrola_spz_a_prodej_pod_nakupem_v_sablonach():
@@ -76,7 +79,7 @@ def test_seznamy_jeden_klik_bez_uprav_v_radku():
         akce = text.split('<aside class="akce')[1].split("</aside>")[0] if '<aside class="akce' in text else ""
         assert 'data-radek="otevrit"' not in akce and 'data-radek="upravit"' not in akce, url
     zakazky = client.get("/zakazky").text
-    assert "klik-otevre" in zakazky and f'data-otevrit="{loc}"' in zakazky
+    assert "klik-otevre" in zakazky and f'data-otevrit="{loc}?zpet=' in zakazky
     assert "upravit-radek" not in zakazky and "akce-radku" not in zakazky
     assert f'href="/zakazky/{zid}/upravit" role="button"' in client.get(loc).text
     # vozidla a zákazníci: Upravit v řádku není (upravuje se z detailu)
@@ -86,16 +89,22 @@ def test_seznamy_jeden_klik_bez_uprav_v_radku():
 
 
 def test_audit_49_popisky_a_tlacitka():
-    """#49: přístupné popisky Ceník / Nový, Načíst podle VIN / IČO, Nové vozidlo / Nový zákazník,
-    v kartě ceníku Uložit a Uložit a další u sebe, Zpět oddělené; nápověda seznamů podle chování."""
+    """#49 a #271: popisky akcí materiálu a práce, Načíst podle VIN / IČO, odebrání výběru,
+    v kartě ceníku Uložit a Uložit a další u sebe, Zpět nahoře (#261); nápověda seznamů podle chování."""
     loc = _prijem(spz="4A44444").headers["location"].split("?")[0]
     detail = client.get(loc).text
-    assert 'aria-label="Materiál z ceníku">Ceník</a>' in detail and 'aria-label="Nová práce">Nový</a>' in detail
+    assert 'aria-label="Materiál z ceníku">Z ceníku</a>' in detail and '>Nová práce</a>' in detail
     prijem = client.get("/zakazky/nova").text
-    assert ">Nové vozidlo</button>" in prijem and ">Nový zákazník</button>" in prijem
+    assert prijem.count("data-vycistit-panel") == 2 and prijem.count(">Odebrat výběr<") == 2
+    assert 'class="formular prijem enter-dalsi nova-zakazka"' in prijem
+    assert 'name="vozidlo_id" value=""' in prijem and 'name="zakaznik_id" value=""' in prijem
+    css = client.get("/static/app.css").text
+    for klic in ("vozidlo", "zakaznik"):
+        assert f'.nova-zakazka #panel-{klic}:not(:has([name="{klic}_id"][value]:not([value=""]))) [data-vycistit-panel]' in css
     karta = client.get("/cenik/nova").text
     akce = karta.split('<aside class="akce')[1].split("</aside>")[0]
-    assert akce.index(">Uložit</button>") < akce.index(">Uložit a další</button>") < akce.index('class="zpet oddelene"')
+    # Zpět nahoře, pod ním obě ukládací akce u sebe.
+    assert akce.index('class="zpet"') < akce.index(">Uložit</button>") < akce.index(">Uložit a další</button>")
     assert "dvojklik" not in client.get("/zakazky").text.split('id="stav-seznamu"')[-1][:600]
     client.post("/cenik/nova", data={"typ": "material", "nazev": "Filtr 49", "cena": "10"})
     assert "klik na řádek otevře kartu materiálu" in client.get("/cenik").text
@@ -111,7 +120,7 @@ def test_jednotny_vzhled_seznamu():
         text = client.get(url).text
         assert '<td class="hlavni' in text, url
     vozidla = client.get("/vozidla").text
-    assert '<td class="kod vin">' in vozidla and '<span class="prazdne">—</span>' in vozidla
+    assert '<td class="kod vin volitelny-sloupec">' in vozidla and '<span class="prazdne">—</span>' in vozidla
     cenik = client.get("/cenik").text
     assert 'class="cislo castka-hlavni"' in cenik and "<strong>" not in cenik.split("<tbody>")[1].split("</tbody>")[0]
     assert 'class="cislo castka-hlavni"' in client.get("/prace").text
@@ -120,14 +129,14 @@ def test_jednotny_vzhled_seznamu():
     assert str(_pomlcka(0)) == "0"
 
 
-def test_seznamy_jeden_pokyn_ke_kliknuti():
-    """#66: v každém seznamu je pokyn ke kliknutí na řádek právě jednou (u tabulky)."""
+def test_seznamy_bez_zbytecneho_pokynu_ke_kliknuti():
+    """#271: z vybraných seznamů je pokyn odstraněn. V ceníku materiálu zůstává."""
     _prijem(spz="6P66666")
     client.post("/cenik/nova", data={"typ": "material", "kod": "P66", "nazev": "Díl", "cena": "1"})
     client.post("/prace/nova", data={"kod": "PR66", "nazev": "Práce PR66", "cena": "400", "jednotka": "úkon"})
     for url in ["/zakazky", "/vozidla", "/zakaznici", "/cenik", "/prace"]:
         text = re.sub(r"<script.*?</script>", "", client.get(url).text, flags=re.S).lower()  # jen viditelný text
-        assert text.count("klik na řádek") == 1, url
+        assert text.count("klik na řádek") == (1 if url == "/cenik" else 0), url
 
 
 def test_kopirovat_vin_ikona_misto_napisu():
@@ -156,19 +165,19 @@ def test_ikona_kopirovani_pred_vin_a_kodem_materialu():
 
 
 def test_seznam_zakazek_filtr_otevrene_vsechny_a_rok():
-    """Předaná zakázka zůstává otevřená, dokud není uzavřená s dokladem nebo ručně."""
+    """Zakázka zůstává otevřená, dokud není zavřená dokladem nebo ručně."""
     loc = _prijem(spz="1PR1660").headers["location"].split("?")[0]
-    client.post(f"{loc}/stav", data={"stav": "hotovo"})
     seznam = client.get("/zakazky").text
     assert "1PR1660" in seznam
     assert 'value="" aria-pressed="true"' in seznam
     assert 'value="vse" aria-pressed="false"' in seznam
     assert ">Otevřené</button>" in seznam and ">Všechny</button>" in seznam
     assert '<select name="stav"' not in seznam
-    assert "Zakázka zůstává otevřená, dokud není doklad." in client.get(loc).text
-    # uzavřená bez dokladu → mezi uzavřenými
-    client.post(f"{loc}/stav", data={"stav": "predano", "bez_dokladu": "1"})
+    assert "Vystavením faktury nebo vyúčtování se zakázka zavře sama." in client.get(loc).text
+    # zavřená bez dokladu → mezi zavřenými (i starý odkaz ?stav=predano)
+    client.post(f"{loc}/stav", data={"stav": "zavrena", "bez_dokladu": "1"})
     assert "1PR1660" not in client.get("/zakazky").text
+    assert "1PR1660" in client.get("/zakazky", params={"stav": "zavrena"}).text
     assert "1PR1660" in client.get("/zakazky", params={"stav": "predano"}).text
     vsechny = client.get("/zakazky", params={"stav": "vse", "rok": "vse"}).text
     assert 'value="vse" aria-pressed="true"' in vsechny
@@ -184,16 +193,20 @@ def test_seznam_zakazek_filtr_otevrene_vsechny_a_rok():
 
 
 def test_ovladani_sipkami_znacky_v_sablonach():
-    """#185: Insert má v seznamech a v detailu zakázky svůj cíl (data-insert), stavový řádek ukazuje nápovědu kláves."""
+    """#185: Insert má v seznamech i v detailu zakázky cíl a nápovědu."""
     zakazky = _se_skriptem(client.get("/zakazky").text)
     for url in ("/vozidla", "/zakaznici", "/cenik", "/prace"):
         assert "data-insert" in client.get(url).text, url
     assert "data-insert" in zakazky
     loc = _zakazka_s_polozkou(spz="1KL1850")
     detail = _se_skriptem(client.get(loc).text)
-    assert re.search(r'cenik\?typ=material" role="button" data-okno data-insert', detail)
-    assert re.search(r'cenik\?typ=prace" role="button" data-okno data-insert', detail)
-    assert "↑↓ výběr · Enter otevřít" in client.get("/vozidla").text
+    akce = detail.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
+    for oddil in ("material", "prace"):
+        assert re.search(
+            rf'cenik\?typ={oddil}" role="button" class="secondary" data-insert-sekce="polozky-{oddil}"', akce
+        )
+    assert "<kbd>" not in akce
+    assert "Vystavením faktury nebo vyúčtování se zakázka zavře sama." in akce
     assert "radkyKlavesnici" in detail  # obsluha kláves je v static/app.js (#233)
     # Nápověda v liště vlevo od ozubeného kola, okno není stránka menu.
     assert zakazky.index('aria-label="Nápověda"') < zakazky.index('aria-label="Nastavení"')

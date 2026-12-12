@@ -60,7 +60,7 @@ def strankuj_dotaz(session: Session, dotaz, sloupce: dict[str, list], razeni: st
 
 def strankuj_seznam(seznam: list, klice: dict[str, Callable[[Any], Any]], razeni: str | None, vychozi: str,
                     od=0, limit: int = VELIKOST_STRANKY) -> Stranka:
-    """Stránka z hotového seznamu (pro hodnoty počítané v Pythonu, např. zbývá uhradit).
+    """Stránka z hotového seznamu (pro hodnoty počítané v Pythonu).
     Prázdné hodnoty jsou vždy na konci."""
     klic, sestupne = rozloz_razeni(razeni, klice, vychozi)
     od = _cislo_od(od)

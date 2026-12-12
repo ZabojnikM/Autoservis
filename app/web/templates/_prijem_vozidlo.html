@@ -8,7 +8,7 @@
   <p class="stav-panelu">✅ Vozidlo z databáze – změny údajů se uloží k němu.
     <a href="/vozidla/{{ vozidlo.id }}" target="_blank">Historie vozidla</a></p>
   {% if otevrene %}
-  <p class="upozorneni">⚠ Vozidlo už má otevřenou zakázku:
+  <p class="upozorneni">⚠ Pokračovat v otevřené zakázce:
     {% for z in otevrene %}<a href="/zakazky/{{ z.id }}" target="_blank">{{ z.cislo }}</a> ({{ z.nazev_stavu }}){% if not loop.last %}, {% endif %}{% endfor %}
   </p>
   {% endif %}
@@ -39,4 +39,5 @@
 </div>
 <div class="mrizka">
   {{ pole('v_datum_registrace', 'Datum 1. registrace', hodnoty, typ='date') }}
-  {{ pole('v_termin_stk', 'Termín STK', hodnoty, typ='date') }}</div>
+  {{ pole('v_termin_stk', 'Termín STK', hodnoty, typ='date') }}
+</div>

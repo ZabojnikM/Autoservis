@@ -10,7 +10,7 @@
     </label>
     <button type="button" tabindex="-1" class="maly outline" title="Vybrat vozidlo z databáze – vozidla odběratele jsou nahoře"
             hx-get="/vozidla/okno" hx-vals='{"cil": "doklad"}' hx-include="#panel-odberatel [name=zakaznik_id]"
-            hx-target="#okno-obsah" hx-on::after-request="document.getElementById('okno-databaze').showModal()">Vybrat</button>
+            hx-target="#okno-obsah" data-fokus-po-vyberu="[name=spz]" hx-on::after-request="if (event.detail.successful) otevriDatabazi(this)">Vybrat</button>
     <button type="button" tabindex="-1" class="maly secondary outline" title="Doklad bez vozidla"
             hx-get="/doklad/vozidlo" hx-vals='{"bez": "1"}' hx-include="#vozidlo-zakazky"
             hx-target="#vozidlo-dokladu-udaje" hx-swap="outerHTML">Bez vozidla</button>

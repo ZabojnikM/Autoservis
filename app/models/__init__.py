@@ -34,24 +34,20 @@ class TypPolozky:
 
 
 class StavZakazky:
-    """Stavy zakázky v pořadí, jak jdou za sebou."""
+    """Zakázka je otevřená, nebo zavřená (#266). Zavře ji vystavený doklad, nebo ruční zavření bez dokladu."""
 
-    PRIJATO = "prijato"
-    V_OPRAVE = "v_oprave"
-    HOTOVO = "hotovo"
-    PREDANO = "predano"
+    OTEVRENA = "otevrena"
+    ZAVRENA = "zavrena"
 
-    VSECHNY = [PRIJATO, V_OPRAVE, HOTOVO, PREDANO]
-    OTEVRENE = [PRIJATO, V_OPRAVE, HOTOVO]
-    # #166: seznam zakázek má jen Otevřené (bez dokladu, i předané) a Uzavřené (s dokladem / bez dokladu)
-    ZALOZKA_OTEVRENE = [PRIJATO, V_OPRAVE, HOTOVO]
-    ZALOZKY = [("predano", "Uzavřené")]
-    NAZVY = {
-        PRIJATO: "Přijato",
-        V_OPRAVE: "V opravě",
-        HOTOVO: "Předáno",   # vozidlo předané zákazníkovi, zatím bez dokladu
-        PREDANO: "Uzavřeno",  # vystavený doklad (kód stavu zůstává „predano“ kvůli datům)
-    }
+    VSECHNY = [OTEVRENA, ZAVRENA]
+    OTEVRENE = [OTEVRENA]
+    NAZVY = {OTEVRENA: "Otevřená", ZAVRENA: "Zavřená"}
+    # stavy před #266 → nový stav (převod dat při startu, staré hodnoty v API a v odkazech)
+    STARE = {"prijato": OTEVRENA, "v_oprave": OTEVRENA, "hotovo": OTEVRENA, "predano": ZAVRENA}
+
+    @classmethod
+    def normalizuj(cls, stav: str | None) -> str | None:
+        return cls.STARE.get(stav, stav) if stav else stav
 
 
 STAVY_PALIVA = ["", "rezerva", "1/4", "1/2", "3/4", "plná"]
@@ -119,7 +115,7 @@ class Zakazka(SQLModel, table=True):
     tachometr: Optional[int] = None
     stav_paliva: Optional[str] = None
     pozadavek: str = Field(default="", description="Požadavek zákazníka / popis závady")
-    stav: str = Field(default=StavZakazky.PRIJATO, index=True)
+    stav: str = Field(default=StavZakazky.OTEVRENA, index=True)
     termin_dokonceni: Optional[date] = None
     poznamka: Optional[str] = None
     uzavreno: Optional[NaiveDatetime] = None
@@ -139,8 +135,8 @@ class Zakazka(SQLModel, table=True):
 
     @property
     def uzavrena_bez_dokladu(self) -> bool:
-        """Uzavřená ručně bez faktury / vyúčtování (např. záruka) – v seznamech se označí."""
-        return self.stav == StavZakazky.PREDANO and self.platna_faktura is None
+        """Zavřená ručně bez faktury / vyúčtování (např. záruka) – v seznamech se označí."""
+        return self.stav == StavZakazky.ZAVRENA and self.platna_faktura is None
 
     @property
     def nazev_stavu(self) -> str:
@@ -304,7 +300,7 @@ class Faktura(SQLModel, table=True):
     celkem: Decimal = Field(default=Decimal("0"), sa_type=DesetinneCislo, description="K úhradě vč. DPH a zaokrouhlení")
     # storno zrušeno (#15) – doklad se maže; sloupec zůstal kvůli starším databázím, nové doklady mají vždy False
     stornovano: bool = Field(default=False, index=True)
-    # #167: stav tisku – potvrzuje uživatel (prohlížeč tisk neumí ověřit); doklady ze starého systému = vytištěné
+    # Starý stav tisku zůstává kvůli kompatibilitě se stávajícími databázemi.
     vytisteno: bool = Field(default=False)
     vytisteno_kdy: Optional[NaiveDatetime] = None
     vytvoreno: NaiveDatetime = Field(default_factory=datetime.now)
@@ -333,41 +329,6 @@ class Faktura(SQLModel, table=True):
     def nazev_formy_uhrady(self) -> str:
         return FormaUhrady.NAZVY.get(self.forma_uhrady, self.forma_uhrady)
 
-    @property
-    def platne_uhrady(self) -> list["Uhrada"]:
-        """Úhrady bez zrušených (zrušené zůstávají v historii přeškrtnuté)."""
-        return [u for u in self.uhrady if not u.zruseno]
-
-    @property
-    def uhrazeno(self) -> Decimal:
-        return sum((u.castka for u in self.platne_uhrady), Decimal("0"))
-
-    @property
-    def zbyva(self) -> Decimal:
-        return Decimal("0") if self.stornovano else self.celkem - self.uhrazeno
-
-    @property
-    def je_uhrazena(self) -> bool:
-        return self.zbyva <= 0
-
-    @property
-    def po_splatnosti(self) -> bool:
-        # vyúčtování splatnost neuvádí (#58) – je jen Uhrazeno / Neuhrazeno
-        return self.typ == TypDokladu.FAKTURA and not self.je_uhrazena and self.datum_splatnosti < date.today()
-
-    @property
-    def stav(self) -> str:
-        if self.je_uhrazena:
-            return "uhrazena"
-        if self.po_splatnosti:
-            return "po_splatnosti"
-        return "castecne" if self.uhrazeno > 0 else "neuhrazena"
-
-    @property
-    def nazev_stavu(self) -> str:
-        return {"uhrazena": "Uhrazeno", "po_splatnosti": "Po splatnosti",
-                "castecne": "Částečně uhrazeno", "neuhrazena": "Neuhrazeno"}[self.stav]
-
 
 class PolozkaFaktury(CenaRadku, SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -384,6 +345,8 @@ class PolozkaFaktury(CenaRadku, SQLModel, table=True):
 
 
 class Uhrada(SQLModel, table=True):
+    """Dříve uložené úhrady ze stávajících databází."""
+
     id: Optional[int] = Field(default=None, primary_key=True)
     faktura_id: int = Field(foreign_key="faktura.id", index=True, ondelete="CASCADE")
     datum: date = Field(default_factory=date.today)
@@ -392,13 +355,9 @@ class Uhrada(SQLModel, table=True):
     poznamka: Optional[str] = None
     vytvoreno: NaiveDatetime = Field(default_factory=datetime.now)
     zruseno: Optional[NaiveDatetime] = Field(
-        default=None, description="Kdy byla úhrada zrušena – nemaže se, zůstane v historii přeškrtnutá")
+        default=None, description="Kdy byla dřívější úhrada zrušena")
 
     faktura: Optional[Faktura] = Relationship(back_populates="uhrady")
-
-    @property
-    def nazev_zpusobu(self) -> str:
-        return FormaUhrady.NAZVY.get(self.zpusob, self.zpusob)
 
 
 class SmazaneCislo(SQLModel, table=True):

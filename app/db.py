@@ -105,14 +105,18 @@ engine = vytvor_engine()
 
 
 def init_db(eng: Engine | None = None) -> None:
+    from app.migrace import proved, over_verzi
+
     eng = eng or engine
+    soubor = eng.url.database
+    existovala = bool(soubor and soubor != ":memory:" and Path(soubor).is_file())
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+    over_verzi(eng)
     SQLModel.metadata.create_all(eng)
     pridane = doplnit_sloupce(eng)
-    if "faktura.vytisteno" in pridane:
-        oznacit_stare_doklady_vytistene(eng)
     uvolnene = uvolnit_povinne_sloupce(eng)
     katalogy = zavest_katalogy(eng)
+    proved(eng, (lambda: _zaloha_pred_migraci(eng)) if existovala else None)
     if pridane or uvolnene or katalogy:  # #225: změny databáze při startu do záznamu událostí
         from app.zaznam import log
         log.info("Migrace databáze: přidané sloupce %s, uvolněné sloupce %s, katalogy %s",
@@ -150,14 +154,6 @@ def doplnit_sloupce(eng: Engine) -> list[str]:
     return pridane
 
 
-def oznacit_stare_doklady_vytistene(eng: Engine) -> int:
-    """#167: doklady převedené ze starého systému se tiskly tam – při zavedení stavu tisku je jednou
-    označí jako vytištěné (bez data). Vrací počet označených."""
-    with eng.begin() as conn:
-        return conn.execute(text(
-            "UPDATE faktura SET vytisteno = 1 WHERE poznamka LIKE '%Importováno ze starého systému%'")).rowcount
-
-
 def _zaloha_pred_migraci(eng: Engine) -> Path | None:
     """Kopie souborové databáze do data/backups/ (SQLite backup – bezpečné i za běhu)."""
     soubor = eng.url.database
@@ -165,9 +161,8 @@ def _zaloha_pred_migraci(eng: Engine) -> Path | None:
         return None
     zalohy = Path(soubor).resolve().parent / "backups"
     zalohy.mkdir(parents=True, exist_ok=True)
-    cil = zalohy / f"pred-migraci-{datetime.now():%Y%m%d-%H%M%S}.db"
-    kopie_databaze(soubor, cil)
-    return cil
+    from app.services.zalohy import vytvor
+    return vytvor(Path(soubor), zalohy, f"pred-migraci-{datetime.now():%f}-")
 
 
 def uvolnit_povinne_sloupce(eng: Engine) -> list[str]:

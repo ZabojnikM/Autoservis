@@ -10,12 +10,10 @@ from pathlib import Path
 
 from app import config
 
-_CHYBA: str | None = None
 try:
     import weasyprint  # noqa: F401
-except Exception as e:  # ImportError i OSError (chybí Pango)
+except Exception:  # ImportError i OSError (chybí Pango)
     weasyprint = None
-    _CHYBA = str(e)
 
 NENI = "PDF se na tomto počítači nedá vytvořit (chybí knihovna pro PDF). Použijte Tisk / PDF v prohlížeči."
 

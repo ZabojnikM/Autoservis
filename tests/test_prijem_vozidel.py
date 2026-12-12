@@ -46,14 +46,14 @@ def test_seznam_od_nejnovejsiho_a_dve_navstevy_stejneho_auta(soubor, session):
     prijmy = prijem_vozidel.nacti(session)
     assert [n.id for n in prijmy.navstevy] == ["a2", "a1", "b1"]  # od nejnovějšího
     text = client.get("/prijem").text
-    assert ">Příjem vozidel</a>" in text and 'class="striped klik-otevre prijem-seznam"' in text
+    assert ">Příjem vozidel</a>" in text and 'class="striped klik-vybere prijem-seznam"' in text  # #264: klik vybírá
     km = [t.replace(" ", " ") for t in re.findall(r"12\d.\d00", text)]
-    assert text.count("1AB2345") == 2 and km[:2] == ["120 500", "120 000"]  # dvě návštěvy stejného auta
+    assert text.count('data-spz="1AB2345"') == 2 and km[:2] == ["120 500", "120 000"]  # dvě návštěvy stejného auta
     assert "<span>ŠKODA OCTAVIA</span>" in text  # #82: značka a model dohromady
     assert '<span class="prazdne">—</span>' in text and "Neuvedeno" not in text  # #57: chybějící VIN / km / značka = pomlčka
-    # #82: [akce + stav] → SPZ → Vozidlo → Zákazník → VIN → Km → Přijato
+    # #82, #264: Stav → Další krok → SPZ → Vozidlo → Zákazník → VIN → Km → Přijato
     hlavicka = re.findall(r"<th[^>]*>([^<]*)</th>", text.split("<thead>")[1].split("</thead>")[0])
-    assert hlavicka == ["", "SPZ", "Vozidlo", "Zákazník", "VIN", "Km", "Přijato"]
+    assert hlavicka == ["Stav", "Další krok", "SPZ", "Vozidlo", "Zákazník", "VIN", "Km", "Přijato"]
     assert 'data-kopirovat="TMBAA00000000001"' in _radek(text, "a1")  # kopírování VIN
     assert "tajne" not in text and "/fotky/" not in text  # sources, events, fotky se nezobrazují
 
@@ -67,7 +67,7 @@ def test_detail_nejisty_vin_a_chybejici_hodnoty(soubor):
     assert 'class="nejiste"' in vin  # nejistý VIN je označený
     assert "TovarniZnacka" in detail and "Palivo" in detail and "tajne" not in detail
     karty = re.findall(r'<h2 class="titulek-panelu">([^<]+)</h2>', detail)
-    assert karty == ["Vozidlo", "V databázi", "Technické údaje z registru", "Příjem"]  # #53: prohozené
+    assert karty == ["V databázi", "Vozidlo", "Technické údaje z registru", "Příjem"]
     prazdny = client.get("/prijem/x2").text
     assert prazdny.count("Neuvedeno") >= 4 and 'class="nejiste"' not in prazdny
     r = client.get("/prijem/neexistuje")
@@ -118,18 +118,20 @@ def test_v_databazi_podle_spz_nebo_vin_a_konflikt(soubor, session):
     text = client.get("/prijem").text
     radek = _radek(text, "spz")
     assert 'data-otevrit="/prijem/spz"' in radek and "data-okno" not in radek.split(">")[0]  # #85: řádek = podrobnosti
-    assert f'href="/zakazky/nova?vozidlo_id={a.id}&amp;tachometr=120000"' in radek
-    assert ">Nová zakázka</a>" in radek and "Vozidlo je v databázi" in radek and "Podrobnosti" not in radek  # #72
+    # #264: v řádku jen text Další krok, tlačítko akce je vlevo a bere adresu z vybraného řádku
+    assert f'data-akce="/zakazky/nova?vozidlo_id={a.id}&amp;tachometr=120000"' in radek
+    assert 'data-akce-text="Nová zakázka" data-akce-formular="1"' in radek and 'data-spz="1AB2345"' in radek
+    assert '<span class="pr-krok">Nová zakázka</span>' in radek and "Vozidlo je v databázi" in radek
+    assert "hlavni-akce" not in radek and "<a href=\"/zakazky/nova" not in radek and "Podrobnosti" not in radek
     assert "TEST Novák" in radek  # #82: zákazník z naší databáze
-    assert "akce-nova" in radek and radek.index("hlavni-akce") < radek.index("Vozidlo je v databázi") < radek.index("1AB2345")
+    assert radek.index("Vozidlo je v databázi") < radek.index("pr-krok") < radek.index('class="spz')
     radek = _radek(text, "nova")
-    assert 'data-otevrit="/prijem/nova"' in radek and 'href="/vozidla/nove?prijem=nova"' in radek
-    assert ">Založit vozidlo</a>" in radek
-    assert "akce-zalozit" in radek
+    assert 'data-otevrit="/prijem/nova"' in radek and 'data-akce="/vozidla/nove?prijem=nova"' in radek
+    assert '<span class="pr-krok">Založit vozidlo</span>' in radek
     assert "Vozidlo není v databázi" in radek
     radek = _radek(text, "konf")
     assert 'data-otevrit="/prijem/konf"' in radek and "Konflikt SPZ / VIN" in radek
-    assert "Nová zakázka" not in radek and "Založit vozidlo" not in radek
+    assert "data-akce=" not in radek and "Nová zakázka" not in radek and "Založit vozidlo" not in radek
     assert "nesoulad" in _radek(text, "zmena")
 
     detail = client.get("/prijem/konf").text
@@ -145,21 +147,21 @@ def test_otevrena_zakazka_a_zalozeni_vozidla_z_prijmu(soubor, session):
             _navsteva("n1", "2026-11-19T09:00:00Z", spz="7X77777", vin="ZZZ00000000000007",
                       technicke={"TovarniZnacka": "ŠKODA", "ObchodniOznaceni": "FABIA", "VIN": "ZZZ00000000000007"})])
     radek = _radek(client.get("/prijem").text, "a1")
-    assert 'data-otevrit="/prijem/a1"' in radek and f'href="/zakazky/{zak.id}"' in radek
-    assert ">Otevřít zakázku</a>" in radek
+    assert 'data-otevrit="/prijem/a1"' in radek and f'data-akce="/zakazky/{zak.id}"' in radek
+    assert '<span class="pr-krok">Otevřít zakázku</span>' in radek
     assert "Zakázka už existuje" in radek  # #82
-    assert "data-okno" not in radek.split(">")[0]  # existující zakázka = celá stránka
+    assert 'data-akce-formular=""' in radek and "data-okno" not in radek  # existující zakázka = celá stránka
     # nová zakázka převezme stav km
     assert 'value="120000"' in client.get("/zakazky/nova", params={"vozidlo_id": a.id, "tachometr": "120000"}).text
     # založení vozidla: předvyplněné z příjmu, po uložení zpět na příjem
-    form = client.get("/vozidla/nove", params={"prijem": "n1", "okno": "1"}).text
+    form = client.get("/vozidla/nove", params={"prijem": "n1"}).text
     assert 'value="7X77777"' in form and 'value="ZZZ00000000000007"' in form and 'name="z_prijmu"' in form
     assert "FABIA" in form.upper()
     r = client.post("/vozidla/nove", data={"spz": "7X77777", "vin": "ZZZ00000000000007", "z_prijmu": "1"},
                     follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"].startswith("/prijem")
     radek = _radek(client.get("/prijem").text, "n1")
-    assert "Vozidlo je v databázi" in radek and ">Nová zakázka</a>" in radek
+    assert "Vozidlo je v databázi" in radek and '<span class="pr-krok">Nová zakázka</span>' in radek
 
 
 # ---------------------------------------------------------------- #216 zápis přes MCP, vyhodnocení v Autoservisu
@@ -336,3 +338,22 @@ def test_mcp_prijem_nesmi_zapisovat_vozidla_zakazniky_ani_zakazky(session, techn
     _, sklad = api_klice.vytvor(session, "Skladník", ["sklad"])
     with pytest.raises(ToolError, match="Příjem vozidel"):
         _volej(sklad, "uloz_prijem", data={"spz": "1AB2345"})
+
+
+def test_prijem_akce_vybraneho_radku_vlevo(soubor, session):
+    """#264: vlevo „Vybraný řádek · SPZ“, akce prvního řádku, Otevřít příjem a Obnovit; Insert tu nic nedělá."""
+    a = vozidla.vytvor(session, {"spz": "1AB2345", "vin": "TMBAA000000000001"})
+    soubor([_navsteva("p1", "2026-11-19T09:00:00Z"),
+            _navsteva("p2", "2026-11-19T08:00:00Z", spz="7X77777", vin="ZZZ00000000000007")])
+    text = client.get("/prijem").text
+    akce = text.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
+    assert 'Vybraný řádek · <span class="spz mala" data-spz-vybraneho>1AB2345</span>' in akce
+    assert f'href="/zakazky/nova?vozidlo_id={a.id}&amp;tachometr=120000"' in akce and "data-akce-prijmu" in akce
+    assert ">Nová zakázka</a>" in akce and 'data-radek="otevrit">Otevřít příjem' in akce and ">Obnovit</a>" in akce
+    detail = client.get("/prijem/p1").text
+    assert f'href="/zakazky/nova?vozidlo_id={a.id}&amp;tachometr=120000"' in detail
+    assert 'data-formular>Nová zakázka</a>' in detail
+    assert akce.index("data-akce-prijmu") < akce.index("Otevřít příjem") < akce.index("Obnovit")
+    assert "Tlačítko se mění podle stavu řádku" not in akce
+    assert "data-insert" not in text and "hlavni-akce" not in text.split("<tbody>", 1)[1]
+    assert 'data-akce="/vozidla/nove?prijem=p2"' in _radek(text, "p2")

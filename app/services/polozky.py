@@ -15,7 +15,7 @@ from app.services import zakazky as zakazky_sluzba
 def _otevrena_zakazka(session: Session, zakazka_id: int) -> Zakazka:
     zakazka = zakazky_sluzba.ziskej(session, zakazka_id)
     if not zakazka.je_otevrena:
-        raise ChybaValidace("Uzavřenou zakázku nelze měnit – nejdřív změňte stav.")
+        raise ChybaValidace("Zavřenou zakázku nelze měnit – nejdřív ji znovu otevřete.")
     return zakazka
 
 
@@ -187,23 +187,26 @@ def uprav(session: Session, polozka_id: int, data: dict) -> PolozkaZakazky:
     return radek
 
 
-def prevezmi_z_ceniku(session: Session, polozka_id: int) -> PolozkaZakazky:
-    """Po úpravě karty ceníku z detailu zakázky: řádek převezme typ, kód, název, jednotku, cenu a DPH
-    z (upravené) položky ceníku. Množství zůstane."""
-    radek = ziskej(session, polozka_id)
-    _otevrena_zakazka(session, radek.zakazka_id)
-    if radek.zakazka.platna_faktura:
-        raise ChybaValidace("Zakázka je vyúčtovaná – řádek nejde změnit.")
-    if radek.polozka_ceniku_id is None:
-        raise ChybaValidace("Položka není z ceníku.")
-    vzor = cenik_sluzba.ziskej(session, radek.polozka_ceniku_id)
-    nast = nastaveni_sluzba.nacti(session)
-    radek.typ, radek.kod, radek.nazev, radek.jednotka, radek.cena = \
-        vzor.typ, vzor.kod, vzor.nazev, vzor.jednotka, vzor.cena
-    radek.katalog_id = _katalog_radku(vzor)
-    radek.sazba_dph = vzor.sazba_dph if nast.platce_dph else Decimal("0")
-    session.add(radek)
-    session.commit()
+def uprav_s_cenikem(session: Session, radek_id: int, cenik_id: int, data: dict) -> PolozkaZakazky:
+    """Úprava z detailu zakázky uloží kartu i řádek společně. Množství zůstane."""
+    try:
+        vzor = cenik_sluzba.uprav(session, cenik_id, data, commit=False)
+        radek = ziskej(session, radek_id)
+        _otevrena_zakazka(session, radek.zakazka_id)
+        if radek.zakazka.platna_faktura:
+            raise ChybaValidace("Zakázka je vyúčtovaná – řádek nejde změnit.")
+        if radek.polozka_ceniku_id != cenik_id:
+            raise ChybaValidace("Řádek zakázky už neodkazuje na tuto položku ceníku.")
+        nast = nastaveni_sluzba.nacti(session)
+        radek.typ, radek.kod, radek.nazev, radek.jednotka, radek.cena = (
+            vzor.typ, vzor.kod, vzor.nazev, vzor.jednotka, vzor.cena)
+        radek.katalog_id = _katalog_radku(vzor)
+        radek.sazba_dph = vzor.sazba_dph if nast.platce_dph else Decimal("0")
+        session.add(radek)
+        session.commit()
+    except Exception:
+        session.rollback()
+        raise
     session.refresh(radek)
     return radek
 

@@ -35,7 +35,7 @@
   <div class="stavovy-radek"><span>Zakázek: {{ historie|length }} · vyfakturováno {{ vyfakturovano|penize }} {{ nast.mena }}</span></div>
   {% else %}
   <p class="prazdna-mrizka tlumene">Vozidlo zatím nemá žádnou zakázku.
-    {% if not tisk %}<a href="/zakazky/nova?vozidlo_id={{ v.id }}" data-okno>Přijmout vozidlo</a>{% endif %}</p>
+    {% if not tisk %}<a href="/zakazky/nova?vozidlo_id={{ v.id }}" data-formular>Přijmout vozidlo</a>{% endif %}</p>
   {% endif %}
 {% else %}
   {% if radky %}

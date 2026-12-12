@@ -11,6 +11,7 @@ from app.api.rest import router as api_router
 from app.mcp_server import server as mcp_server
 from app.services import ChybaValidace, NenalezenoError, zalohy
 from app.services.api_klice import ChybaPristupu
+from app.web.aktualizace import OchranaNavratu
 from app.web.aktualizace import router as aktualizace_router
 from app.web.routes import router as web_router
 from app.web.zalohy import router as zalohy_router
@@ -57,7 +58,8 @@ app.include_router(zaznam_router)
 app.mount("/mcp", mcp_server.asgi)
 app.middleware("http")(zabezpeceni.zaznam_pozadavku)  # #225: neošetřené chyby a volání REST API do záznamu
 app.middleware("http")(pin_web.ochrana_nastaveni)    # #219: Nastavení jen po zadání PINu
-app.middleware("http")(zabezpeceni.kontrola_puvodu)  # #220: požadavky měnící data jen ze stránky Autoservisu (běží první)
+app.middleware("http")(zabezpeceni.kontrola_puvodu)  # #220: požadavky měnící data jen ze stránky Autoservisu
+app.add_middleware(OchranaNavratu)
 
 
 def _je_api(request: Request) -> bool:
