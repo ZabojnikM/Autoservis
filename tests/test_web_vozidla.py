@@ -67,7 +67,8 @@ def test_prijem_bez_zakaznika_a_doplneni_web():
     detail = client.get(loc).text
     assert "Bez zákazníka" in detail and "Doplnit zákazníka" in detail
     form = client.get("/zakazky/nova", params={"spz": "4DD4444"}).text  # známé vozidlo bez zákazníka
-    assert "Vozidlo z databáze" in form and "nebo nechte prázdné" in form
+    assert "Vozidlo z databáze" in form and 'name="k_nazev" value=""' in form
+    assert 'class="tlumene stav-panelu mimo-novou-zakazku"' in form
 
     # vyplněný zákazník bez firmy → chyba
     r = client.post("/zakazky/nova", data={"spz": "5DD5555", "k_nazev": "", "k_telefon": "777", "pozadavek": "x"})

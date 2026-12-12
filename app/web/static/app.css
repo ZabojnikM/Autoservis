@@ -82,7 +82,7 @@ legend { font-weight: 600; }
 /* příjem: vlevo zákazník, uprostřed zakázka, vpravo vozidlo (jako okno Zakázka ve starém systému) */
 .prijem-panely { display: grid; align-items: stretch; }
 .prijem .panel { margin: 0; border: 1px solid var(--pico-muted-border-color); }
-.prijem .panel legend { font-weight: 600; padding: 0 .4rem; }
+.prijem .panel legend { padding: 0 .4rem; }
 
 .prijem .panel input:not([type=checkbox],[type=radio]), .prijem .panel select { margin-bottom: 0; padding-top: .35rem; padding-bottom: .35rem; height: auto; }
 
@@ -310,7 +310,7 @@ dialog.potvrzeni article { width: min(440px, 92vw); max-width: none; padding: 1r
 dialog.potvrzeni .tlacitka { justify-content: flex-end; }
 dialog.potvrzeni button { width: auto; min-width: 6rem; margin: 0; }
 button.nebezpecne { background: var(--pozadi-nebezpecneho-tlacitka); border-color: var(--c-chyba); color: #fff; }
-/* #103: Upravit vlevo v řádku položky, Smazat na pravém okraji (červený obrys), obě svisle na středu řádku */
+/* #103: Upravit vlevo v řádku položky, Smazat na pravém okraji (červený text), obě svisle na středu řádku */
 table.mrizka-polozek th.sl-upravit { width: 5.5rem; }
 table.mrizka-polozek th.sl-smazat { width: 5.5rem; }
 /* množství v řádku zakázky – pole přímo v mřížce */
@@ -323,6 +323,7 @@ form.mnozstvi-radku { margin: 0; }
 button.krok { flex: none; width: 24px; height: 24px; padding: 0 !important; margin: 0; line-height: 1; font-size: 1rem !important;
   font-weight: 700; border-radius: 6px; background: var(--povrch-zvyrazneny) !important; color: var(--text-popisku) !important;
   border: 1px solid var(--ram) !important; box-shadow: none !important; }
+form.mnozstvi-radku button.krok { width: 32px; height: 32px; }
 button.krok:hover { background: var(--akcent-svetly, #e0e7ff) !important; color: var(--akcent-tmavy, #3730a3) !important; }
 @media print { button.krok { display: none; } }
 form.mnozstvi-radku input { margin: 0 !important; padding: 2px 6px !important; height: auto; text-align: right;
@@ -337,8 +338,9 @@ s.cena-ceniku { color: var(--text-tlumeny); font-size: .82rem; white-space: nowr
 table.mrizka-polozek td.sl-upravit, table.mrizka-polozek td.sl-smazat { overflow: visible; white-space: nowrap; vertical-align: middle; }
 table.mrizka-polozek td.sl-upravit { text-align: left; padding-left: 8px; padding-right: 4px; }
 table.mrizka-polozek td.sl-smazat { text-align: right; padding-left: 4px; padding-right: 8px; }
-button.smazat-radek { background: transparent !important; color: var(--c-chyba) !important; border: 1px solid var(--c-chyba) !important;
+button.smazat-radek { background: transparent !important; color: var(--c-chyba) !important; border: 1px solid transparent !important;
   padding: 2px 10px; font-size: .8rem; box-shadow: none !important; width: auto; margin: 0; }
+button.smazat-radek:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 button.smazat-radek:hover { background: var(--pozadi-nebezpecneho-tlacitka) !important; color: #fff !important; }
 /* Upravit v řádku položky zakázky – vlevo od Smazat */
 [role=button].upravit-radek { display: inline-block; margin: 0; padding: 2px 10px; font-size: .8rem; width: auto;
@@ -432,8 +434,7 @@ table.mrizka-polozek th.sl-celkem { width: 8.5rem; }
 .sekce-polozek { margin-bottom: .75rem; }
 .sekce-polozek .overflow-auto { margin-bottom: 0; }
 .sekce-polozek .titulek-mrizky { align-items: center; }
-.titulek-mrizky .nadpis-oddilu { margin: 0; font-size: 1.6rem; line-height: 1.2; font-weight: 700;
-  color: var(--text); text-transform: none; }
+.titulek-mrizky .nadpis-oddilu { margin: 0; }
 .titulek-mrizky .souhrn-mrizky { margin-left: auto; text-align: right; }
 #polozky .soucty { margin-top: 0; border-top: 1px solid var(--ram); border-radius: 12px; }
 /* ruční položka: údaje jen pro ceník (zaměnitelný díl, nákupní cena, poznámka) jen při „uložit i do ceníku“ */
@@ -563,9 +564,14 @@ article { border: 1px solid var(--ram); border-radius: 12px; box-shadow: var(--s
 article > header { background: var(--povrch); border-bottom: 1px solid var(--ram); font-weight: 600; border-radius: 12px 12px 0 0; }
 fieldset { border-color: var(--ram); border-radius: 12px; background: var(--povrch); }
 .prijem .panel { border-radius: 12px; box-shadow: var(--stin); }
-legend, .prijem .panel legend { font-weight: 600; color: var(--text); }
+legend { font-weight: 600; color: var(--text); }
 .titulek-panelu, .titulek-mrizky { background: var(--titulek); border-bottom: 1px solid var(--ram); color: var(--text-vedlejsi); font-weight: 600; }
-.titulek-panelu { text-transform: uppercase; letter-spacing: .05em; font-size: .8rem; }
+.titulek-panelu { text-transform: uppercase; letter-spacing: .05em; }
+:is(.titulek-panelu, .titulek-mrizky .nadpis-oddilu, fieldset.panel > legend) {
+  font-size: .875rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
 .hlavicka-zakazky .panel { border-radius: 12px; box-shadow: var(--stin); overflow: hidden; }
 
 /* pole formuláře: bílá s jemným rámečkem, aktivní pole má fialový prstenec */
@@ -847,7 +853,7 @@ article > header { margin: -18px -20px 14px; padding: 12px 20px; }
 .stav.stav-bez-dokladu::before { content: ""; }
 /* zakázané tlačítko vypadá všude stejně neutrálně (i primární) */
 .akce button:disabled, .akce [role=button][disabled] { opacity: 1; }
-/* Smazat = plná červená (Zpět / Storno zůstávají červeně orámované, viz #4) */
+/* Samostatné tlačítko Smazat má červené pozadí. */
 button.smazat-akce { background: var(--pozadi-nebezpecneho-tlacitka); border-color: var(--c-chyba); color: #fff; }
 button.smazat-akce:hover { background: #991b1b; border-color: #991b1b; }
 
@@ -862,8 +868,8 @@ table.klik-otevre tbody tr[data-otevrit] { cursor: pointer; }
 fieldset.panel { background: var(--povrch); border: 1px solid var(--ram); border-radius: 12px; box-shadow: var(--stin);
   padding: 0 16px 6px !important; overflow: hidden; }
 fieldset.panel > legend { float: left; box-sizing: border-box; width: calc(100% + 32px); max-width: none; margin: 0 -16px 12px; padding: 8px 16px;
-  background: var(--titulek); border-bottom: 1px solid var(--ram); color: var(--text-vedlejsi); font-weight: 600;
-  text-transform: uppercase; letter-spacing: .05em; font-size: .8rem; }
+  background: var(--titulek); border-bottom: 1px solid var(--ram); color: var(--text-vedlejsi);
+  text-transform: uppercase; letter-spacing: .05em; }
 fieldset.panel > legend ~ * { clear: both; }
 
 /* detail zakázky: stav vlevo, číslo uprostřed, informace o dokladu vpravo */
@@ -1411,14 +1417,21 @@ th.razeni.serazeno { background: var(--akcent-svetly); color: var(--akcent-tmavy
 .outline, [role=button].outline { --pico-color: var(--akcent); border-color: var(--akcent); }
 .stav { border-radius: 3px; }
 
-/* Delší sloupec detailu se posouvá, světlý systémový posuvník neubírá místo popiskům. */
-.akce:has(.zmena-stavu) { padding-inline: 8px; scrollbar-width: thin; scrollbar-color: var(--lista-nadpis) var(--lista); }
-/* změna stavu: aktuální stav zůstává čitelný a nejde zvolit znovu */
-.akce .zmena-stavu, .akce .prepinac-stavu { display: grid; gap: 6px; margin: 0; }
-.akce .prepinac-stavu button { width: 100%; margin: 0; }
-.akce .zmena-stavu .stav-tlacitko.aktivni:disabled {
-  background: var(--lista-tlacitko-hover) !important; color: #fff !important;
-  border: 1px solid var(--lista-nadpis) !important; cursor: default; }
+/* Skupiny v detailu zakázky: 6 px uvnitř, 16 px mezi skupinami. */
+.akce .skupina-akci {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+.akce .skupina-akci::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0 auto;
+  border-top: 1px solid var(--lista-ram);
+}
+.akce .skupina-akci .nadpis-akci { margin: 0; }
+.akce .prepinac-stavu button { width: 100%; }
 .akce .napoveda-stavu { margin-bottom: 0; }
 /* Smazat mimo levý sloupec (okna) zůstává plné červené tlačítko */
 button.smazat-akce { border-radius: 4px; }
@@ -1728,13 +1741,12 @@ button.smazat-akce { border-radius: 4px; }
     border-color: var(--lista-ram);
   }
   .akce :is(a, button).volba.aktivni,
-  .akce .prepinac-stavu button[aria-pressed="true"],
-  .akce .zmena-stavu .stav-tlacitko.aktivni:disabled {
+  .akce .prepinac-stavu button[aria-pressed="true"] {
     color: var(--v-lista-aktivni-text) !important;
     background-color: var(--v-lista-aktivni) !important;
     border-color: var(--v-lista-aktivni) !important;
   }
-  .akce :is(button:disabled, [role=button][disabled]):not([aria-pressed="true"], .stav-tlacitko.aktivni) {
+  .akce :is(button:disabled, [role=button][disabled]):not([aria-pressed="true"]) {
     color: var(--lista-pozn) !important;
     border-color: var(--lista-ram) !important;
   }

@@ -29,7 +29,7 @@
 <div class="stranka-pridat okno-cenik formular prijem siroky" data-bez-potvrzeni data-zakazka-vyberu="{{ zakazka.id }}">
   {% if hlaseni_chyba %}<p class="chyba" role="alert">{{ hlaseni_chyba }}</p>{% endif %}
   <div class="radek-hledani-okna">
-    <input type="search" name="q" value="{{ q }}" placeholder="{{ 'Hledat materiál – kód, název nebo zaměnitelný díl…' if typ_okna == 'material' else 'Hledat práci – název nebo kód…' if typ_okna == 'prace' else 'Hledat v ceníku – název nebo kód…' }}"
+    <input type="search" name="q" value="{{ q }}" placeholder="{{ 'Kód, název, zaměnitelný díl…' if typ_okna == 'material' else 'Název nebo kód…' }}"
            autocomplete="off" autofocus aria-label="Hledat v ceníku"
            hx-get="/cenik/vyber" hx-trigger="input changed delay:250ms, search" hx-target="#cenik-vysledky"
            hx-vals='{{ {"zakazka_id": zakazka.id|string, "typ": typ_okna or ""}|tojson }}'>

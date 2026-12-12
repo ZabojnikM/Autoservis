@@ -38,7 +38,7 @@
         <td class="tlumene">{{ k.naposledy.strftime('%d.%m.%Y %H:%M') if k.naposledy else '–' }}</td>
         <td>{% if k.aktivni %}<form method="post" action="/nastaveni/api/klice/{{ k.id }}/zrusit"
               onsubmit="return confirm('Zrušit klíč {{ k.nazev }}? Bot s ním přestane fungovat.')">
-          <button type="submit" class="zrusit maly">Zrušit</button></form>{% endif %}</td>
+          <button type="submit" class="smazat-akce maly">Zrušit klíč</button></form>{% endif %}</td>
       </tr>
     {% endfor %}
     </tbody>

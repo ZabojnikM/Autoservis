@@ -33,15 +33,15 @@ def test_zmena_stavu():
     otevrena = client.get(loc).text
     # #266: jen Otevřená / Zavřená – žádná tlačítka Přijato / V opravě / Předáno
     assert '<span class="stav stav-otevrena">Otevřená</span>' in otevrena
-    assert ">Zavřít bez dokladu</button>" in otevrena and "Znovu otevřít" not in otevrena
+    assert ">Bez dokladu</button>" in otevrena and "Znovu otevřít" not in otevrena
     for stary in ("Přijato</button>", "V opravě", "Předáno</button>"):
         assert stary not in otevrena
     r = client.post(f"{loc}/stav", data={"stav": "zavrena", "bez_dokladu": "1"}, follow_redirects=True)
     assert '<span class="stav stav-zavrena">Zavřená</span> <span class="stav stav-bez-dokladu"' in r.text
-    assert ">Znovu otevřít</button>" in r.text and ">Zavřít bez dokladu</button>" not in r.text
+    assert ">Znovu otevřít</button>" in r.text and ">Bez dokladu</button>" not in r.text
     assert "1AB2345" not in client.get("/").text  # zavřená není mezi otevřenými zakázkami
     r = client.post(f"{loc}/stav", data={"stav": "otevrena"}, follow_redirects=True)
-    assert ">Zavřít bez dokladu</button>" in r.text and 'stav-otevrena' in r.text
+    assert ">Bez dokladu</button>" in r.text and 'stav-otevrena' in r.text
 
 
 def test_vyber_roku_je_letosni():
@@ -191,10 +191,12 @@ def test_zakazka_kopirovat_vin():
 
 
 def test_prazdny_pozadavek_a_interni_poznamka():
-    """#40: prázdný požadavek ukáže „Nevyplněno · Doplnit“, interní poznámka je zvlášť."""
+    """Prázdný požadavek ukáže „Doplnit“, interní poznámka je zvlášť."""
     loc = _prijem(spz="5P55555", pozadavek="", poznamka="Klíče na recepci").headers["location"].split("?")[0]
     detail = client.get(loc).text
-    assert "Nevyplněno" in detail and f'href="{loc}/upravit?zpet={loc}">Doplnit</a>' in detail
+    panel = detail.split('<section class="panel pozadavek">', 1)[1].split('</section>', 1)[0]
+    assert "Požadavek / závada" in panel and "Nevyplněno" not in panel
+    assert f'href="{loc}/upravit?zpet={loc}">Doplnit</a>' in panel
     assert 'class="interni-poznamka neni-tisk"' in detail and "Klíče na recepci" in detail
 
 

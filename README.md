@@ -49,7 +49,7 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
 
 ## Ovládání (desktopový vzhled jako starý systém)
 
-- **Menu** je vodorovně nahoře, **tlačítka akcí** ve sloupci vlevo (na mobilu řádkem nad obsahem). Ve sloupci je vždy nahoře **Zpět** (nebo Zrušit), pod ním jedna oranžová hlavní akce, další akce, **Smazat** úplně dole. Přehled kláves je pod **otazníkem** v horní liště.
+- **Menu** je vodorovně nahoře, **tlačítka akcí** ve sloupci vlevo (na mobilu řádkem nad obsahem). Ve sloupci je vždy nahoře **Zpět** (nebo Zrušit), pod ním hlavní a další akce. Pokud je ve sloupci **Smazat**, najdete ho dole. Přehled kláves je pod **otazníkem** v horní liště.
 - **Tmavý režim** zapnete ikonou měsíce vedle Nápovědy. Sluncem přepnete zpět. Volbu si pamatuje každý prohlížeč zvlášť. Tisk zůstává světlý.
 - **Nastavení → Doplnit údaje vozidel z registru** načte u všech vozidel s VIN kód motoru, stav v registru a platnost STK (na pozadí, asi 22 vozidel za minutu, s průběhem a přehledem). Vozidlo mimo provoz má místo STK šedě svůj stav.
 - **Datum** se píše do obyčejného pole jako `20.11.2026` (bez kalendáře). Stačí i zkráceně: `20.11.` = letošní rok, `20.11.26` nebo `20112026`. Po opuštění pole se datum doplní celé, neplatné datum aplikace odmítne.
@@ -62,7 +62,7 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
   **Zrušit** vlevo nahoře i **Esc** vrátí tam, odkud jste formulář otevřeli (při neuložených změnách se zeptá).
   Uložení úprav vrátí také zpět; úprava materiálu nebo práce vrátí do seznamu se stejným hledáním a uložený řádek
   zvýrazní. Nová zakázka po uložení otevře zakázku, nové vozidlo kartu vozidla. V detailu **otevřené zakázky**
-  tlačítko **Nová zakázka** není.
+  tlačítko **Nová zakázka** není. V detailu otevřené zakázky jsou vlevo skupiny **Materiál**, **Práce**, **Zakázka** a **Uzavřít zakázku**.
 - Z **detailu zakázky** se vše otevírá jako **stránka** (Návrh 11, #263): přidání materiálu a práce, úprava položky,
   Upravit zakázku a vystavení dokladu. Pod menu začíná rovnou formulář nebo seznam položek (#269).
   Vlevo nahoře je **Zrušit** / **Zpět na zakázku**, **Esc** dělá totéž i z pole

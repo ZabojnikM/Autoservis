@@ -31,11 +31,12 @@ def test_faktura_cely_tok():
     akce = detail_zakazky.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
     tlacitka = re.findall(r'<a [^>]*role="button"[^>]*>([^<]+)</a>', akce)
     assert tlacitka == [
-        "Zpět", "Faktura", "Vyúčtování",
+        "Zpět",
         "Z ceníku", "Nový materiál",
         "Z ceníku", "Nová práce", "Upravit zakázku", "Tisk",
+        "Faktura", "Vyúčtování",
     ]  # #268: V detailu otevřené zakázky není Nová zakázka
-    assert 'class="zmena-stavu neni-tisk" role="group" aria-label="Stav zakázky"' in akce
+    assert 'class="skupina-akci" role="group" aria-labelledby="akce-stav"' in akce
     assert 'data-potvrdit-ano="Zavřít bez dokladu"' in akce
     assert 'class="stav-zakazky-detail"' in detail_zakazky and 'class="stav-zakazky-detail"' not in akce
     formular = client.get(f"{loc}/vystavit?typ=faktura")
@@ -67,7 +68,7 @@ def test_faktura_cely_tok():
     assert re.search(rf'<td class="hlavni doklad-faktura"><a href="/faktury/{fid}\?zpet=[^"]*">FV', vse)  # faktura fialově (#57)
     zakazka = client.get(loc).text
     assert f'href="{loc}/vystavit?typ=faktura"' not in zakazka and "vyúčtovaná" in zakazka
-    assert "data-insert-sekce" not in zakazka and 'role="group" aria-label="Stav zakázky"' not in zakazka
+    assert "data-insert-sekce" not in zakazka and 'role="group" aria-labelledby="akce-stav"' not in zakazka
 
     assert f"/faktury/{fid}" in client.get("/faktury", params={"filtr": "faktury"}).text
     assert f"/faktury/{fid}" not in client.get("/faktury", params={"filtr": "vyuctovani"}).text

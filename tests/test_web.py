@@ -173,7 +173,7 @@ def test_seznam_zakazek_filtr_otevrene_vsechny_a_rok():
     assert 'value="vse" aria-pressed="false"' in seznam
     assert ">Otevřené</button>" in seznam and ">Všechny</button>" in seznam
     assert '<select name="stav"' not in seznam
-    assert "Vystavením faktury nebo vyúčtování se zakázka zavře sama." in client.get(loc).text
+    assert ">Bez dokladu</button>" in client.get(loc).text
     # zavřená bez dokladu → mezi zavřenými (i starý odkaz ?stav=predano)
     client.post(f"{loc}/stav", data={"stav": "zavrena", "bez_dokladu": "1"})
     assert "1PR1660" not in client.get("/zakazky").text
@@ -206,7 +206,7 @@ def test_ovladani_sipkami_znacky_v_sablonach():
             rf'cenik\?typ={oddil}" role="button" class="secondary" data-insert-sekce="polozky-{oddil}"', akce
         )
     assert "<kbd>" not in akce
-    assert "Vystavením faktury nebo vyúčtování se zakázka zavře sama." in akce
+    assert "Vystavením faktury nebo vyúčtování se zakázka zavře sama." not in akce
     assert "radkyKlavesnici" in detail  # obsluha kláves je v static/app.js (#233)
     # Nápověda v liště vlevo od ozubeného kola, okno není stránka menu.
     assert zakazky.index('aria-label="Nápověda"') < zakazky.index('aria-label="Nastavení"')

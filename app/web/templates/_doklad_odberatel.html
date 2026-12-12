@@ -3,7 +3,7 @@
   <legend>Odběratel</legend>
   <input type="hidden" name="zakaznik_id" value="{{ hodnoty.get('zakaznik_id') or '' }}">
   <div class="radek-s-tlacitky">
-    <label class="roztahnout">Jméno / firma
+    <label class="roztahnout">Jméno nebo firma
       {% if typ == 'faktura' %}<span class="povinne">*</span>{% else %}<span class="tlumene">(u vyúčtování nepovinné)</span>{% endif %}
       <input type="text" name="odb_nazev" value="{{ hodnoty.get('odb_nazev') or '' }}" autocomplete="off"
              {% if typ == 'faktura' %}required{% endif %}
