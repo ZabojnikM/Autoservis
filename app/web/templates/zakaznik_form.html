@@ -1,16 +1,16 @@
-{% extends "_okno.html" if okno else "base.html" %}
+{% extends "base.html" %}
 {% from "_makra.html" import pole, textove_pole, zacatek_formulare, tlacitka_formulare %}
 {% set akce_url = '/zakaznici/%d/upravit' % zakaznik.id if zakaznik else '/zakaznici/novy' %}
 {% block title %}{{ 'Upravit zákazníka' if zakaznik else 'Nový zákazník' }}{% endblock %}
 {% block akce %}
-  {{ tlacitka_formulare('formular-zakaznika', okno, navrat or ('/zakaznici/%d' % zakaznik.id if zakaznik else '/zakaznici')) }}
+  {{ tlacitka_formulare('formular-zakaznika', navrat or ('/zakaznici/%d' % zakaznik.id if zakaznik else '/zakaznici')) }}
 {% endblock %}
 {% block content %}
 <div class="nadpis-radek">
   <h1>{% if zakaznik %}Upravit zákazníka <span class="oznaceni">{{ zakaznik.nazev }}</span>{% else %}Nový zákazník{% endif %}</h1>
 </div>
 
-{{ zacatek_formulare(akce_url|s_navratem(navrat), 'formular-zakaznika', okno, 'uzky') }}
+{{ zacatek_formulare(akce_url|s_navratem(navrat), 'formular-zakaznika', 'uzky') }}
   <fieldset class="panel">
     <legend>Zákazník</legend>
     {{ pole('nazev', 'Jméno a příjmení / název firmy', hodnoty, povinne=True, extra='autofocus') }}

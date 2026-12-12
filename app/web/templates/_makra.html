@@ -34,37 +34,22 @@
 </label>
 {%- endmacro %}
 
-{% macro zacatek_formulare(akce, id, okno, trida='') -%}
-{# Otevření formuláře ve stylu okna (jako Nová zakázka). V okně (okno=True) se odesílá přes HTMX
-   a odpověď (chyba) se vrátí zpět do okna; jinak běžné odeslání celé stránky. Uzavřít </form> v šabloně. #}
-<form method="post" action="{{ akce }}" class="formular prijem enter-dalsi {{ trida }}" id="{{ id }}"
-      {% if okno %}hx-post="{{ akce }}" hx-target="#okno-formular-obsah"{% endif %}>
-  {% if okno %}<input type="hidden" name="okno" value="1">{% endif %}
+{% macro zacatek_formulare(akce, id, trida='') -%}
+{# Uzavřít </form> v šabloně. #}
+<form method="post" action="{{ akce }}" class="formular prijem enter-dalsi {{ trida }}" id="{{ id }}">
 {%- endmacro %}
 
-{% macro tlacitka_formulare(id, okno, zpet, ok='Uložit', zakazano='', dalsi=False) -%}
-{# Tlačítka do bloku akce (sloupec vlevo): OK a Zrušit (v okně) / Zpět (celá stránka).
+{% macro tlacitka_formulare(id, zpet, ok='Uložit', zakazano='', dalsi=False) -%}
+{# Tlačítka do bloku akce (sloupec vlevo): Uložit a Zrušit.
    zakazano = důvod, proč uložit nejde (tlačítko je zašedlé a důvod je pod ním).
    dalsi = i „Uložit a další“ (nová položka ceníku) – obě ukládací akce u sebe, Zrušit oddělené (#49).
    Návrh 11 (#261): Zrušit / Zpět nahoře, pod čarou hlavní akce. #}
-  {% if okno %}
-  <button type="button" class="zpet" data-zavrit-okno>Zrušit</button>
-  {% else %}
   {# Návrh 11 (#263): stránka místo okna – Zrušit (i Esc z pole, při změnách se zeptá) vrátí na `zpet` #}
   <a href="{{ zpet }}" class="zpet" role="button" data-esc data-hlidat-zmeny>Zrušit</a>
-  {% endif %}
   <hr>
   <button type="submit" form="{{ id }}" {% if zakazano %}disabled title="{{ zakazano }}"{% endif %}>{{ ok }}</button>
   {% if dalsi %}<button type="submit" form="{{ id }}" name="dalsi" value="1" class="secondary">Uložit a další</button>{% endif %}
   {% if zakazano %}<p class="poznamka chyba-text">{{ zakazano }}</p>{% endif %}
-{%- endmacro %}
-
-{% macro tlacitka_karty_z_ceniku(id, z_ceniku, q, typ='') -%}
-{# Karta položky ceníku otevřená tlačítkem Upravit v okně Přidat z ceníku: Uložit a Zpět (do okna ceníku). #}
-  <button type="button" class="zpet" hx-get="/zakazky/{{ z_ceniku }}/cenik" hx-target="#okno-formular-obsah"
-          hx-vals='{{ {"okno": "1", "q": q or "", "typ": typ}|tojson }}'>Zpět</button>
-  <hr>
-  <button type="submit" form="{{ id }}">Uložit</button>
 {%- endmacro %}
 
 {% macro radek_zakazky_pole(radek) -%}
@@ -72,10 +57,6 @@
 {% if radek %}<input type="hidden" name="radek" value="{{ radek.id }}">
 <p class="upozorneni-ram">Úprava položky zakázky {{ radek.zakazka.cislo }} – změny se uloží do ceníku
   i do této zakázky. Množství se mění přímo v řádku zakázky.</p>{% endif %}
-{%- endmacro %}
-
-{% macro skryta_pole_z_ceniku(z_ceniku, q) -%}
-{% if z_ceniku %}<input type="hidden" name="z_ceniku" value="{{ z_ceniku }}"><input type="hidden" name="q" value="{{ q }}">{% endif %}
 {%- endmacro %}
 
 {% macro tlacitko_smazat(akce, text, potvrzeni, duvod=None) -%}
@@ -167,17 +148,6 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
 {# Rok v levém sloupci: výběr patří k formuláři hledání (`form`), změna stránku znovu načte #}
 {% macro rok_vlevo(roky, rok, form) -%}
   <label class="akce-select">Rok {{ vyber_roku(roky, rok, form) }}</label>
-{%- endmacro %}
-
-{# Přepínač v levém sloupci (Všechny / Otevřené, katalog, doklady): odkazy, vybraná volba je bílá #}
-{% macro volby_vlevo(nadpis, volby, popis_skupiny='') -%}
-  <p class="nadpis-akci">{{ nadpis }}</p>
-  <nav class="prepinac-katalogu" aria-label="{{ popis_skupiny or nadpis }}">
-    {% for adresa, nazev, aktivni in volby %}
-    <a href="{{ adresa }}" role="button" class="secondary volba{% if aktivni %} aktivni{% endif %}"
-       {% if aktivni %}aria-current="true"{% endif %}>{{ nazev }}</a>
-    {% endfor %}
-  </nav>
 {%- endmacro %}
 
 {% macro zahlavi(klic, popisek, stranka, trida='') -%}

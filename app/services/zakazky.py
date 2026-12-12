@@ -2,7 +2,7 @@
 from datetime import date, datetime
 
 from sqlalchemy import case, extract, or_
-from sqlmodel import Session, col, func, select
+from sqlmodel import Session, col, select
 
 from app.models import Faktura, StavZakazky, STAVY_PALIVA, Vozidlo, Zakaznik, Zakazka
 from app.services import (ChybaValidace, NenalezenoError, cislo_nebo_none, cisty_text, cti_datum, cti_datum_cas,
@@ -356,17 +356,6 @@ def roky_prijeti(session: Session) -> list[int]:
     roky = {int(h) for h in session.exec(select(sloupec).distinct()) if h is not None}
     roky.add(date.today().year)
     return sorted(roky, reverse=True)
-
-
-def pocty_podle_stavu(session: Session, rok: int | None = None) -> dict[str, int]:
-    """Počty zakázek podle stavu. S rokem jen zakázky přijaté v tom roce (jako seznam)."""
-    dotaz = select(Zakazka.stav, func.count())
-    if rok is not None:
-        dotaz = dotaz.where(extract("year", Zakazka.datum_prijeti) == rok)
-    radky = session.exec(dotaz.group_by(Zakazka.stav)).all()
-    pocty = {s: 0 for s in StavZakazky.VSECHNY}
-    pocty.update({stav: pocet for stav, pocet in radky})
-    return pocty
 
 
 def duvod_proc_nesmazat(zakazka: Zakazka) -> str | None:

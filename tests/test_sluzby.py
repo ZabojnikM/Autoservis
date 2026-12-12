@@ -128,15 +128,14 @@ def test_zmena_stavu_a_uzavreni(session):
         zakazky.zmen_stav(session, z.id, "neexistuje")
 
 
-def test_seznam_a_pocty(session):
+def test_seznam_filtruje_otevrene_a_hleda_podle_spz_a_jmena(session):
     a = _prijmi_nove(session)
     _prijmi_nove(session, spz="5EE5555", nazev="Petr Malý")
     zakazky.zmen_stav(session, a.id, StavZakazky.ZAVRENA, bez_dokladu=True)
     assert len(zakazky.seznam(session, jen_otevrene=True)) == 1
     assert len(zakazky.seznam(session, hledat="5ee 5555")) == 1
     assert len(zakazky.seznam(session, hledat="malý")) == 1
-    pocty = zakazky.pocty_podle_stavu(session)
-    assert pocty == {StavZakazky.OTEVRENA: 1, StavZakazky.ZAVRENA: 1}
+    assert zakazky.stranka(session).celkem == 2
 
 
 def test_po_terminu(session):

@@ -169,21 +169,15 @@ def test_vystaveni_dokladu_stranka_vrati_na_zakazku(session):
                     follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == f"/zakazky/{z.id}"
     assert _zprava(r).startswith("Vystaven doklad ")
-    # starší okno dál vede na doklad
-    z2 = _zakazka(session, "1NS2222")
-    polozky.pridej_rucne(session, z2.id, {"typ": "prace", "nazev": "Diagnostika", "cena": "500", "mnozstvi": "1"})
-    r = klient.post(f"/zakazky/{z2.id}/vystavit", data={"typ": "vyuctovani", "uhrazeno_ihned": "1", "okno": "1"})
-    assert r.status_code == 204 and r.headers["HX-Redirect"].startswith("/faktury/")
 
 
 def test_klavesy_stranek_pridat_v_app_js():
-    """Obsluha kláves stránek Přidat je v app.js: ↑ ↓, Mezerník, Enter, ←/→, Tab, Esc; staré okno jen v dialogu."""
+    """Obsluha kláves stránek Přidat je v app.js: ↑ ↓, Mezerník, Enter, ←/→, Tab, Esc."""
     js = TestClient(app).get("/static/app.js").text
     for znacka in ('const strankaPridat = () => document.querySelector(".obsah .stranka-pridat")',
                    'e.key === "ArrowDown" || e.key === "ArrowUp"', 'e.key === " " && !vTextu',
                    "function vlozVybrane(", 'document.querySelector(".akce a[data-esc]")',
-                   '"Odejít bez uložení změn?"', 'closest?.("#okno-formular .okno-historie")',
-                   'closest?.("#okno-formular .okno-cenik")', "RADKY_NAPOVEDY.pridat",
+                   '"Odejít bez uložení změn?"', "RADKY_NAPOVEDY.pridat",
                    # přepnutí katalogu (Tab) zachová označené řádky
                    "autoservis-rozpracovany-vyber", ".akce .prepinac-katalogu a[href]"):
         assert znacka in js, znacka
@@ -265,8 +259,6 @@ def test_stranka_cenik_prace_ma_mj_a_material_zamenitelny_dil(session):
     # materiál: sloupec Zaměnitelný díl na stránce vždy (i když ho žádný díl nemá), v okně jen s vyplněným
     material = klient.get(f"/zakazky/{z.id}/cenik", params={"typ": "material"}).text
     assert "<th>Zaměnitelný díl</th>" in material and "<th>MJ</th>" not in material
-    okno = klient.get(f"/zakazky/{z.id}/cenik", params={"typ": "material", "okno": "1"}).text
-    assert "Zaměnitelný díl" not in okno
 
 
 def test_formulare_u_zakazky_bez_viditelne_hlavicky(session):
@@ -290,7 +282,7 @@ def test_formulare_u_zakazky_bez_viditelne_hlavicky(session):
     assert "data-prehled-dokladu" in doklad and "data-prehled-vozidla" in doklad and "<dt>Celkem</dt>" in doklad
     assert doklad.index('class="panel prehled-vystaveni"') < doklad.index("<legend>Doklad</legend>")
     # v okně dál starý nadpis
-    assert "str-hlava" not in klient.get(f"/zakazky/{z.id}/upravit", params={"okno": "1"}).text
+    assert "str-hlava" not in klient.get(f"/zakazky/{z.id}/upravit").text
 
 
 # --- Etapa 4 (#264) ---
@@ -386,12 +378,10 @@ def test_napoveda_klaves_odpovida_tlacitkum():
     assert '["Insert", "otevře stránku Přidat z ceníku pro oddíl vybraného řádku' in zakazka
     assert '["Esc", "zpět na seznam zakázek (tlačítko Zpět vlevo nahoře); z pole nejdřív vyskočí"]' in zakazka
     assert '["Esc", "zpět na seznam (tlačítko Zpět vlevo nahoře); z pole nejdřív vyskočí"]' in _radky_napovedy(js, "karta")
-    for klic in ("zakazka", "karta", "cenik", "historie", "pridat"):
+    for klic in ("zakazka", "karta", "pridat", "formularStranka"):
         assert "okno" not in _radky_napovedy(js, klic), klic
-    for klic in ("cenik", "historie"):
-        assert '["Esc", "zpět na zakázku"]' in _radky_napovedy(js, klic), klic
-    # skutečná okna (Nová zakázka, Nové vozidlo…) Esc dál zavírá
-    assert '["Esc", "zavře okno; při změnách se zeptá"]' in _radky_napovedy(js, "formular")
+    assert '["Esc", "zpět na zakázku"]' in _radky_napovedy(js, "pridat")
+    assert '["Esc", "zruší a vrátí tam, odkud jste přišli; při změnách se zeptá"]' in _radky_napovedy(js, "formularStranka")
 
 
 def test_seznam_zakazek_vozidlo_a_zakaznik_zkracene_s_bublinou(session):

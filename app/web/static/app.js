@@ -88,21 +88,14 @@ function ukazZpravu(text) {
                           chyba ? 8000 : 3000);
 }
 
-function otevriUdajePole(pole) {
-  for (let oddil = pole.closest?.("details"); oddil; oddil = oddil.parentElement.closest("details")) oddil.open = true;
-}
-document.addEventListener("invalid", (e) => otevriUdajePole(e.target), true);
-
 // ---- Chyba ve formuláři: kurzor do pole, kterého se týká (server ho pošle v data-pole), a zvýraznit ho.
 function oznacChybnePole(koren) {
   const hlaska = (koren || document).querySelector(".chyba[data-pole]");
   if (!hlaska) return;
   const jmeno = hlaska.dataset.pole;
-  const rozsah = hlaska.closest("#okno-formular-obsah") || document;
-  const pole = rozsah.querySelector(`[name="${jmeno}"]`) ||
-               rozsah.querySelector(`[name$="_${jmeno}"]`);  // pole s předponou (v_rok_vyroby, k_nazev…)
+  const pole = document.querySelector(`[name="${jmeno}"]`) ||
+               document.querySelector(`[name$="_${jmeno}"]`);  // pole s předponou (v_rok_vyroby, k_nazev…)
   if (!pole) return;
-  otevriUdajePole(pole);
   pole.setAttribute("aria-invalid", "true");
   pole.addEventListener("input", () => pole.removeAttribute("aria-invalid"), {once: true});
   pole.focus();
@@ -112,13 +105,11 @@ document.addEventListener("DOMContentLoaded", () => oznacChybnePole());
 // až po ostatních obsluhách (ty vracejí kurzor do pole, kde uživatel byl)
 document.addEventListener("htmx:afterSettle", (e) => setTimeout(() => oznacChybnePole(e.detail.target)));
 
-// ---- Klávesy: Ctrl+Enter = uložit formulář (stránka i okno), Delete = odebrat vybraný řádek mřížky.
+// ---- Klávesy: Ctrl+Enter = uložit formulář (stránka), Delete = odebrat vybraný řádek mřížky.
 document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-    if (document.querySelector("dialog[open]:not(#okno-formular)")) return;
-    const okno = document.getElementById("okno-formular");
-    const form = e.target.closest?.("form.prijem") ||
-                 (okno.open ? okno.querySelector("form.prijem") : document.querySelector(".obsah form.prijem, .obsah form.formular"));
+    if (document.querySelector("dialog[open]")) return;
+    const form = e.target.closest?.("form.prijem") || document.querySelector(".obsah form.prijem, .obsah form.formular");
     if (form) { e.preventDefault(); form.requestSubmit(); }
     return;
   }
@@ -183,7 +174,7 @@ function obnovAkciPrijmu() {
   if (!url) return;
   odkaz.href = url;
   odkaz.textContent = tr.dataset.akceText;
-  odkaz.toggleAttribute("data-formular", tr.dataset.akceOkno === "1");
+  odkaz.toggleAttribute("data-formular", tr.dataset.akceFormular === "1");
 }
 document.addEventListener("DOMContentLoaded", obnovTlacitkaRadku);
 // seznam vyměněný přes HTMX (hledání, řazení): vybraný řádek už neplatí
@@ -203,7 +194,6 @@ document.addEventListener("click", (e) => {
       potvrd(vybranyRadek.dataset.odebratText || "Odebrat vybraný řádek?", {ano: "Odebrat", nebezpecne: true})
         .then((ano) => { if (ano) odesliPost(cil); });
     }
-    else if (cil && tlacitko.hasAttribute("data-okno")) otevriOkno(cil);
     else if (cil) window.location.href = cil;
     return;
   }
@@ -224,8 +214,6 @@ document.addEventListener("click", (e) => {
 document.addEventListener("dblclick", (e) => {
   const tr = e.target.closest(".obsah tbody tr");
   if (!tr || e.target.closest("a, button, input, select, textarea, label")) return;
-  if (tr.hasAttribute("data-pridat")) { pridejRadek(tr); return; }  // okno Přidat z ceníku
-  if (tr.hasAttribute("data-historie")) { prepniOznaceni(tr); return; }  // okno Z historie (#188)
   const cil = cilRadku(tr, "otevrit");
   // řádek s data-formular (materiál, práce) otevře stránku úpravy s návratem do seznamu (#268)
   if (cil) window.location.href = tr.hasAttribute("data-formular") ? sNavratem(cil) : cil;
@@ -245,65 +233,6 @@ document.addEventListener("click", (e) => {
   if (!odkaz || e.defaultPrevented || e.ctrlKey || e.shiftKey || e.metaKey || e.button) return;
   e.preventDefault();
   window.location.href = sNavratem(odkaz.getAttribute("href"));
-});
-
-// ---- Formulář jako okno (nová zakázka, úprava zakázky) – jako okna ve starém systému.
-// Odkaz / tlačítko s atributem data-okno otevře formulář v dialogu nad aktuální stránkou.
-// Server s parametrem okno=1 vrátí jen obsah okna; po uložení stránku přesměruje nebo obnoví.
-const oknoFormulare = () => document.getElementById("okno-formular");
-let oknoZmeneno = false;
-let obnovitPoZavreni = false;  // zůstane platné, i když se v okně otevře jiné okno
-function otevriOkno(url) {
-  if (document.querySelector("#okno-formular-obsah [data-obnovit-po-zavreni]")) obnovitPoZavreni = true;
-  const adresa = new URL(url, window.location.href);
-  adresa.searchParams.set("okno", "1");
-  htmx.ajax("GET", adresa.pathname + adresa.search, {target: "#okno-formular-obsah", swap: "innerHTML"})
-    .then(() => {
-      const okno = oknoFormulare();
-      oknoZmeneno = false;
-      if (!okno.open) okno.showModal();
-      okno.querySelector("[autofocus]")?.focus();
-    });
-}
-// data-s-hledanim="kod" (okno Přidat z ceníku, #68/#69): do adresy přidá text z hledání okna jako parametr
-function adresaSpoustece(a) {
-  const url = a.getAttribute("href");
-  const text = a.closest("#okno-formular .okno-cenik")?.querySelector("input[type=search]")?.value.trim();
-  if (!a.dataset.sHledanim || !text) return url;
-  const adresa = new URL(url, window.location.href);
-  adresa.searchParams.set(a.dataset.sHledanim, text);
-  return adresa.pathname + adresa.search;
-}
-// na stránce, která už formulář zobrazuje celý, se okno neotvírá (duplicitní pole)
-const formularNaStrance = () =>
-  [...document.querySelectorAll("form.prijem")].some((f) => !f.closest("#okno-formular"));
-async function zavriOkno() {
-  if (oknoZmeneno && !(await potvrd("Zavřít okno bez uložení změn?",
-                                    {ano: "Zavřít bez uložení", ne: "Pokračovat v úpravách", nebezpecne: true}))) return;
-  const obsah = document.getElementById("okno-formular-obsah");
-  // okno, které už něco uložilo (např. přidání z ceníku), po zavření obnoví stránku pod sebou
-  const obnovit = obnovitPoZavreni || obsah.querySelector("[data-obnovit-po-zavreni]");
-  obnovitPoZavreni = false;
-  oknoFormulare().close();
-  obsah.innerHTML = "";  // uvolní id polí formuláře
-  if (obnovit) window.location.reload();
-}
-document.addEventListener("click", async (e) => {
-  const spoustec = e.target.closest("a[data-okno]");
-  if (spoustec && !formularNaStrance() && !e.ctrlKey && !e.shiftKey && !e.metaKey) {
-    e.preventDefault();
-    otevriOkno(adresaSpoustece(spoustec));
-  }
-  if (e.target.closest("[data-zavrit-okno]")) zavriOkno();
-});
-// hledání a okna s data-bez-potvrzeni (výběr z ceníku) nejsou „neuložené změny“
-document.addEventListener("input", (e) => {
-  if (e.target.closest("#okno-formular") && e.target.type !== "search" && !e.target.closest("[data-bez-potvrzeni]"))
-    oknoZmeneno = true;
-});
-document.addEventListener("DOMContentLoaded", () => {
-  // Esc: stejné jako Zrušit (zeptá se, pokud jsou neuložené změny)
-  oknoFormulare().addEventListener("cancel", (e) => { e.preventDefault(); zavriOkno(); });
 });
 
 // ---- Dvojice cen bez DPH / s DPH (ceník): psát jde do kteréhokoli pole, druhé se přepočítá podle sazby DPH.
@@ -343,7 +272,7 @@ document.addEventListener("htmx:afterSettle", (e) => e.detail.target.querySelect
 // ---- Formuláře s třídou enter-dalsi: Enter v poli přejde na další pole (formulář neodešle), jako ve starém systému.
 document.addEventListener("keydown", (e) => {
   const pole = e.target, form = pole.closest && pole.closest("form.enter-dalsi");
-  if (!form || e.key !== "Enter" || pole.tagName === "TEXTAREA" || pole.type === "submit" || pole.tagName === "BUTTON" || pole.tagName === "SUMMARY") return;
+  if (!form || e.defaultPrevented || e.key !== "Enter" || pole.tagName === "TEXTAREA" || pole.type === "submit" || pole.tagName === "BUTTON") return;
   e.preventDefault();
   const prvky = [...form.querySelectorAll("input:not([type=hidden]):not([readonly]), select, textarea")]
     .filter((p) => !p.disabled && p.offsetParent !== null && p.type !== "checkbox" && p.type !== "radio");
@@ -382,7 +311,7 @@ async function nactiZRegistru(tlacitko, predpona) {
       if (!p || p.value === hodnota || (v.jen_prazdne.includes(jmeno) && p.value.trim())) continue;
       p.value = hodnota; zmeneno++;
       p.classList.add("doplneno-z-registru");
-      p.dispatchEvent(new Event("input", {bubbles: true}));  // okno pozná neuložené změny
+      p.dispatchEvent(new Event("input", {bubbles: true}));  // formulář pozná neuložené změny
     }
     ukazZpravu(`Registr vozidel: ${zmeneno ? "doplněno polí: " + zmeneno : "údaje se shodují"}` +
                (v.souhrn ? ` (${v.souhrn})` : "") + ". Nezapomeňte uložit.");
@@ -411,7 +340,7 @@ async function nactiZAres(tlacitko, predpona) {
       if (!p || p.value === hodnota) continue;
       p.value = hodnota; zmeneno++;
       p.classList.add("doplneno-z-registru");
-      p.dispatchEvent(new Event("input", {bubbles: true}));  // okno pozná neuložené změny
+      p.dispatchEvent(new Event("input", {bubbles: true}));  // formulář pozná neuložené změny
     }
     ukazZpravu(`ARES: ${zmeneno ? "doplněno polí: " + zmeneno : "údaje se shodují"} (${v.pole.nazev || ico}). Nezapomeňte uložit.`);
   } catch (e) {
@@ -442,7 +371,7 @@ function vyberRadekKlavesnici(tr, posun = "nearest") {
 const poleHledani = () => document.querySelector(".obsah .filtr input[type=search]");
 function otevriRadekKlavesnici(tr) {
   if (mrizkaPolozek()) {
-    if (tr.dataset.upravit) { tr.hasAttribute("data-okno") ? otevriOkno(tr.dataset.upravit) : (location.href = tr.dataset.upravit); }
+    if (tr.dataset.upravit) location.href = tr.dataset.upravit;
     return;
   }
   const cil = cilRadku(tr, "otevrit");
@@ -525,23 +454,9 @@ const RADKY_NAPOVEDY = {
     ["Page Up / Page Down", "o deset řádků"],
     ["Esc", "zpět na seznam (tlačítko Zpět vlevo nahoře); z pole nejdřív vyskočí"],
   ],
-  cenik: [
-    ["Tab / Shift+Tab", "přepne ceník"],
-    ["↑  ↓", "vybere řádek"],
-    ["←  →", "ubere nebo přidá kus; pod 1 jen ručně"],
-    ["Enter", "vloží"],
-    ["Esc", "zpět na zakázku"],
-  ],
-  historie: [
-    ["↑  ↓", "vybere řádek"],
-    ["Mezerník", "zaškrtne řádek"],
-    ["Enter", "vloží označené"],
-    ["Esc", "zpět na zakázku"],
-  ],
   formular: [
     ["Enter", "další pole"],
     ["Ctrl+Enter", "uloží"],
-    ["Esc", "zavře okno; při změnách se zeptá"],
   ],
   formularStranka: [
     ["Enter", "další pole"],
@@ -586,13 +501,6 @@ const RADKY_NAPOVEDY = {
   ],
 };
 function polozkyNapovedy() {
-  const obsah = document.getElementById("okno-formular-obsah");
-  const okno = document.getElementById("okno-formular");
-  if (okno?.open && obsah) {
-    if (obsah.querySelector(".okno-historie")) return RADKY_NAPOVEDY.historie;
-    if (obsah.querySelector(".okno-cenik")) return RADKY_NAPOVEDY.cenik;
-    return RADKY_NAPOVEDY.formular;
-  }
   if (document.querySelector(".obsah .stranka-pridat")) return RADKY_NAPOVEDY.pridat;
   const p = location.pathname;
   if (["/zakazky", "/vozidla", "/zakaznici", "/cenik", "/prace"].includes(p)) return RADKY_NAPOVEDY.seznam;
@@ -717,128 +625,8 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// ---- Okno Přidat z ceníku: řádek s data-pridat přidá dvojklik nebo Enter (s množstvím z řádku, předvyplněno 1).
-// Šipky ↓ ↑ v hledání i v mřížce vybírají řádek, Enter ho přidá.
-function pridejRadek(tr) {
-  const form = tr.querySelector("form.radek-pridat");
-  const pole = form && form.querySelector("[name=mnozstvi]");
-  if (!form) return;
-  if (pole && !pole.value.trim()) pole.value = "1";
-  form.requestSubmit();
-}
-// #96: Enter v hledání materiálu – text přesně shodný s kódem dílu (bez ohledu na velikost písmen a mezery)
-// díl vloží, jinak se otevře Nový materiál s kódem z hledání. Nejdřív se počká na čerstvé výsledky hledání.
 const kodProShodu = (t) => String(t || "").toUpperCase().replace(/\s+/g, "");
 let enterCeka = false;
-async function enterVHledaniMaterialu(okno, hledani) {
-  const hledany = kodProShodu(hledani.value);
-  if (!hledany || enterCeka) return;
-  enterCeka = true;
-  try {
-    const vysledky = okno.querySelector("#cenik-vysledky");
-    await new Promise((hotovo) => {
-      const konec = () => { clearTimeout(pojistka); vysledky.removeEventListener("htmx:afterSettle", konec); hotovo(); };
-      const pojistka = setTimeout(konec, 3000);
-      vysledky.addEventListener("htmx:afterSettle", konec);
-      htmx.trigger(hledani, "search");  // hledání hned, bez čekání na prodlevu psaní
-    });
-    if (!document.contains(hledani) || kodProShodu(hledani.value) !== hledany) return;  // mezitím se psalo dál
-    const shoda = [...okno.querySelectorAll(".vyber-cenik tbody tr[data-pridat]")]
-      .find((tr) => kodProShodu(tr.dataset.kod) === hledany);
-    if (shoda) pridejRadek(shoda);
-    else okno.querySelector(".tlacitko-novy[data-s-hledanim]").click();
-  } finally {
-    enterCeka = false;
-  }
-}
-function vyberRadekCeniku(tr) {
-  if (!tr) return;
-  tr.parentElement.querySelectorAll("tr.vybrany").forEach((r) => r.classList.remove("vybrany"));
-  tr.classList.add("vybrany");
-  vybranyRadek = tr;
-  tr.scrollIntoView({block: "nearest"});
-}
-// ---- Okno Z historie (#188): ↓ ↑ vybírají řádek (kurzor na jeho zaškrtávátko), Mezerník zaškrtne,
-// Enter vloží všechno označené (bez označení vybraný řádek), dvojklik zaškrtne. V polích se píše normálně.
-function prepniOznaceni(tr) {
-  const c = tr.querySelector("input[name=vybrano]");
-  if (c) c.checked = !c.checked;
-}
-function vlozHistorii(okno) {
-  const form = okno.querySelector("#vlozit-historii");
-  if (!form) return;
-  if (!form.querySelector("input[name=vybrano]:checked")) {
-    const vybrany = okno.querySelector(".vyber-historie tbody tr.vybrany");
-    if (!vybrany) return;
-    vybrany.querySelector("input[name=vybrano]").checked = true;
-  }
-  form.requestSubmit();
-}
-document.addEventListener("keydown", (e) => {
-  const okno = e.target.closest?.("#okno-formular .okno-historie");
-  if (!okno || e.ctrlKey || e.altKey || e.metaKey) return;
-  const radky = [...okno.querySelectorAll(".vyber-historie tbody tr[data-historie]")];
-  const vybrany = radky.find((r) => r.classList.contains("vybrany"));
-  const vTextu = e.target.matches("input[type=search], input[type=text]");
-  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-    if (!radky.length) return;
-    e.preventDefault();
-    const i = radky.indexOf(vybrany);
-    const cil = radky[i < 0 ? 0 : (e.key === "ArrowDown" ? Math.min(i + 1, radky.length - 1) : Math.max(i - 1, 0))];
-    vyberRadekCeniku(cil);
-    cil.querySelector("input[name=vybrano]")?.focus();
-  } else if (e.key === "Enter") {
-    e.preventDefault();
-    vlozHistorii(okno);
-  } else if (e.key === " " && !vTextu) {
-    const tr = e.target.closest("tr[data-historie]") || vybrany;
-    if (!tr) return;
-    e.preventDefault();
-    prepniOznaceni(tr);
-  }
-}, true);
-document.addEventListener("keydown", (e) => {
-  const okno = e.target.closest?.("#okno-formular .okno-cenik");
-  if (okno?.classList.contains("okno-historie")) return;  // vlastní obsluha výše
-  if (!okno || !["ArrowDown", "ArrowUp", "Enter", "Tab", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
-  if (e.ctrlKey || e.altKey || e.metaKey) return;
-  if (e.target.closest("form.radek-pridat") || e.target.closest("button, a")) return;  // pole množství: Enter = Přidat
-  const radky = [...okno.querySelectorAll(".vyber-cenik tbody tr[data-pridat]")];
-  const vybrany = radky.find((r) => r.classList.contains("vybrany"));
-  if (e.key === "Tab") {  // #185: Tab / Shift+Tab přepne ceník (sklady, Z historie) – text hledání zůstane
-    const zdroje = [...okno.querySelectorAll(".prepinac-katalogu a[href]")];
-    if (zdroje.length < 2) return;
-    e.preventDefault();
-    const i = zdroje.findIndex((a) => a.classList.contains("aktivni"));
-    zdroje[(i + (e.shiftKey ? -1 : 1) + zdroje.length) % zdroje.length].click();
-    return;
-  }
-  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {  // #185: ←/→ ubere / přidá kus vybranému řádku
-    if (!vybrany) return;  // bez vybraného řádku posouvají kurzor v hledání
-    e.preventDefault();
-    vybrany.querySelector(`[data-krok="${e.key === "ArrowRight" ? 1 : -1}"]`)?.click();
-    return;
-  }
-  if (e.key === "Enter") {
-    e.preventDefault();
-    if (vybrany) pridejRadek(vybrany);
-    else if (e.target.matches("input[type=search]") && okno.querySelector(".tlacitko-novy[data-s-hledanim]"))
-      enterVHledaniMaterialu(okno, e.target);
-    else if (radky.length === 1) pridejRadek(radky[0]);  // práce: jediný nalezený řádek
-    return;
-  }
-  e.preventDefault();
-  const i = radky.indexOf(vybrany);
-  vyberRadekCeniku(radky[e.key === "ArrowDown" ? Math.min(i + 1, radky.length - 1) : Math.max(i - 1, 0)]);
-});
-// Po přidání (okno se znovu vykreslí) kurzor zpět do hledání a okno nehlásí neuložené změny;
-// po uložení karty ceníku otevřené z tohoto okna se okno ceníku vrátí.
-// Okno Přidat z ceníku (#46): Vložit (tlačítko, Enter, dvojklik) zapíše řádek rovnou do zakázky (HTMX),
-// okno zůstane otevřené s potvrzením a po zavření se detail zakázky obnoví.
-const hlaseniOkna = (text, chyba = false) => {
-  const p = document.querySelector("#okno-formular-obsah .hlaseni-okna");
-  if (p) { p.textContent = text; p.className = "hlaseni-okna " + (chyba ? "chyba" : "uspech"); }
-};
 const textMnozstvi = (c) => String(Math.round(c * 1000) / 1000).replace(".", ",");
 // Tlačítka − / + u množství (okno ceníku, řádky zakázky). Minus nejde pod 1 (menší množství se píše ručně).
 // V řádku zakázky se uloží až chvíli po posledním kliknutí (víc kliknutí = jedno uložení).
@@ -906,13 +694,6 @@ document.addEventListener("click", (e) => {
   potvrd(smazat.closest("tr")?.dataset.odebratText || "Odebrat položku ze zakázky?",
     {ano: "Odebrat", nebezpecne: true}).then((ano) => { if (ano) odesliPost(smazat.dataset.smazatRadek); });
 });
-document.addEventListener("htmx:afterSettle", (e) => {
-  if (e.detail.target.id !== "okno-formular-obsah") return;
-  if (e.detail.target.querySelector("[data-bez-potvrzeni]")) oknoZmeneno = false;
-  const hledani = e.detail.target.querySelector(".okno-cenik input[type=search]");
-  if (hledani && document.activeElement === document.body) hledani.focus();
-});
-
 // ---- Zvýrazněný řádek (např. právě uložená položka ceníku): vybrat ho a odrolovat na něj.
 document.addEventListener("DOMContentLoaded", () => {
   // Po uložení množství se stránka překreslí. Stejný řádek vybrat znovu, ať Ctrl+šipka jde opakovat.
@@ -1095,7 +876,7 @@ document.addEventListener("click", (e) => {
   const krok = e.target.closest?.(".stranka-pridat tr[data-vyber] [data-krok]");
   if (krok) { const tr = krok.closest("tr"); setTimeout(() => oznacRadek(tr, true), 0); return; }
   // Nový materiál, katalog: text hledání jde s sebou (kód nového dílu, hledání v jiném katalogu)
-  const odkaz = e.target.closest?.(".akce a[data-s-hledanim]:not([data-okno])");
+  const odkaz = e.target.closest?.(".akce a[data-s-hledanim]");
   const text = strankaPridat().querySelector(".radek-hledani-okna input[type=search]")?.value.trim();
   if (odkaz && text && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
     e.preventDefault();

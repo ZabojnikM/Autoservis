@@ -1,6 +1,6 @@
 """Testy webu – vozidla a zákazníci (rozděleno z test_web.py, #233)."""
 import re
-from tests.web_pomucky import client, _prijem, _zakazka_s_polozkou, _je_okno
+from tests.web_pomucky import client, _prijem, _zakazka_s_polozkou
 from tests.web_pomucky import ucet_pro_vyuctovani  # noqa: F401 – fixtury (autouse)
 
 
@@ -277,36 +277,6 @@ def test_vyber_zakaznika_prochazeni():
     assert re.search(r'value="bez"\s+checked', r.text)
 
 
-def test_vozidlo_v_okne():
-    _je_okno(client.get("/vozidla/nove", params={"okno": "1"}), "/vozidla/nove")
-    r = client.post("/vozidla/nove", data={"spz": "", "okno": "1", "zakaznik_id": "bez"})
-    assert r.status_code == 200 and "<html" not in r.text and 'class="chyba"' in r.text
-    r = client.post("/vozidla/nove", data={"spz": "2B33333", "znacka": "Opel", "okno": "1", "zakaznik_id": "bez"})
-    assert r.status_code == 204 and r.headers["HX-Redirect"].startswith("/vozidla/")
-    loc = r.headers["HX-Redirect"]
-    _je_okno(client.get(f"{loc}/upravit", params={"okno": "1"}), f"{loc}/upravit")
-    r = client.post(f"{loc}/upravit", data={"spz": "2B33333", "model": "Astra", "okno": "1", "zakaznik_id": "bez"})
-    assert r.status_code == 204 and r.headers["HX-Refresh"] == "true"
-    assert "Astra" in client.get(loc).text
-    # celá stránka dál funguje postaru
-    r = client.post(f"{loc}/upravit", data={"spz": "2B33333", "zakaznik_id": "bez"}, follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == loc
-    assert "<html" in client.get(f"{loc}/upravit").text
-
-
-def test_zakaznik_v_okne():
-    _je_okno(client.get("/zakaznici/novy", params={"okno": "1"}), "/zakaznici/novy")
-    r = client.post("/zakaznici/novy", data={"nazev": "", "okno": "1"})
-    assert r.status_code == 200 and 'class="chyba"' in r.text
-    r = client.post("/zakaznici/novy", data={"nazev": "Okenní s.r.o.", "okno": "1"})
-    assert r.status_code == 204
-    loc = r.headers["HX-Redirect"]
-    _je_okno(client.get(f"{loc}/upravit", params={"okno": "1"}), f"{loc}/upravit")
-    r = client.post(f"{loc}/upravit", data={"nazev": "Okenní a syn", "okno": "1"})
-    assert r.status_code == 204 and r.headers["HX-Refresh"] == "true"
-    assert "Okenní a syn" in client.get(loc).text
-
-
 # ---------------------------------------------------------------- detail vozidla a zákazníka (historie)
 
 def test_detail_vozidla_zalozky_historie():
@@ -340,7 +310,7 @@ def test_detail_zakaznika_zalozky_historie():
     # Nová zakázka na zákazníka bez výběru vozidla, bez tlačítek „Otevřít …“, tabulky otevírají jedním klikem
     assert "1AB2345" in r.text and f'href="/zakazky/nova?zakaznik_id={zid}" role="button" data-formular>Nová zakázka</a>' in r.text
     assert 'data-radek="otevrit">' not in r.text and 'class="striped klik-otevre"' in r.text
-    okno = client.get("/zakazky/nova", params={"zakaznik_id": zid, "okno": "1"}).text
+    okno = client.get("/zakazky/nova", params={"zakaznik_id": zid}).text
     assert 'value="Jana Dvořáková"' in okno and re.search(r'name="spz" value=""', okno)
     zakazky_text = client.get(f"/zakaznici/{zid}", params={"zalozka": "zakazky"}).text
     assert "Nejde startovat" in zakazky_text and re.search(r"1\s(000|210),00", zakazky_text)  # podle plátcovství DPH
@@ -354,13 +324,13 @@ def test_uprava_zakazky_zmeni_vozidlo_i_datum_prijeti():
     loc = _prijem().headers["location"]
     r = client.post(f"{loc}/upravit", data={
         "spz": "3XY3333", "vozidlo_id": "", "v_znacka": "Opel", "zakaznik_id": "", "k_nazev": "Jana Dvořáková",
-        "datum_prijeti": "2026-11-01T07:30", "pozadavek": "Opraveno", "okno": "1"})
-    assert r.status_code == 204
+        "datum_prijeti": "2026-11-01T07:30", "pozadavek": "Opraveno"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == loc
     detail = client.get(loc).text
     assert "3XY3333" in detail and "01.11.2026 07:30" in detail and "Opraveno" in detail
     # chyba: kurzor na pole (data-pole), okno zůstane
-    r = client.post(f"{loc}/upravit", data={"spz": "3XY3333", "tachometr": "-1", "okno": "1"})
-    assert r.status_code == 200 and 'data-pole="tachometr"' in r.text
+    r = client.post(f"{loc}/upravit", data={"spz": "3XY3333", "tachometr": "-1"})
+    assert r.status_code == 422 and 'data-pole="tachometr"' in r.text
 
 
 def test_hledani_vin_prijme_vozidlo_s_vin():

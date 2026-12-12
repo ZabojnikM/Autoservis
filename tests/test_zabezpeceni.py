@@ -29,10 +29,12 @@ def test_vlastni_adresa_a_bez_hlavicek_projde(session):
     z = _zakazka(session)
     r = client.post(f"/zakazky/{z.id}/smazat", headers={"Origin": "http://testserver"}, follow_redirects=False)
     assert r.status_code == 303
+    session.expunge(z)
     z2 = _zakazka(session)
     r = client.post(f"/zakazky/{z2.id}/smazat", headers={"Referer": "http://testserver/zakazky/1"},
                     follow_redirects=False)
     assert r.status_code == 303
+    session.expunge(z2)
     z3 = _zakazka(session)
     assert client.post(f"/zakazky/{z3.id}/smazat", follow_redirects=False).status_code == 303  # bez hlaviček (program)
 
@@ -42,6 +44,7 @@ def test_jina_adresa_serveru_shodna_s_host(session):
     z = _zakazka(session)
     hl = {"Host": "server.local:8001", "Origin": "http://server.local:8001"}
     assert client.post(f"/zakazky/{z.id}/smazat", headers=hl, follow_redirects=False).status_code == 303
+    session.expunge(z)
     z2 = _zakazka(session)
     hl = {"Host": "server.local:8001", "Origin": "http://server.local:8002"}
     assert client.post(f"/zakazky/{z2.id}/smazat", headers=hl, follow_redirects=False).status_code == 403

@@ -1,3 +1,6 @@
+import re
+from urllib.parse import urljoin, urlsplit
+
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -37,3 +40,16 @@ def test_hledani_je_v_seznamu_misto_horni_listy():
     header, main = html.split("</header>", 1)
     assert 'action="/hledat"' not in header and 'type="search"' not in header
     assert 'type="search" name="q" value="Test 269"' in main
+
+
+def test_styly_a_skripty_se_nacitaji_z_autoservisu():
+    stranka = client.get("/zakazky")
+    html = stranka.text
+    zdroje = re.findall(r'<(?:script|link)\b[^>]+(?:src|href)=["\']([^"\']+)', html)
+    adresa = str(stranka.url)
+    assert zdroje and all(urlsplit(urljoin(adresa, url)).netloc == urlsplit(adresa).netloc for url in zdroje)
+    for nazev in ("pico-2.0.6.min.css", "htmx-2.0.4.min.js"):
+        cesta = f"/static/vendor/{nazev}"
+        assert cesta in html
+        odpoved = client.get(cesta)
+        assert odpoved.status_code == 200 and odpoved.content

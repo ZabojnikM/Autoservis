@@ -14,7 +14,7 @@ from sqlmodel import Session, func, select
 
 from app.zaznam import log
 from app.models import Nastaveni, PolozkaCeniku, PolozkaZakazky, TypPolozky, zaokrouhli
-from app.services import ChybaValidace
+from app.services import ChybaValidace, dekoduj_csv
 from app.services import katalogy
 from app.services import polozky as polozky_sluzba
 
@@ -48,15 +48,6 @@ class DodaciList:
     dily: list[DilListu] = field(default_factory=list)
 
 
-def _dekoduj(obsah: bytes) -> str:
-    for kodovani in ("utf-8-sig", "cp1250"):
-        try:
-            return obsah.decode(kodovani)
-        except UnicodeDecodeError:
-            continue
-    raise ChybaValidace(CHYBA_SOUBORU)
-
-
 def _cislo(text: str, nazev: str, radek: int) -> Decimal:
     try:
         return Decimal((text or "").strip().replace(" ", "").replace(",", "."))
@@ -68,7 +59,7 @@ def nacti_csv(obsah: bytes) -> DodaciList:
     """CSV dodacího listu LKQ → DodaciList. Neplatný soubor → ChybaValidace."""
     if not obsah:
         raise ChybaValidace("Vyberte soubor dodacího listu.")
-    radky = _dekoduj(obsah).splitlines()
+    radky = dekoduj_csv(obsah, CHYBA_SOUBORU).splitlines()
     vysledek = DodaciList()
     sloupce = None
     for i, radek in enumerate(radky, start=1):

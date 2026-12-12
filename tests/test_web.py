@@ -33,8 +33,8 @@ def test_hlaska_po_ulozeni_v_cookie():
     r = client.post("/vozidla/nove", data={"spz": "3C33333", "zakaznik_id": "bez"}, follow_redirects=False)
     assert r.status_code == 303 and unquote(r.cookies.get("zprava")) == "Vozidlo 3C33333 založeno."
     loc = r.headers["location"]
-    r = client.post(f"{loc}/upravit", data={"spz": "3C33333", "okno": "1", "zakaznik_id": "bez"})
-    assert r.status_code == 204 and unquote(r.cookies.get("zprava")) == "Vozidlo uloženo."
+    r = client.post(f"{loc}/upravit", data={"spz": "3C33333", "zakaznik_id": "bez"}, follow_redirects=False)
+    assert r.status_code == 303 and unquote(r.cookies.get("zprava")) == "Vozidlo uloženo."
     r = client.post(f"{loc}/smazat", follow_redirects=False)
     assert unquote(r.cookies.get("zprava")) == "Vozidlo smazáno."
     # chyba hlášku nenastaví

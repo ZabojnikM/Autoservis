@@ -6,10 +6,10 @@
   <title>{% block title %}Autoservis{% endblock %} · Autoservis</title>
   <link rel="icon" href="{{ url_for('static', path='autoservis.ico') }}">
   <script src="{{ url_for('static', path='vzhled.js') }}"></script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2.0.6/css/pico.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', path='vendor/pico-2.0.6.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}?v={{ css_verze() }}">
   <link rel="stylesheet" href="{{ url_for('static', path='tisk.css') }}">
-  <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+  <script src="{{ url_for('static', path='vendor/htmx-2.0.4.min.js') }}" defer></script>
 </head>
 <body>
   {# jedna horní lišta: vlevo menu, uprostřed logo a název firmy (Nastavení → Horní lišta),
@@ -73,10 +73,6 @@
     <article>
       <div id="okno-obsah"></div>
     </article>
-  </dialog>
-  {# Okno formuláře (nová zakázka, úprava zakázky) – obsah načítá HTMX, viz otevriOkno() #}
-  <dialog id="okno-formular" aria-label="Formulář">
-    <div id="okno-formular-obsah"></div>
   </dialog>
   {# Potvrzení / upozornění (funkce potvrd a upozorni) – nad všemi ostatními okny #}
   <dialog id="okno-napoveda-klaves" class="napoveda-klaves" aria-label="Nápověda"

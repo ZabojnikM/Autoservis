@@ -187,13 +187,13 @@ def test_overeni_spojeni_v_nastaveni(napojeno, lkq):
 
 
 def test_bez_nastaveni_se_lkq_v_aplikaci_neukazuje():
-    assert "Z LKQ" not in client.get("/cenik/import", params={"okno": "1"}).text
-    assert 'id="lkq-cena"' not in client.get("/cenik/nova", params={"okno": "1"}).text
+    assert "Z LKQ" not in client.get("/cenik/import").text
+    assert 'id="lkq-cena"' not in client.get("/cenik/nova").text
 
 
 def test_cena_lkq_v_karte_materialu(napojeno, lkq):
     """#254: LKQ je řádky Nákup a Prodej v tabulce cen; do načtení pomlčky a Převzít je vypnuté."""
-    karta = client.get("/cenik/nova", params={"okno": "1"}).text
+    karta = client.get("/cenik/nova").text
     assert 'id="lkq-cena"' in karta and 'hx-get="/lkq/cena"' in karta and 'hx-params="kod,sazba_dph"' in karta
     tabulka = karta[karta.index('class="tabulka-cen'):karta.index("data-pod-nakupem")]
     assert tabulka.index('name="nakupni_cena"') < tabulka.index('name="cena"') < tabulka.index('id="lkq-cena"')
@@ -264,28 +264,28 @@ def test_import_vybranych_polozek_do_zakazky_s_cislem_listu(session, lkq):
         lkq_polozky.importuj(session, [])
 
 
-def test_okno_importu_ulozene_polozky_kontrola_a_import(napojeno, lkq):
-    okno = client.get("/cenik/import", params={"okno": "1"}).text
+def test_import_ulozenych_polozek_lkq(napojeno, lkq):
+    okno = client.get("/cenik/import").text
     assert "Z LKQ" in okno and "Zkontrolovat nové" in okno and "Zatím nic nestaženo" in okno
     assert lkq.tokeny == 0  # otevření okna se na LKQ neptá
-    r = client.post("/cenik/import/lkq/nove", data={"okno": "1"}).text
+    r = client.post("/cenik/import/lkq/nove").text
     assert "Staženo nových dodacích listů: 2, položek: 3." in r
     assert "UFI 25.011.00" in r and "Olejový filtr UFI" in r and "data-filtr-lkq" in r and "Nová položka" in r
     assert "TST 9" not in r and "checked" not in r.split("Z LKQ", 1)[1].split("</table>", 1)[0]
     pocet = len(lkq.dotazy)
-    okno = client.get("/cenik/import", params={"okno": "1"}).text
+    okno = client.get("/cenik/import").text
     assert "UFI 25.011.00" in okno and len(lkq.dotazy) == pocet  # podruhé z uložených, bez LKQ
     ident = re.search(r'name="lkq_vybrano" value="(\d+)" id="lkq-\d+" aria-label="Importovat UFI 25.011.00"', okno).group(1)
-    r = client.post("/cenik/import/lkq", data={"okno": "1", "lkq_vybrano": [ident]})
-    assert r.status_code == 204
-    assert "už načteno" in client.get("/cenik/import", params={"okno": "1"}).text
-    assert "Není vybraná" in client.post("/cenik/import/lkq", data={"okno": "1"}).text
-    assert "U LKQ nejsou žádné nové" in client.post("/cenik/import/lkq/nove", data={"okno": "1"}).text
+    r = client.post("/cenik/import/lkq", data={"lkq_vybrano": [ident]}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/cenik"
+    assert "už načteno" in client.get("/cenik/import").text
+    assert "Není vybraná" in client.post("/cenik/import/lkq").text
+    assert "U LKQ nejsou žádné nové" in client.post("/cenik/import/lkq/nove").text
 
 
 def test_kontrola_novych_chyba_srozumitelne(napojeno, lkq):
     lkq.odmitnout_token = True
-    assert "odmítlo přihlášení" in client.post("/cenik/import/lkq/nove", data={"okno": "1"}).text
+    assert "odmítlo přihlášení" in client.post("/cenik/import/lkq/nove").text
 
 
 def test_hledani_v_polozkach_lkq_ve_skriptu():
@@ -296,7 +296,7 @@ def test_hledani_v_polozkach_lkq_ve_skriptu():
 def test_rucni_polozka_ma_kartu_materialu_s_lkq_jen_pro_cenik(napojeno, lkq):
     """#254: ruční položka zakázky má stejnou kartu; Nákup a LKQ jsou jen pro ceník (data-jen-cenik)."""
     loc = _prijem().headers["location"].split("?")[0]
-    okno = client.get(f"{loc}/polozky/nova", params={"okno": "1"}).text
+    okno = client.get(f"{loc}/polozky/nova").text
     assert "s-kartou-materialu polozka-rucni" in okno
     assert 'data-dvojice="nakupni_cena" data-jen-cenik' in okno
     assert '<div data-jen-cenik><div id="lkq-cena"' in okno.replace("\n", "").replace("  ", "")

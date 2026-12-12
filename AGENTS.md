@@ -78,6 +78,7 @@ commitů, issues ani release notes **nepiš**:
 - Přehled kláves patří do nápovědy pod otazníkem v horní liště (#269).
 - Změnu UI ověř v prohlížeči (náhled nad kopií DB), ne jen testy.
 - Barvy společných prvků ber z proměnných v `app/web/static/app.css`. Ověř čitelnost ve světlém i tmavém režimu. Tmavé barvy patří do `@media screen`.
+- Pico.css a HTMX se načítají z `app/web/static/vendor`. Při výměně aktualizuj verzi v názvu souboru a přiloženou licenci.
 
 ## Verze, vydání a ostrý provoz
 - Verze má tvar `MAJOR.MINOR.OPRAVA`. Verze `1.0.0` přišla s úplným přechodem ze starého systému.

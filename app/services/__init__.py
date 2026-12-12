@@ -21,6 +21,16 @@ class NenalezenoError(LookupError):
     """Záznam neexistuje."""
 
 
+def dekoduj_csv(obsah: bytes, chyba: str) -> str:
+    """Načte CSV v UTF-8 (i s BOM) nebo v kódování českých Windows."""
+    for kodovani in ("utf-8-sig", "cp1250"):
+        try:
+            return obsah.decode(kodovani)
+        except UnicodeDecodeError:
+            continue
+    raise ChybaValidace(chyba)
+
+
 def cti_datum(text: str, dnes=None):
     """Datum z textu pole (#94): 20.11.2026, 20.11.26, 20.11. (letošní rok), 20112026, 201126 i 2026-11-20.
     Neplatné datum → ValueError."""

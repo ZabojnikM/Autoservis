@@ -460,3 +460,6 @@ aktualizací. Záznamy přidané nebo změněné od té doby zůstanou v samosta
 Volba obnovy je dostupná, když je záloha před aktualizací čitelná a patří ke správné verzi.
 
 Seznam vydání: https://github.com/ZabojnikM/Autoservis/releases
+
+Pico.css a HTMX jsou součástí aplikace v `app/web/static/vendor` včetně licencí. Běžné obrazovky jejich
+načtením nevyžadují internet. Při aktualizaci těchto knihoven vyměňte soubory i verze v jejich názvech.

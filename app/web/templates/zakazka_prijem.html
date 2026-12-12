@@ -1,11 +1,11 @@
-{% extends "_okno.html" if okno else "base.html" %}
+{% extends "base.html" %}
 {% from "_makra.html" import pole, textove_pole, vstup_spz, tlacitka_formulare, tlacitko_smazat %}
 {% import "_pridat_makra.html" as pridat %}
 {# Společný formulář nové zakázky a úpravy. #}
 {% set url = '/zakazky/%d/upravit' % zakazka.id if zakazka else '/zakazky/nova' %}
 {% block title %}{{ 'Upravit ' ~ zakazka.cislo if zakazka else 'Nová zakázka' }}{% endblock %}
 {% block akce %}
-  {{ tlacitka_formulare('formular-prijmu', okno, navrat or ('/zakazky/%d' % zakazka.id if zakazka else '/zakazky'),
+  {{ tlacitka_formulare('formular-prijmu', navrat or ('/zakazky/%d' % zakazka.id if zakazka else '/zakazky'),
                         ok='Uložit' if zakazka else 'Uložit zakázku') }}
   {# #165: smazání zakázky jen tady (úprava), ne v levém sloupci detailu – s potvrzením #}
   {% if zakazka and zakazka.je_otevrena and not zakazka.faktury %}
@@ -18,16 +18,14 @@
   {% endif %}
 {% endblock %}
 {% block content %}
-{% if zakazka and not okno %}
+{% if zakazka %}
 {{ pridat.skryty_nadpis('Upravit zakázku') }}
 {% else %}
 <div class="nadpis-radek"><h1>{% if zakazka %}Upravit zakázku {{ zakazka.cislo }}{% else %}Nová zakázka
   <span class="tlumene oznaceni" title="Číslo se přidělí při uložení">Označení: {{ cislo }}</span>{% endif %}</h1></div>
 {% endif %}
 
-<form method="post" action="{{ url|s_navratem(navrat) }}" class="formular prijem enter-dalsi{% if not zakazka %} nova-zakazka{% endif %}" id="formular-prijmu"
-      {% if okno %}hx-post="{{ url }}" hx-target="#okno-formular-obsah"{% endif %}>
-  {% if okno %}<input type="hidden" name="okno" value="1">{% endif %}
+<form method="post" action="{{ url|s_navratem(navrat) }}" class="formular prijem enter-dalsi{% if not zakazka %} nova-zakazka{% endif %}" id="formular-prijmu">
   <div class="prijem-panely">
     <fieldset class="panel" id="panel-vozidlo">
       <legend>Vozidlo</legend>

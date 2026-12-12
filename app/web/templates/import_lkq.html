@@ -1,9 +1,9 @@
-{% extends "_okno.html" if okno else "base.html" %}
+{% extends "base.html" %}
 {# Import dodacího listu LKQ (#8): 1) výběr CSV souboru, 2) náhled spárovaný s ceníkem podle kódu,
    3) import zaškrtnutých dílů – do ceníku, se `zakazka` i do zakázky. Ceny vždy z LKQ (nákup = Cena/ks, prodej = MOC). #}
 {% set zpet = '/zakazky/%d' % zakazka.id if zakazka else '/cenik' %}
 {# Návrh 11 (#263): ze zakázky stránka „Přidat materiál z dodacího listu LKQ“ se stejným rámcem jako ceník a historie #}
-{% set stranka = zakazka and not okno %}
+{% set stranka = zakazka %}
 {% import "_pridat_makra.html" as pridat %}
 {% block title %}Import dodacího listu LKQ{% endblock %}
 {# Sloupce jako na předloze návrhu 11 (#263): Kód, Název, Dodací list, Stav, Nákup, Cena bez / s DPH, Množství.
@@ -26,10 +26,8 @@
 {%- endmacro %}
 {% macro cena_radku(d, p) -%}{{ d.moc if d.moc is not none else (p.cena if p else 0) }}{%- endmacro %}
 {% macro formular_souboru() -%}
-  <form id="import-lkq-soubor" method="post" action="/cenik/import/nahled" enctype="multipart/form-data" class="soubor-v-akcich"
-        {% if okno %}hx-post="/cenik/import/nahled" hx-target="#okno-formular-obsah" hx-encoding="multipart/form-data"{% endif %}>
-    {% if okno %}<input type="hidden" name="okno" value="1">{% endif %}
-    {% if zakazka %}<input type="hidden" name="zakazka_id" value="{{ zakazka.id }}">{% endif %}
+  <form id="import-lkq-soubor" method="post" action="/cenik/import/nahled" enctype="multipart/form-data" class="soubor-v-akcich">
+      {% if zakazka %}<input type="hidden" name="zakazka_id" value="{{ zakazka.id }}">{% endif %}
     <input type="hidden" name="katalog_id" value="{{ katalog.id }}">
     <label class="vybrat-soubor secondary outline" role="button" title="Dodací list LKQ z e-shopu jako CSV nebo PDF – díly se spárují s ceníkem podle kódu">Vybrat soubor…
       <input type="file" name="soubor" accept=".csv,.pdf,text/csv,application/pdf" required {% if not nast.lkq_nastaveno %}autofocus{% endif %}
@@ -55,17 +53,12 @@
   {% endif %}
   {{ pridat.novy(zakazka, s_hledanim=False) }}
   {% else %}
-  {% if okno %}
-  <button type="button" class="zpet" data-zavrit-okno>Zrušit</button>
-  {% else %}
   <a href="{{ zpet }}" class="zpet" role="button" data-esc>Zpět</a>
-  {% endif %}
   <hr>
   {% if dodaci_list %}
   <button type="submit" form="import-lkq">{{ 'Importovat do zakázky' if zakazka else 'Importovat do ceníku' }}</button>
   <button type="button" class="secondary outline" title="Načíst jiný soubor"
-          {% if okno %}hx-get="/cenik/import?okno=1{% if zakazka %}&zakazka_id={{ zakazka.id }}{% endif %}" hx-target="#okno-formular-obsah"
-          {% else %}onclick="location.href='/cenik/import{% if zakazka %}?zakazka_id={{ zakazka.id }}{% endif %}'"{% endif %}>Jiný soubor</button>
+          onclick="location.href='/cenik/import{% if zakazka %}?zakazka_id={{ zakazka.id }}{% endif %}'">Jiný soubor</button>
   {% endif %}
   {% if not dodaci_list %}
   {# výběr souboru vlevo pod tlačítky; vybraný soubor se hned načte do náhledu #}
@@ -97,9 +90,7 @@
 {% if not dodaci_list %}
 {% if nast.lkq_nastaveno %}
 {# #246: uložené položky dodacích listů LKQ – nové listy jen tlačítkem Zkontrolovat nové #}
-<form id="import-lkq-api" method="post" action="/cenik/import/lkq" class="formular prijem siroky import-lkq"
-      {% if okno %}hx-post="/cenik/import/lkq" hx-target="#okno-formular-obsah"{% endif %}>
-  {% if okno %}<input type="hidden" name="okno" value="1">{% endif %}
+<form id="import-lkq-api" method="post" action="/cenik/import/lkq" class="formular prijem siroky import-lkq">
   {% if zakazka %}<input type="hidden" name="zakazka_id" value="{{ zakazka.id }}">{% endif %}
   <input type="hidden" name="katalog_id" value="{{ katalog.id }}">
   <fieldset class="panel">
@@ -108,7 +99,6 @@
     <div class="vyber-dilu lkq-lista">
       {% if not stranka %}
       <button type="submit" class="secondary outline maly" formaction="/cenik/import/lkq/nove" formnovalidate
-              {% if okno %}hx-post="/cenik/import/lkq/nove" hx-target="#okno-formular-obsah"{% endif %}
               title="Stáhne z LKQ dodací listy, které tu ještě nejsou (poprvé posledních 30)">Zkontrolovat nové</button>
       {% endif %}
       {% if lkq_radky %}
@@ -149,9 +139,7 @@
 </form>
 {% endif %}
 {% else %}
-<form id="import-lkq" method="post" action="/cenik/import" class="formular prijem siroky import-lkq"
-      {% if okno %}hx-post="/cenik/import" hx-target="#okno-formular-obsah"{% endif %}>
-  {% if okno %}<input type="hidden" name="okno" value="1">{% endif %}
+<form id="import-lkq" method="post" action="/cenik/import" class="formular prijem siroky import-lkq">
   {% if zakazka %}<input type="hidden" name="zakazka_id" value="{{ zakazka.id }}">{% endif %}
   <input type="hidden" name="data_listu" value="{{ data_listu }}">
   <input type="hidden" name="katalog_id" value="{{ katalog.id }}">

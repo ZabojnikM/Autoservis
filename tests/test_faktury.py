@@ -390,7 +390,7 @@ def test_okno_vystaveni_vyber_odberatele_a_vozidla_web(session, zakazka):
     klient = TestClient(app)
     platce = zakaznici.vytvor(session, {"nazev": "Platce Firma", "mesto": "Zlín", "ico": "11223344"})
     jeho = vozidla.vytvor(session, {"spz": "2PL2222", "znacka": "Audi", "zakaznik_id": platce.id})
-    okno = klient.get(f"/zakazky/{zakazka.id}/vystavit?typ=faktura&okno=1").text
+    okno = klient.get(f"/zakazky/{zakazka.id}/vystavit?typ=faktura").text
     assert 'name="zakaznik_id" value="%d"' % zakazka.zakaznik_id in okno and "Zákazník z databáze" in okno
     assert 'name="vozidlo_id" value="%d"' % zakazka.vozidlo_id in okno and 'value="1AB2345"' in okno
 

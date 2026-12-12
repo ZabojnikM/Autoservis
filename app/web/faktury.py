@@ -13,7 +13,7 @@ from app.services import (
 )
 from app.web.sablony import templates
 from app.web.spolecne import (
-    DB, ROK_SEKUND, _davka, _formular, _najdi, _po_ulozeni, _presmeruj, _status_formulare, _stranka, _udaje_listy, _vybrany_rok,
+    DB, ROK_SEKUND, _davka, _formular, _najdi, _presmeruj, _status_formulare, _stranka, _udaje_listy, _vybrany_rok,
 )
 
 router = APIRouter()
@@ -21,7 +21,7 @@ router = APIRouter()
 
 # ---------------------------------------------------------------- faktury a vyúčtování
 
-def _formular_vystaveni(request, db, zakazka, hodnoty, okno=False, chyba=None):
+def _formular_vystaveni(request, db, zakazka, hodnoty, chyba=None):
     """Formulář vystavení. Číslo dokladu (#15): předpona řady pevná, pořadové číslo předvyplněné dalším
     v řadě a přepisovatelné (i na volné číslo po smazaném dokladu)."""
     nast = nastaveni.nacti(db)
@@ -34,11 +34,11 @@ def _formular_vystaveni(request, db, zakazka, hodnoty, okno=False, chyba=None):
         hodnoty = dict(hodnoty) | {"poradi": faktury.dalsi_cislo(db, typ, rok)[len(predpona):]}
     volna = [c.cislo for c in faktury.volna_cisla(db, typ, rok)]
     vozidlo, spz = _vozidlo_dokladu(db, hodnoty.get("vozidlo_id"), hodnoty.get("spz"))
-    return _stranka(request, "faktura_vystavit.html", _status_formulare(okno, chyba), aktivni="faktury",
+    return _stranka(request, "faktura_vystavit.html", _status_formulare(chyba), aktivni="faktury",
                     vozidlo=vozidlo, spz_dokladu=spz, ze_zakazky=bool(vozidlo and vozidlo.id == zakazka.vozidlo_id),
                     zakazka=zakazka, hodnoty=hodnoty, nast=nast,
                     rek=polozky.rekapitulace(zakazka), FormaUhrady=FormaUhrady, TypDokladu=TypDokladu,
-                    okno=okno, chyba=chyba, predpona=predpona, volna=volna, predpona_volnych=len(predpona),
+                    chyba=chyba, predpona=predpona, volna=volna, predpona_volnych=len(predpona),
                     typ=typ,
                     vzor_rady=nast.rada_faktura if typ == TypDokladu.FAKTURA else nast.rada_vyuctovani)
 
@@ -74,26 +74,23 @@ def doklad_vozidlo(request: Request, db: DB, spz: str = "", vybrat_id: int | Non
 
 
 @router.get("/zakazky/{zakazka_id}/vystavit", response_class=HTMLResponse)
-def faktura_vystavit(request: Request, db: DB, zakazka_id: int, typ: str = TypDokladu.FAKTURA, okno: str = ""):
+def faktura_vystavit(request: Request, db: DB, zakazka_id: int, typ: str = TypDokladu.FAKTURA):
     zakazka = zakazky.ziskej(db, zakazka_id)
     if zakazka.platna_faktura:
         doklad = f"/faktury/{zakazka.platna_faktura.id}"
-        return _po_ulozeni(bool(okno), doklad, doklad)
-    return _formular_vystaveni(request, db, zakazka, faktury.vychozi_udaje(db, zakazka_id, typ), bool(okno))
+        return _presmeruj(doklad)
+    return _formular_vystaveni(request, db, zakazka, faktury.vychozi_udaje(db, zakazka_id, typ))
 
 
 @router.post("/zakazky/{zakazka_id}/vystavit", response_class=HTMLResponse)
 async def faktura_vystavit_uloz(request: Request, db: DB, zakazka_id: int):
     data = await _formular(request)
-    okno = bool(data.pop("okno", ""))
     try:
         faktura = faktury.vystav(db, zakazka_id, data)
     except ChybaValidace as e:
         db.rollback()
-        return _formular_vystaveni(request, db, zakazky.ziskej(db, zakazka_id), data, okno, e)
-    # Návrh 11 (#263): ze stránky zpět na zakázku (doklad je v levém sloupci), ze staršího okna na doklad
-    doklad = f"/faktury/{faktura.id}"
-    return _po_ulozeni(okno, f"/zakazky/{zakazka_id}", doklad,
+        return _formular_vystaveni(request, db, zakazky.ziskej(db, zakazka_id), data, e)
+    return _presmeruj(f"/zakazky/{zakazka_id}",
                        zprava=f"Vystaven doklad {faktura.cislo} ({faktura.nazev_typu.lower()}), zakázka uzavřena.")
 
 

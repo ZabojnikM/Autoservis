@@ -13,7 +13,7 @@ from app.services import (
     zakazky,
 )
 from app.web.spolecne import (
-    DB, LIMIT_OKNA, PANEL_ZAKAZNIKA, POLE_VOZIDLA, POLE_ZAKAZNIKA, _davka, _formular, _navrat, _hodnoty_zakaznika, _iso, _najdi, _po_ulozeni, _presmeruj, _presmeruj_s_chybou, _s_predponou, _status_formulare, _stranka,
+    DB, LIMIT_OKNA, PANEL_ZAKAZNIKA, POLE_VOZIDLA, POLE_ZAKAZNIKA, _davka, _formular, _navrat, _hodnoty_zakaznika, _iso, _najdi, _presmeruj, _presmeruj_s_chybou, _s_predponou, _status_formulare, _stranka,
 )
 
 router = APIRouter()
@@ -49,17 +49,17 @@ def vozidla_okno(request: Request, db: DB, q: str = "", zakaznik_id: str = "", v
                     cil=cil, pocet_jeho=len(zakaznik.vozidla) if zakaznik else 0)
 
 
-def _formular_vozidla(request, vozidlo, hodnoty, zakaznik, okno=False, chyba=None):
+def _formular_vozidla(request, vozidlo, hodnoty, zakaznik, chyba=None):
     """Formulář vozidla – stejné pořadí polí jako panel Vozidlo na příjmu a stejný panel Zákazník
     (Firma + Vybrat / Nový). `hodnoty` mají pole vozidla bez předpony a pole zákazníka k_*."""
     if zakaznik and not any(k.startswith("k_") for k in hodnoty):
         hodnoty = dict(hodnoty) | _hodnoty_zakaznika(zakaznik)
-    return _stranka(request, "vozidlo_form.html", _status_formulare(okno, chyba), aktivni="vozidla",
-                    vozidlo=vozidlo, hodnoty=hodnoty, hz=hodnoty, zakaznik=zakaznik, okno=okno, chyba=chyba)
+    return _stranka(request, "vozidlo_form.html", _status_formulare(chyba), aktivni="vozidla",
+                    vozidlo=vozidlo, hodnoty=hodnoty, hz=hodnoty, zakaznik=zakaznik, chyba=chyba)
 
 
 @router.get("/vozidla/nove", response_class=HTMLResponse)
-def vozidlo_nove(request: Request, db: DB, zakaznik_id: int | None = None, okno: str = "", prijem: str = ""):
+def vozidlo_nove(request: Request, db: DB, zakaznik_id: int | None = None, prijem: str = ""):
     """Nové vozidlo; s `prijem` (id návštěvy z Příjmu vozidel) předvyplněné SPZ, VIN a údaji z registru."""
     zakaznik = zakaznici.ziskej(db, zakaznik_id) if zakaznik_id else None
     hodnoty = {}
@@ -69,22 +69,21 @@ def vozidlo_nove(request: Request, db: DB, zakaznik_id: int | None = None, okno:
         hodnoty |= {"spz": vozidla.normalizuj_spz(navsteva.spz), "z_prijmu": "1"}
         if navsteva.vin:
             hodnoty["vin"] = vozidla.normalizuj_vin(navsteva.vin)
-    return _formular_vozidla(request, None, hodnoty, zakaznik, okno=bool(okno))
+    return _formular_vozidla(request, None, hodnoty, zakaznik)
 
 
 @router.post("/vozidla/nove", response_class=HTMLResponse)
 async def vozidlo_nove_uloz(request: Request, db: DB):
     data = await _formular(request)
-    okno = bool(data.get("okno"))
     try:
         vozidlo = vozidla.vytvor(db, _data_vozidla(db, data))
     except ChybaValidace as e:
         db.rollback()
-        return _formular_vozidla(request, None, data, _zakaznik_z_formulare(db, data), okno, e)
+        return _formular_vozidla(request, None, data, _zakaznik_z_formulare(db, data), e)
     zprava = f"Vozidlo {vozidlo.spz} založeno."
     if data.get("z_prijmu"):  # založeno z Příjmu vozidel → zpět na seznam příjmů (řádek už ukáže „V databázi“)
-        return _po_ulozeni(okno, "/prijem", None, zprava)
-    return _po_ulozeni(okno, f"/vozidla/{vozidlo.id}", f"/vozidla/{vozidlo.id}", zprava)
+        return _presmeruj("/prijem", zprava)
+    return _presmeruj(f"/vozidla/{vozidlo.id}", zprava)
 
 
 def _data_vozidla(db, data: dict) -> dict:
@@ -156,23 +155,22 @@ def vozidlo_tisk(request: Request, db: DB, vozidlo_id: int, zalozka: str = ""):
 
 
 @router.get("/vozidla/{vozidlo_id}/upravit", response_class=HTMLResponse)
-def vozidlo_upravit(request: Request, db: DB, vozidlo_id: int, okno: str = ""):
+def vozidlo_upravit(request: Request, db: DB, vozidlo_id: int):
     vozidlo = vozidla.ziskej(db, vozidlo_id)
     hodnoty = {p: _iso(getattr(vozidlo, p)) if getattr(vozidlo, p) is not None else "" for p in POLE_VOZIDLA}
-    return _formular_vozidla(request, vozidlo, hodnoty, vozidlo.zakaznik, okno=bool(okno))
+    return _formular_vozidla(request, vozidlo, hodnoty, vozidlo.zakaznik)
 
 
 @router.post("/vozidla/{vozidlo_id}/upravit", response_class=HTMLResponse)
 async def vozidlo_upravit_uloz(request: Request, db: DB, vozidlo_id: int):
     data = await _formular(request)
-    okno = bool(data.get("okno"))
     try:
         vozidla.uprav(db, vozidlo_id, _data_vozidla(db, data))
     except ChybaValidace as e:
         db.rollback()
         return _formular_vozidla(request, vozidla.ziskej(db, vozidlo_id), data,
-                                 _zakaznik_z_formulare(db, data), okno, e)
-    return _po_ulozeni(okno, _navrat(request) or f"/vozidla/{vozidlo_id}", zprava="Vozidlo uloženo.")
+                                 _zakaznik_z_formulare(db, data), e)
+    return _presmeruj(_navrat(request) or f"/vozidla/{vozidlo_id}", zprava="Vozidlo uloženo.")
 
 
 @router.post("/vozidla/{vozidlo_id}/smazat", response_class=HTMLResponse)

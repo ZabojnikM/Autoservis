@@ -159,9 +159,6 @@ button.odkaz { background: none; border: 0; padding: 0 .3rem; color: var(--c-chy
 .rekapitulace .celkem { font-weight: 700; font-size: 1.15rem; color: var(--pico-color); border-top: 1px solid var(--pico-muted-border-color); padding-top: .3rem; }
 
 table.vyber-cenik td { padding: .3rem .5rem; vertical-align: middle; }
-.radek-pridat { display: flex; gap: .4rem; margin: 0; justify-content: flex-end; }
-.radek-pridat input.vstup-mnozstvi { width: 4.5rem; margin: 0; padding: .25rem .4rem; height: auto; }
-.radek-pridat button { margin: 0; width: auto; }
 @media print {
   .typ { background: none !important; color: #000 !important; padding: 0; }
 }
@@ -270,16 +267,7 @@ table.polozky td, table.polozky th { padding: .2rem .5rem; }
 .prijem .stav-panelu { font-size: .78rem; margin-bottom: .35rem; }
 .prijem textarea { resize: vertical; }
 .oznaceni { font-size: .9rem; font-weight: 400; margin-left: .4rem; }
-/* okno formuláře (nová zakázka, úprava) nad stránkou */
-#okno-formular-obsah { width: min(1600px, 97vw); max-height: 94vh; overflow: auto; background: var(--plocha, #e4e7eb); box-shadow: 0 10px 40px rgba(0,0,0,.35); }
-#okno-formular-obsah:empty { display: none; }
-.okno-formular .rozvrzeni { min-height: 0; }
-.okno-formular .akce { position: static; }
-
-.okno-formular > .chyba, .okno-formular > .uspech { margin: .75rem .75rem 0; }
 /* menší formuláře (zákazník, ceník, položka, doklad) – užší okno i stránka */
-#okno-formular-obsah:has(.uzky) { width: min(720px, 97vw); }
-#okno-formular-obsah:has(.stredni) { width: min(1050px, 97vw); }
 .formular.prijem.uzky { max-width: 720px; }
 .formular.prijem.stredni { max-width: 1050px; }
 
@@ -425,15 +413,8 @@ th.razeni.cislo a { text-align: right; }
 .okno-cenik .vyber-cenik td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .okno-cenik .vyber-cenik td.bunka-pridat { overflow: visible; }
 .bunka-pridat > div { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
-.bunka-pridat .radek-pridat { flex: none; }
-.bunka-pridat .upravit-kartu { margin: 0 auto 0 0; width: auto; padding: 4px 10px !important; font-size: .8rem !important; }
-.okno-cenik .radek-pridat input.vstup-mnozstvi { text-align: right; flex: none; }
-.okno-cenik .vyber-cenik tbody tr[data-pridat] { cursor: pointer; }
-#okno-formular-obsah:has(.siroky) { width: min(1600px, 97vw); }
 .formular.prijem.siroky { max-width: 1600px; }
 .okno-cenik .omezeni { padding: .3rem .6rem; margin: 0; }
-.hlaseni-okna { min-height: 2.1rem; margin: 0 0 .4rem; }
-.hlaseni-okna:empty { visibility: hidden; }
 
 /* mřížka položek zakázky – pevné šířky sloupců, tabulka po změně neposkočí */
 table.mrizka-polozek { table-layout: fixed; width: 100%; }
@@ -618,12 +599,10 @@ thead th { background: var(--titulek); color: var(--text-tlumeny); font-weight: 
 table.striped tbody tr:nth-child(odd) td { background: var(--lichy-radek); }
 tbody tr:hover td { background: var(--radek-pod-kurzorem) !important; }
 tbody tr.vybrany td { background: var(--vybrany-radek) !important; color: var(--text); }
-tbody tr.vybrany td:first-child { box-shadow: inset 3px 0 0 var(--akcent); }
 tbody td a { color: var(--akcent-tmavy); font-weight: 600; text-decoration: none; }
 tbody td a:hover { text-decoration: underline; }
 tfoot td { background: var(--titulek); }
 th.razeni a:hover { background: var(--povrch-zvyrazneny); }
-th.razeni.serazeno { background: var(--akcent-svetly); color: var(--akcent-tmavy); }
 th.razeni .sipka { color: var(--akcent); }
 .soucty { background: var(--povrch); border-color: var(--ram); border-radius: 0 0 12px 12px; }
 .prazdna-mrizka, .okno-cenik .vysledky-ceniku { border-color: var(--ram); }
@@ -636,7 +615,6 @@ th.razeni .sipka { color: var(--akcent); }
 .stav-zavrena { --barva-stavu: var(--c-predano); }
 
 /* okna a hlášky */
-#okno-formular-obsah { border: 0; border-radius: 14px; }
 dialog.potvrzeni article { border: 0; border-radius: 14px; }
 .zprava { border-radius: 10px; }
 
@@ -867,20 +845,11 @@ article > header { margin: -18px -20px 14px; padding: 12px 20px; }
 .prijem .prijem-panely > .panel + .panel { margin-top: 0; }
 .prijem .radek-s-tlacitky button, .prijem .otevrit-okno { padding: 8px 14px; font-size: .9rem; }
 .prijem .stav-panelu, .prijem .panel .napoveda { font-size: .85rem; margin-bottom: 10px; }
-.okno-formular .obsah { padding: 20px 20px 20px 0; }
-/* #96: okno bez sloupce akcí vlevo (např. Přidat z ceníku) – obsah stejně daleko od levého kraje jako od pravého */
-.okno-formular .rozvrzeni:not(.s-akcemi) > .obsah { padding-left: 20px; }
-.okno-cenik .radek-pridat input.vstup-mnozstvi { padding: 6px 8px; font-size: .95rem; width: 4.5rem; }
-.okno-cenik .radek-pridat button { padding: 6px 12px; font-size: .9rem; }
-.hlaseni-okna { padding: 8px 14px; font-size: .95rem; }
 
 
 /* ---------- hierarchie tlačítek (#38) ---------- */
 .stav.stav-bez-dokladu { --barva-stavu: #b45309; }
 .stav.stav-bez-dokladu::before { content: ""; }
-/* okno Přidat z ceníku: „Přidat“ v řádcích jen obrysové, plné zůstane jen „Vložit“ */
-.okno-cenik .radek-pridat button[type=submit] { background: var(--povrch); color: var(--akcent-tmavy); border: 1px solid var(--akcent); box-shadow: none; }
-.okno-cenik .radek-pridat button[type=submit]:hover { background: var(--pico-primary-background); color: #fff; }
 /* zakázané tlačítko vypadá všude stejně neutrálně (i primární) */
 .akce button:disabled, .akce [role=button][disabled] { opacity: 1; }
 /* Smazat = plná červená (Zpět / Storno zůstávají červeně orámované, viz #4) */
@@ -889,13 +858,6 @@ button.smazat-akce:hover { background: #991b1b; border-color: #991b1b; }
 
 /* okno Přidat z ceníku jako Databáze zákazníků (#46): titulek s tlačítky nahoře, tabulka přes celou šířku,
    na řádku plné tmavě fialové Vložit */
-.okno-cenik .okno-hlavicka h1 { margin: 0; font-size: 1.35rem; }
-.okno-cenik .tlacitka-hlavicky { display: inline-flex; gap: 8px; align-items: center; }
-.okno-cenik .tlacitka-hlavicky > * { width: auto; margin: 0; }
-.okno-cenik .napoveda-okna { margin: .4rem 0 0; text-align: right; font-size: .8rem; }
-button.vlozit-radek { background: var(--pico-primary-hover-background) !important; border-color: var(--akcent-tmavy, #3730a3) !important;
-  color: #fff !important; }
-button.vlozit-radek:hover { filter: brightness(1.15); }
 
 /* Kliknutí na řádek otevře detail. */
 table.klik-otevre tbody tr[data-otevrit] { cursor: pointer; }
@@ -1068,25 +1030,9 @@ tbody td.hlavni.doklad-vyuctovani, tbody td.hlavni.doklad-vyuctovani a { color: 
 .radek-katalogu button, .panel-katalogu button { margin: 0; width: auto; }
 
 /* ---------- okno Přidat z ceníku: Nový, nadpis uprostřed, katalogy a Z historie (#68, #69) ---------- */
-/* #98: tlačítka vlevo dostanou tolik místa, kolik potřebují (nezalomí se ani v okně 1280 px), nadpis je uprostřed zbytku */
-.okno-cenik .okno-hlavicka.hlavicka-na-stred { display: grid; grid-template-columns: auto 1fr auto; }
-.okno-cenik .hlavicka-na-stred h1 { text-align: center; }
-.okno-cenik .hlavicka-na-stred .tlacitka-hlavicky { justify-self: end; }
-.okno-cenik .hlavicka-na-stred .tlacitka-hlavicky.vlevo { justify-self: start; }
 .okno-cenik .radek-hledani-okna { display: flex; gap: .5rem; align-items: center; margin-bottom: .4rem; }
 .okno-cenik .radek-hledani-okna input[type=search] { flex: 1; margin: 0; }
 .okno-cenik .tlacitko-novy { width: auto; margin: 0; white-space: nowrap; }
-.okno-cenik .hlavicka-na-stred .tlacitka-hlavicky.vlevo { flex-wrap: wrap; }
-/* #96, #98: tlačítka v titulku okna ceníku (materiál i práce) – stejně vysoká a se stejným písmem jako Ceník / Nový /
-   Import v zakázce (36 px, 1rem). Nový, katalogy a Z historie stejně široká (vejde se „Hlavní katalog“),
-   delší název katalogu se zkrátí na „…“ (celý v bublině); Zavřít stejně vysoké */
-.okno-cenik .okno-hlavicka .tlacitka-hlavicky.vlevo > .tlacitko-novy,
-.okno-cenik .okno-hlavicka .katalog-tlacitko {
-  display: inline-block; box-sizing: border-box; width: 8.6rem; height: 2.4rem; padding: 0 .6rem;
-  font-size: 1rem; line-height: calc(2.4rem - 2px); text-align: center;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.okno-cenik .okno-hlavicka .tlacitka-hlavicky:not(.vlevo) > * { height: 2.4rem; padding: 0 .8rem; font-size: 1rem;
-  line-height: calc(2.4rem - 2px); }
 .okno-cenik .vyber-cenik .sl-naposledy { width: 10.5rem; }
 .okno-cenik .vyber-historie .sl-kod { width: 9rem; }
 .okno-cenik .vyber-cenik .sl-pocet { width: 5rem; }
@@ -1175,21 +1121,7 @@ dialog.napoveda-okno h4 { margin: 1rem 0 .4rem; font-size: 1rem; }
 .okno-cenik .vyber-historie input.vstup-mnozstvi { width: 4.5rem; padding: 6px 8px; font-size: .95rem; text-align: right; margin: 0; height: auto; }
 .okno-cenik .kod-polozky-okna.kod-s-kopii button.kopirovat { margin-right: 6px; padding: 2px !important; }
 .okno-cenik .kod-polozky-okna.kod-s-kopii button.kopirovat svg { width: 14px; height: 14px; }
-.okno-historie .vlozit-historii-tlacitko, .okno-historie .tlacitka-hlavicky.vlevo button { width: auto; }
-/* #197: okna Přidat z ceníku a Z historie: nahoře nadpis přesně na středu (větší) a Zavřít vpravo,
-   pod ním tlačítka těsně nad hledáním */
 .okno-cenik { display: flex; flex-direction: column; position: relative; }
-/* hláška okna („Přidáno…“) dole vlevo na řádku nápovědy kláves – nezabírá místo a tabulka se nehýbe */
-.okno-cenik > .hlaseni-okna { position: absolute; left: 0; bottom: -.35rem; max-width: 62%; min-height: 0; margin: 0;
-  padding: 3px 10px; font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.okno-cenik .okno-hlavicka.hlavicka-na-stred { grid-template-columns: 1fr auto 1fr; row-gap: .9rem; margin-bottom: .5rem; }
-.okno-cenik .okno-hlavicka.hlavicka-na-stred > h1 { grid-column: 2; grid-row: 1; font-size: 1.6rem; }
-.okno-cenik .okno-hlavicka.hlavicka-na-stred > .tlacitka-hlavicky:not(.vlevo) { grid-column: 3; grid-row: 1; }
-.okno-cenik .okno-hlavicka.hlavicka-na-stred > .tlacitka-hlavicky.vlevo { grid-column: 1 / -1; grid-row: 2; }
-/* Vložit v okně Z historie stejně velké jako Nový v okně ceníku */
-.okno-historie .okno-hlavicka .tlacitka-hlavicky.vlevo > button[type=submit] {
-  box-sizing: border-box; width: 8.6rem; height: 2.4rem; padding: 0 .6rem; margin: 0;
-  font-size: 1rem; line-height: calc(2.4rem - 2px); text-align: center; white-space: nowrap; }
 .okno-cenik .vyber-historie td.sl-vyber, .okno-cenik .vyber-historie th.sl-vyber { overflow: visible; text-overflow: clip; padding-left: .4rem; padding-right: .2rem; }
 
 /* #208: okno vystavení dokladu – Odběratel a Vozidlo pod sebou v pravém sloupci */
@@ -1333,10 +1265,6 @@ tr.konec-skupiny > td { border-bottom: 2px solid var(--pico-muted-border-color, 
   border: 1px dashed var(--akcent); border-radius: var(--pico-border-radius, 8px); background: var(--akcent-svetly); color: var(--text-vyrazny); }
 .lkq-cena .lkq-chyba { grid-column: 2 / -1; margin: 0; font-size: .85rem; }
 .lkq-cena .lkq-tlacitka button { width: 100%; margin: 0; }
-/* Smazat z ceníku úplně dole sloupce akcí, daleko od Uložit */
-.okno-formular .rozvrzeni:has(.s-kartou-materialu) { align-items: stretch; }
-.okno-formular .rozvrzeni:has(.s-kartou-materialu) .akce { margin-bottom: 20px; }
-.okno-formular .rozvrzeni:has(.s-kartou-materialu) .akce .smazat { margin-top: auto; }
 
 /* =====================================================================
    VZHLED „NÁVRH 11“ (#260, etapa 1 #261) – popis viz VZHLED.md
@@ -1411,7 +1339,7 @@ button, [role=button], input[type=submit],
 input:not([type=checkbox],[type=radio],[type=range],[type=file]), select, textarea { border-radius: 4px; }
 button:not(.secondary):not(.outline):not(.nebezpecne):not(.odkaz):not(.zpet):not(:disabled),
 [role=button]:not(.secondary):not(.outline):not(.zpet), input[type=submit] { box-shadow: none; }
-article, fieldset, .prijem .panel, .hlavicka-zakazky .panel, #okno-formular-obsah, dialog.potvrzeni article,
+article, fieldset, .prijem .panel, .hlavicka-zakazky .panel, dialog.potvrzeni article,
 dialog.napoveda-klaves article, .nahled-loga, .panel { border-radius: 2px; box-shadow: none; }
 article > header { border-radius: 2px 2px 0 0; }
 .obsah > .nadpis-radek, .obsah > .nadpis-radek:not(:has(+ .filtr-stavu, + .filtr)),
@@ -1489,12 +1417,9 @@ h1, .obsah > .nadpis-radek h1 { font-size: 1.45rem; letter-spacing: 0; }
 .akce .poznamka.chyba-text { color: var(--lista-smazat); }
 .akce .nadpis-akci { margin: 6px 0 0; color: var(--lista-nadpis); font-size: .73rem; font-weight: 600; text-transform: uppercase; letter-spacing: .14em; }
 .akce label, .akce legend { color: var(--lista-pozn); }
-/* sloupec akcí v okně: bez pevné výšky */
-.okno-formular .akce { position: static; height: auto; max-height: none; align-self: stretch; }
 
 /* seznamy a tabulky: papírová karta, hlavička v teplé šedi, vybraný řádek s petrolejovou čarou */
 thead th { background: var(--titulek); color: var(--text-vedlejsi); letter-spacing: .04em; }
-tbody tr.vybrany td { background: var(--vybrany-radek) !important; }
 tbody tr.vybrany td:first-child { box-shadow: inset 3px 0 0 var(--akcent); }
 tbody td a { color: var(--akcent); }
 th.razeni.serazeno { background: var(--akcent-svetly); color: var(--akcent-tmavy); }
@@ -1512,9 +1437,6 @@ th.razeni.serazeno { background: var(--akcent-svetly); color: var(--akcent-tmavy
   background: var(--lista-tlacitko-hover) !important; color: #fff !important;
   border: 1px solid var(--lista-nadpis) !important; cursor: default; }
 .akce .napoveda-stavu { margin-bottom: 0; }
-button.vlozit-radek { background: var(--hlavni-akce) !important; border-color: var(--pico-primary-border) !important;
-  color: var(--hlavni-akce-text) !important; }
-.okno-cenik .radek-pridat button[type=submit]:hover { background: var(--akcent); color: var(--povrch); }
 /* Smazat mimo levý sloupec (okna) zůstává plné červené tlačítko */
 button.smazat-akce { border-radius: 4px; }
 

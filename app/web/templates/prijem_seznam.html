@@ -36,7 +36,7 @@
     {% set znacka = n.znacka or (v.znacka if v else none) %}
     {% set model = n.model or (v.model if v else none) %}
     <tr data-prijem="{{ n.id }}" data-otevrit="{{ detail }}" data-spz="{{ n.spz or '–' }}"
-        {% if a %}data-akce="{{ a[1] }}" data-akce-text="{{ a[0] }}" data-akce-okno="{{ '1' if a[2] else '' }}"{% endif %}
+        {% if a %}data-akce="{{ a[1] }}" data-akce-text="{{ a[0] }}" data-akce-formular="{{ '1' if a[2] else '' }}"{% endif %}
         title="Klik vybere řádek, dvojklik otevře podrobnosti">
       <td class="stav-prijmu">{{ stav_radku(shoda) }}</td>
       <td class="dalsi-krok">{% if a %}<span class="pr-krok">{{ a[0] }}</span>{% else %}{{ none|pomlcka }}{% endif %}</td>

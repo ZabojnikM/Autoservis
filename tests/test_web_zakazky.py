@@ -1,7 +1,7 @@
 """Testy webu – zakázky a příjem (rozděleno z test_web.py, #233)."""
 import re
 from datetime import date
-from tests.web_pomucky import client, _prijem, _zakazka_s_polozkou, _je_okno
+from tests.web_pomucky import client, _prijem, _zakazka_s_polozkou
 from tests.web_pomucky import ucet_pro_vyuctovani  # noqa: F401 – fixtury (autouse)
 
 
@@ -12,25 +12,6 @@ def test_prijem_a_detail():
     assert "Nejde startovat" in detail.text
     assert "Jana Dvořáková" in detail.text
     assert "1AB2345" in client.get("/").text
-
-
-def test_prijem_a_uprava_v_okne():
-    # okno=1: jen obsah okna (bez celé stránky), HTMX odeslání
-    r = client.get("/zakazky/nova", params={"okno": "1"})
-    assert r.status_code == 200 and "<html" not in r.text and 'hx-post="/zakazky/nova"' in r.text
-    assert "data-zavrit-okno" in r.text
-    # chyba v okně: 200 (HTMX zobrazí) a hodnoty zůstanou
-    r = _prijem(tachometr="-5", okno="1")
-    assert r.status_code == 200 and "nemůže být záporný" in r.text and "<html" not in r.text
-    # uložení z okna: přesměrování přes HTMX hlavičku
-    r = _prijem(okno="1")
-    assert r.status_code == 204 and r.headers["HX-Redirect"].startswith("/zakazky/")
-    loc = r.headers["HX-Redirect"].split("?")[0]
-    r = client.get(f"{loc}/upravit", params={"okno": "1"})
-    assert "<html" not in r.text and f'hx-post="{loc}/upravit"' in r.text
-    r = client.post(f"{loc}/upravit", data={"pozadavek": "Z okna", "okno": "1", "zakaznik_id": "bez"})
-    assert r.status_code == 204 and r.headers["HX-Refresh"] == "true"
-    assert "Z okna" in client.get(loc).text
 
 
 def test_prijem_chyba_zachova_hodnoty():
@@ -136,17 +117,6 @@ def test_detail_zakazky_mrizka_polozek():
     detail = client.get(prazdna).text
     assert "Zatím žádný materiál." in detail and "Zatím žádná práce." in detail and "upravit-radek" not in detail
     assert 'class="soucty"' not in detail
-
-
-def test_rucni_polozka_v_okne():
-    loc = _prijem().headers["location"].split("?")[0]
-    _je_okno(client.get(f"{loc}/polozky/nova", params={"okno": "1"}), f"{loc}/polozky")
-    r = client.post(f"{loc}/polozky", data={"typ": "material", "nazev": "Bez ceny", "okno": "1"})
-    assert r.status_code == 200 and "Vyplňte cenu" in r.text and 'value="Bez ceny"' in r.text
-    r = client.post(f"{loc}/polozky", data={"typ": "prace", "nazev": "Seřízení", "mnozstvi": "1", "cena": "500",
-                                            "okno": "1"})
-    assert r.status_code == 204 and r.headers["HX-Refresh"] == "true"
-    assert "Seřízení" in client.get(loc).text
 
 
 # ---------------------------------------------------------------- zakázkový list A4
@@ -293,8 +263,8 @@ def test_detail_zakazky_celkem_s_dph_a_smazani_v_uprave():
     r = _prijem(spz="1SM1650")
     loc = r.headers["location"].split("?")[0]
     assert re.fullmatch(r"/zakazky/\d+", loc)  # #164 – celá stránka
-    r = client.post("/zakazky/nova", data={"spz": "1SM1651", "k_nazev": "TEST", "okno": "1"})
-    assert re.fullmatch(r"/zakazky/\d+", r.headers["HX-Redirect"])  # #164 – z okna
+    r = client.post("/zakazky/nova", data={"spz": "1SM1651", "k_nazev": "TEST"}, follow_redirects=False)
+    assert re.fullmatch(r"/zakazky/\d+", r.headers["location"])
     client.post(f"{loc}/polozky", data={"typ": "prace", "nazev": "Diagnostika", "mnozstvi": "1", "cena": "1000"})
     detail = client.get(loc).text
     assert '<span class="celkem">Celkem s DPH <strong>1 210,00' in detail.replace("\u00a0", " ")

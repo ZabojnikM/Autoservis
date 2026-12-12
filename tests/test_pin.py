@@ -28,14 +28,14 @@ def test_prvni_nastaveni_pinu(k, session):
     assert r.status_code == 303 and r.headers["location"] == "/pin?dalsi=/nastaveni"
     stranka = k.get("/zakazky").text
     assert 'href="/pin?dalsi=/nastaveni" data-formular' in stranka  # #268: zamčené Nastavení otevře stránku PINu
-    okno = k.get("/pin", params={"okno": "1"}).text
-    assert "Nastavte PIN" in okno and 'name="pin_novy"' in okno and 'hx-post="/pin"' in okno
-    r = k.post("/pin", data={"pin_novy": "12a4", "pin_znovu": "12a4", "okno": "1"})
+    formular = k.get("/pin").text
+    assert "Nastavte PIN" in formular and 'name="pin_novy"' in formular and 'action="/pin"' in formular
+    r = k.post("/pin", data={"pin_novy": "12a4", "pin_znovu": "12a4"})
     assert "4 až 12 číslic" in r.text and not pin.nastaven(session)
-    r = k.post("/pin", data={"pin_novy": "1234", "pin_znovu": "1235", "okno": "1"})
+    r = k.post("/pin", data={"pin_novy": "1234", "pin_znovu": "1235"})
     assert "neshodují" in r.text
-    r = k.post("/pin", data={"pin_novy": "1234", "pin_znovu": "1234", "okno": "1", "dalsi": "/nastaveni"})
-    assert r.status_code == 204 and r.headers["HX-Redirect"] == "/nastaveni"
+    r = k.post("/pin", data={"pin_novy": "1234", "pin_znovu": "1234", "dalsi": "/nastaveni"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/nastaveni"
     assert "odemceno=" in r.headers["set-cookie"] and "HttpOnly" in r.headers["set-cookie"]
     assert "samesite=strict" in r.headers["set-cookie"].lower()
     session.expire_all()
@@ -61,8 +61,8 @@ def test_chranene_adresy_a_volne_ostatni(k, session):
 
 def test_odemceni_spatny_pin_a_zamknuti(k, session):
     pin.nastav(session, "1234", "1234")
-    r = k.post("/pin", data={"pin": "9999", "okno": "1"})
-    assert "PIN není správný" in r.text and r.status_code == 200
+    r = k.post("/pin", data={"pin": "9999"})
+    assert "PIN není správný" in r.text and r.status_code == 422
     r = _odemkni(k)
     assert r.status_code == 303 and r.headers["location"] == "/nastaveni"
     assert k.get("/nastaveni").status_code == 200
@@ -99,10 +99,10 @@ def test_kazda_akce_v_nastaveni_prodlouzi_odemceni(k, session):
 def test_blokace_po_5_pokusech_a_denik(k, session):
     pin.nastav(session, "1234", "1234")
     for _ in range(pin.MAX_POKUSU):
-        k.post("/pin", data={"pin": "0000", "okno": "1"})
-    r = k.post("/pin", data={"pin": "1234", "okno": "1"})  # i správný PIN je teď zablokovaný
-    assert "zablokované" in r.text and r.status_code == 200
-    assert "zablokované do" in k.get("/pin", params={"okno": "1"}).text
+        k.post("/pin", data={"pin": "0000"})
+    r = k.post("/pin", data={"pin": "1234"})  # i správný PIN je teď zablokovaný
+    assert "zablokované" in r.text and r.status_code == 422
+    assert "zablokované do" in k.get("/pin").text
     session.expire_all()
     popisy = [u.popis for u in session.exec(select(UpravaDat).where(UpravaDat.akce == "PIN"))]
     assert sum("Chybný PIN" in p for p in popisy) == pin.MAX_POKUSU - 1 and any("zablokované" in p for p in popisy)

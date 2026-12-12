@@ -1,18 +1,14 @@
-{% extends "_okno.html" if okno else "base.html" %}
-{# PIN pro vstup do Nastavení je stránka. Starší volání s okno=1 dál dostávají jen obsah okna.
-   Enter potvrdí PIN, Esc vrátí na předchozí stránku nebo zavře staré okno. #}
+{% extends "base.html" %}
+{# Enter potvrdí PIN, Esc vrátí na předchozí stránku. #}
 {% block title %}PIN – Nastavení{% endblock %}
 {% block akce %}
-  {% if okno %}<button type="button" class="zpet" data-zavrit-okno>Zrušit</button>
-  {% else %}<a href="{{ navrat or '/zakazky' }}" class="zpet" role="button" data-esc>Zpět</a>{% endif %}
+  <a href="{{ navrat or '/zakazky' }}" class="zpet" role="button" data-esc>Zpět</a>
   <hr>
   <button type="submit" form="formular-pin" {% if blokace %}disabled{% endif %}>{{ 'Odemknout' if nastaven else 'Nastavit PIN' }}</button>
 {% endblock %}
 {% block content %}
 <div class="nadpis-radek"><h1>{{ 'Nastavení je zamčené' if nastaven else 'Nastavte PIN pro Nastavení' }}</h1></div>
-<form method="post" action="{{ '/pin'|s_navratem(navrat) }}" class="formular pin-formular" id="formular-pin" data-bez-potvrzeni
-      {% if okno %}hx-post="/pin" hx-target="#okno-formular-obsah"{% endif %}>
-  {% if okno %}<input type="hidden" name="okno" value="1">{% endif %}
+<form method="post" action="{{ '/pin'|s_navratem(navrat) }}" class="formular pin-formular" id="formular-pin" data-bez-potvrzeni>
   <input type="hidden" name="dalsi" value="{{ dalsi }}">
   <fieldset class="panel uzky">
     {% if blokace %}

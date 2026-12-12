@@ -63,6 +63,20 @@ def test_nova_zakazka_chybi_v_detailu_otevrene_zakazky(session):
     assert 'href="/zakazky/nova" role="button" class="secondary outline" data-formular>Nová zakázka' in _akce(c.get(detail).text)
 
 
+def test_stare_odkazy_otviraji_uplne_stranky(session):
+    z = _zakazka(session)
+    zakazka = f"/zakazky/{z.id}"
+    adresy = ("/zakazky/nova", f"{zakazka}/upravit", f"{zakazka}/cenik", f"{zakazka}/historie",
+              f"{zakazka}/polozky/nova", f"{zakazka}/vystavit", "/vozidla/nove", f"/vozidla/{z.vozidlo_id}/upravit",
+              "/zakaznici/novy", f"/zakaznici/{z.zakaznik_id}/upravit", "/cenik/nova", "/prace/nova",
+              "/cenik/import", "/pin")
+    klient = TestClient(app)
+    for adresa in adresy:
+        odpoved = klient.get(adresa, params={"okno": "1"})
+        assert odpoved.status_code == 200 and "<html" in odpoved.text, adresa
+        assert 'id="okno-formular"' not in odpoved.text, adresa
+
+
 def test_z_vozidla_bez_historie_lze_otevrit_prijem(session):
     v = vozidla.vytvor(session, {"spz": "1NS6002"})
     html = TestClient(app).get(f"/vozidla/{v.id}").text
@@ -164,8 +178,8 @@ def test_app_js_etapa6():
     # odkaz a řádek s data-formular → stránka s návratem; žádné okno
     assert "function sNavratem(url)" in JS and 'closest("a[data-formular]")' in JS
     assert 'tr.hasAttribute("data-formular") ? sNavratem(cil) : cil' in JS
-    assert 'odkaz.toggleAttribute("data-formular", tr.dataset.akceOkno === "1")' in JS  # Příjem
-    assert 'tr.hasAttribute("data-okno") && !formularNaStrance()' not in JS
+    assert 'odkaz.toggleAttribute("data-formular", tr.dataset.akceFormular === "1")' in JS  # Příjem
+    assert "okno-formular" not in JS
     napoveda = JS.split("formularStranka: [", 1)[1].split("],\n  ],", 1)[0]
     for klavesa, text in [("Enter", "další pole"), ("Tab / Shift+Tab", "další a předchozí pole"),
                           ("Ctrl+Enter", "uloží a vrátí zpět"), ("Esc", "zruší a vrátí tam, odkud jste přišli")]:

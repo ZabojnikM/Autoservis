@@ -453,6 +453,7 @@ používané moduly starého systému (zakázky, sklad, faktury + vyúčtování
 | 2026-12-12 | [#273](https://github.com/ZabojnikM/Autoservis/issues/273): nová a upravovaná zakázka zobrazují všechna pole bez rozbalování. Stejně vysoké panely jsou vedle sebe a Zakázka je uprostřed. |
 | 2026-12-12 | [#274](https://github.com/ZabojnikM/Autoservis/issues/274): adresa a fakturační údaje ve formuláři zákazníka, volná čísla dokladů, chybějící díly v náhledu importu a zálohy jsou vidět bez rozbalování. |
 | 2026-12-12 | [#275](https://github.com/ZabojnikM/Autoservis/issues/275): verze databáze a číslovaný převod stavů zakázek. Návrat na starší program podporuje obnovu z původní zálohy a před ní chrání novější data další zálohou (#224, #229). |
+| 2026-12-12 | [#275](https://github.com/ZabojnikM/Autoservis/issues/275): zjednodušené formuláře a jejich testy. Karta ceníku a řádek zakázky se při společné úpravě ukládají najednou. Pico.css a HTMX se načítají z Autoservisu (#221). |
 
 ## Zdroje průzkumu
 

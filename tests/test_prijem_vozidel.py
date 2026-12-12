@@ -120,7 +120,7 @@ def test_v_databazi_podle_spz_nebo_vin_a_konflikt(soubor, session):
     assert 'data-otevrit="/prijem/spz"' in radek and "data-okno" not in radek.split(">")[0]  # #85: řádek = podrobnosti
     # #264: v řádku jen text Další krok, tlačítko akce je vlevo a bere adresu z vybraného řádku
     assert f'data-akce="/zakazky/nova?vozidlo_id={a.id}&amp;tachometr=120000"' in radek
-    assert 'data-akce-text="Nová zakázka" data-akce-okno="1"' in radek and 'data-spz="1AB2345"' in radek
+    assert 'data-akce-text="Nová zakázka" data-akce-formular="1"' in radek and 'data-spz="1AB2345"' in radek
     assert '<span class="pr-krok">Nová zakázka</span>' in radek and "Vozidlo je v databázi" in radek
     assert "hlavni-akce" not in radek and "<a href=\"/zakazky/nova" not in radek and "Podrobnosti" not in radek
     assert "TEST Novák" in radek  # #82: zákazník z naší databáze
@@ -150,11 +150,11 @@ def test_otevrena_zakazka_a_zalozeni_vozidla_z_prijmu(soubor, session):
     assert 'data-otevrit="/prijem/a1"' in radek and f'data-akce="/zakazky/{zak.id}"' in radek
     assert '<span class="pr-krok">Otevřít zakázku</span>' in radek
     assert "Zakázka už existuje" in radek  # #82
-    assert 'data-akce-okno=""' in radek and "data-okno" not in radek  # existující zakázka = celá stránka
+    assert 'data-akce-formular=""' in radek and "data-okno" not in radek  # existující zakázka = celá stránka
     # nová zakázka převezme stav km
     assert 'value="120000"' in client.get("/zakazky/nova", params={"vozidlo_id": a.id, "tachometr": "120000"}).text
     # založení vozidla: předvyplněné z příjmu, po uložení zpět na příjem
-    form = client.get("/vozidla/nove", params={"prijem": "n1", "okno": "1"}).text
+    form = client.get("/vozidla/nove", params={"prijem": "n1"}).text
     assert 'value="7X77777"' in form and 'value="ZZZ00000000000007"' in form and 'name="z_prijmu"' in form
     assert "FABIA" in form.upper()
     r = client.post("/vozidla/nove", data={"spz": "7X77777", "vin": "ZZZ00000000000007", "z_prijmu": "1"},

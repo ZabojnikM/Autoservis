@@ -6,7 +6,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.models import Uhrada
 from app.services import faktury
-from tests.web_pomucky import client, _prijem, _zakazka_s_polozkou, _je_okno
+from tests.web_pomucky import client, _prijem, _zakazka_s_polozkou
 from tests.web_pomucky import ucet_pro_vyuctovani  # noqa: F401 – fixtury (autouse)
 
 
@@ -125,25 +125,16 @@ def test_filtry_a_odebrane_doklady():
     assert client.get("/dodaci-listy/fakturovat").status_code == 404
 
 
-def test_polozka_a_vystaveni_v_okne():
+def test_vystaveny_doklad_uzamkne_polozky_a_otevre_se_z_formulare():
     loc = _zakazka_s_polozkou()
-    pid = re.search(r"/polozky/(\d+)/upravit", client.get(loc).text).group(1)
-    _je_okno(client.get(f"/polozky/{pid}/upravit", params={"okno": "1"}), f"/polozky/{pid}/upravit")
-    r = client.post(f"/polozky/{pid}/upravit", data={"typ": "prace", "nazev": "Diagnostika", "mnozstvi": "2",
-                                                     "cena": "1000", "okno": "1"})
-    assert r.status_code == 204 and r.headers["HX-Refresh"] == "true"
-
-    _je_okno(client.get(f"{loc}/vystavit", params={"typ": "vyuctovani", "okno": "1"}), f"{loc}/vystavit")
-    r = client.post(f"{loc}/vystavit", data={"typ": "faktura", "odb_nazev": "", "okno": "1"})
-    assert r.status_code == 200 and 'class="chyba"' in r.text and "<html" not in r.text
-    r = client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "forma_uhrady": "hotove", "okno": "1"})
-    assert r.status_code == 204 and r.headers["HX-Redirect"].startswith("/faktury/")
-    # vyúčtovaná zakázka: položky už nejdou měnit (žádné akce řádků ani přidávání)
+    r = client.post(f"{loc}/vystavit", data={"typ": "faktura", "odb_nazev": ""})
+    assert r.status_code == 422 and 'class="chyba"' in r.text and "<html" in r.text
+    r = client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "forma_uhrady": "hotove"}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == loc
     detail = client.get(loc).text
     assert "data-odebrat=" not in detail and f"{loc}/cenik" not in detail
-    # zakázka už má doklad → okno vystavení rovnou přejde na doklad
-    r = client.get(f"{loc}/vystavit", params={"okno": "1"}, follow_redirects=False)
-    assert r.status_code == 204 and r.headers["HX-Redirect"].startswith("/faktury/")
+    r = client.get(f"{loc}/vystavit", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"].startswith("/faktury/")
 
 
 def test_material_pred_praci_v_tisku_a_dokladu():

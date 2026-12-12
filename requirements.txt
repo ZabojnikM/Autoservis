@@ -1,6 +1,5 @@
 # Provozní závislosti včetně všech podzávislostí. Testy viz requirements-dev.txt.
 # Změny verzí ověř v čistém prostředí a na 8002 podle README.
-alembic==1.20.1
 annotated-doc==0.0.7
 annotated-types==0.8.0
 anyio==4.16.0
@@ -20,7 +19,6 @@ idna==3.20
 Jinja2==3.1.6
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
-Mako==1.4.3
 MarkupSafe==3.0.4
 mcp==2.3.0
 mcp-types==2.3.0

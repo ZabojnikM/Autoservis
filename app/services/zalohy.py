@@ -293,6 +293,14 @@ def pred_sloucenim(db_path: Path = None, zalohy: Path | None = None) -> Path:
     return cil
 
 
+def pred_hromadnou_upravou() -> str:
+    """Přichystá zálohu pro web nebo API a zastaví hromadnou změnu při chybě zálohy."""
+    try:
+        return pred_sloucenim().name
+    except (ChybaZalohy, OSError) as e:
+        raise ChybaValidace(f"Úprava neproběhla, protože se nepodařilo zálohovat databázi. {e}") from e
+
+
 def cas_stavu(hodnota: str | None) -> datetime | None:
     try:
         cas = datetime.fromisoformat(hodnota) if hodnota else None

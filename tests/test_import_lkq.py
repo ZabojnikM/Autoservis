@@ -100,17 +100,11 @@ def test_import_v_uzavrene_zakazce_neulozi_nic(session):
     assert import_lkq.najdi_v_ceniku(session, "OPT FAF10128") is None  # vše, nebo nic
 
 
-def test_okno_importu_web():
-    # Materiál: tlačítko, okno s výběrem souboru, náhled, import
+def test_import_souboru_z_ceniku_a_zakazky():
     assert 'href="/cenik/import"' in client.get("/cenik").text
-    okno = client.get("/cenik/import", params={"okno": "1"}).text
-    assert 'name="soubor"' in okno and 'hx-encoding="multipart/form-data"' in okno and "<html" not in okno
-    for formular in (okno, client.get("/cenik/import").text):
-        assert 'onchange="if (this.files.length) this.form.requestSubmit()"' in formular
-        assert 'form="import-lkq-soubor">Načíst' not in formular
-    r = client.post("/cenik/import/nahled", data={"okno": "1"}, files={"soubor": ("list.csv", "nesmysl".encode())})
-    assert r.status_code == 200 and "není dodací list LKQ" in r.text
-    r = client.post("/cenik/import/nahled", data={"okno": "1"}, files={"soubor": ("list.csv", CSV.encode())})
+    r = client.post("/cenik/import/nahled", files={"soubor": ("list.csv", "nesmysl".encode())})
+    assert r.status_code == 422 and "není dodací list LKQ" in r.text
+    r = client.post("/cenik/import/nahled", files={"soubor": ("list.csv", CSV.encode())})
     hlavicka = r.text.split('<div class="nadpis-radek">', 1)[1].split("</div>", 1)[0]
     assert 'Dodací list <strong>3116034551</strong>' in hlavicka
     assert r.text.count("Nová položka") == 3 and r.text.count('name="vybrano"') == 3
@@ -120,17 +114,18 @@ def test_okno_importu_web():
                      r'<td class="hlavni"><label for="dil-0">OPT 06-S383</label>', r.text)
     data = re.search(r'name="data_listu" value="([^"]+)"', r.text).group(1)
     import html
-    r = client.post("/cenik/import", data={"okno": "1", "data_listu": html.unescape(data), "vybrano": ["0", "2"]})
-    assert r.status_code == 204 and r.headers["HX-Refresh"] == "true"
+    r = client.post("/cenik/import", data={"data_listu": html.unescape(data), "vybrano": ["0", "2"]},
+                    follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/cenik"
     seznam = client.get("/cenik", params={"q": "OPT"}).text
     assert "OPT 06-S383" in seznam and "OPT FCF20095" in seznam and "OPT FAF10128" not in seznam
     # zakázka: Import vloží vybrané díly do zakázky
     loc = _prijem(spz="6LK6666").headers["location"].split("?")[0]
     zid = loc.rsplit("/", 1)[1]
-    assert "do zakázky" in client.get("/cenik/import", params={"okno": "1", "zakazka_id": zid}).text
-    r = client.post("/cenik/import", data={"okno": "1", "zakazka_id": zid, "data_listu": html.unescape(data),
-                                           "vybrano": ["1"]})
-    assert r.status_code == 204
+    assert "Přidat materiál z dodacího listu LKQ" in client.get("/cenik/import", params={"zakazka_id": zid}).text
+    r = client.post("/cenik/import", data={"zakazka_id": zid, "data_listu": html.unescape(data),
+                                           "vybrano": ["1"]}, follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == f"{loc}#polozky-material"
     detail = client.get(loc).text
     assert "OPT FAF10128" in detail and "Vzduchový filtr Optimal" in detail
     assert "Dodací list <strong>3116034551</strong>" in detail
@@ -204,14 +199,15 @@ def test_pdf_bez_tabulky_se_odmitne():
         import_lkq.nacti_soubor(prazdne)
     with pytest.raises(ChybaValidace, match="PDF není čitelný dodací list LKQ"):
         import_lkq.nacti_soubor(b"%PDF-1.4 poskozene")
-    r = client.post("/cenik/import/nahled", data={"okno": "1"}, files={"soubor": ("list.pdf", prazdne, "application/pdf")})
+    r = client.post("/cenik/import/nahled", files={"soubor": ("list.pdf", prazdne, "application/pdf")})
     assert "PDF není čitelný dodací list LKQ" in r.text
 
 
 def test_vyber_souboru_je_v_levem_sloupci_pod_tlacitky():
     """Výběr souboru je v levém sloupci (akce) jako tlačítko Vybrat soubor…, ne v panelu vpravo."""
-    okno = client.get("/cenik/import", params={"okno": "1"}).text
-    akce = okno.split('class="akce"', 1)[1]
-    assert akce.index("Zrušit") < akce.index("Vybrat soubor…") < akce.index('type="file" name="soubor"')
-    assert "<legend>Soubor</legend>" not in okno
-    assert 'hx-post="/cenik/import/nahled"' in akce and "requestSubmit()" in akce
+    formular = client.get("/cenik/import").text
+    akce = formular.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
+    assert akce.index("Zpět") < akce.index("Vybrat soubor…") < akce.index('type="file" name="soubor"')
+    assert "<legend>Soubor</legend>" not in formular and 'form="import-lkq-soubor">Načíst' not in akce
+    assert 'action="/cenik/import/nahled" enctype="multipart/form-data"' in akce
+    assert 'onchange="if (this.files.length) this.form.requestSubmit()"' in akce
