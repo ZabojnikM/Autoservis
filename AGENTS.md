@@ -41,6 +41,8 @@ Jiné prostředí se nepoužívá.
   - Migraci a změnu schématu napiš a otestuj **nejdřív nad kopií DB** (8002), do vydání ji pusť až ověřenou.
   - Před každým zásahem do DB (migrace, hromadné úpravy, import) udělej zálohu do `data/backups/`
     (`pred-<co>-RRRRMMDD-HHMMSS.db`).
+  - Nevratnou změnu dat nebo struktury přidej jako novou funkci `m00N` v `app/migrace.py` a zvyš `app/verze_db.txt`.
+    Vydanou migraci neměň. Ověř opakovaný start, návrat transakce při chybě a přechod z vydané verze na kopii DB.
 - Při testování v prohlížeči zakládej jen záznamy označené **TEST** a po testu maž **jen ty své**.
   Nikdy nemaž celou databázi. Testuje se jen na kopii (8002, `AUTOSERVIS_DB`), **nikdy v ostrém provozu**.
 - Peníze se ukládají jako přesná desetinná čísla (text), ne float. Vystavený doklad je kopie a už se nemění.

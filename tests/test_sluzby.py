@@ -163,23 +163,3 @@ def test_globalni_hledani(session):
     v = hledani.hledej(session, "1ab2345")
     assert len(v.vozidla) == 1 and len(v.zakazky) == 1
     assert hledani.hledej(session, "").prazdny
-
-
-def test_prevod_starych_stavu_zakazek(tmp_path):
-    """#266: při startu se staré stavy převedou na otevřenou / zavřenou (i u dokladu), předtím záloha."""
-    import sqlite3
-    from app.db import init_db, prevest_stavy_zakazek, vytvor_engine
-    soubor = tmp_path / "stara.db"
-    eng = vytvor_engine(f"sqlite:///{soubor}")
-    init_db(eng)
-    with sqlite3.connect(soubor) as con:
-        for i, stav in enumerate(["prijato", "v_oprave", "hotovo", "predano"], 1):
-            con.execute("INSERT INTO zakazka (cislo, stav, datum_prijeti, pozadavek) VALUES (?, ?, ?, '')",
-                        (f"2026-000{i}", stav, "2026-01-01 08:00:00"))
-    assert prevest_stavy_zakazek(eng) == 4
-    with sqlite3.connect(soubor) as con:
-        stavy = dict(con.execute("SELECT cislo, stav FROM zakazka"))
-    assert stavy == {"2026-0001": "otevrena", "2026-0002": "otevrena", "2026-0003": "otevrena",
-                     "2026-0004": "zavrena"}
-    assert list((tmp_path / "backups").glob("pred-migraci-*.db"))
-    assert prevest_stavy_zakazek(eng) == 0  # podruhé už nic

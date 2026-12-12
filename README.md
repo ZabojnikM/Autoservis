@@ -453,4 +453,10 @@ Vydání nové verze (ve vývojovém klonu, testy musí procházet):
    Aplikace se pak sama ukončí a správce služeb ji spustí s novým kódem. Když ukončení blokuje otevřené spojení
    (např. MCP klient), aplikace ho po 5 s vynutí a po dalších 10 s se ukončí natvrdo (#252).
 
+V Nastavení → Aktualizace aplikace je vidět také verze databáze. Volba **Vrátit jen program** ponechá současné
+záznamy a objeví se, pokud je databáze slučitelná s předchozím programem. Po převodu stavů zakázek ve 2.0.0
+se při návratu na 1.10.0 použije **Vrátit program i databázi**. Aplikace obnoví zálohu pořízenou těsně před
+aktualizací. Záznamy přidané nebo změněné od té doby zůstanou v samostatné záloze `pred-obnovou-…`.
+Volba obnovy je dostupná, když je záloha před aktualizací čitelná a patří ke správné verzi.
+
 Seznam vydání: https://github.com/ZabojnikM/Autoservis/releases

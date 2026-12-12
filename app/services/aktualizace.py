@@ -17,15 +17,19 @@ import json
 import os
 import re
 import signal
+import sqlite3
 import subprocess
 import sys
 import threading
 import time
+from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
 from app import config
+from app.migrace import SOUBOR_VERZE
+from app.services import zalohy as sluzba_zaloh
 from app.zaznam import log
 
 KANALY = {"vydani": "poslední vydání (tag vX.Y.Z)", "main": "větev main"}
@@ -39,6 +43,15 @@ class ChybaAktualizace(Exception):
 
 
 @dataclass
+class Navrat:
+    zaloha: Path | None = None
+    chyba_zalohy: str = ""
+    zmena_db: str = ""
+    vyzaduje_obnovu: bool = False
+    nedostupny: str = ""
+
+
+@dataclass
 class Stav:
     kanal: str | None
     git: bool
@@ -46,6 +59,8 @@ class Stav:
     popis: str = ""           # git describe, např. v0.2.0-5-gabc1234
     neulozene_zmeny: list[str] = field(default_factory=list)
     predchozi: dict | None = None   # záznam poslední aktualizace (pro návrat)
+    navrat: Navrat | None = None
+    verze_db: int | None = None
     zkontrolovano: bool = False
     cil: str = ""             # tag nebo origin/main
     cil_commit: str = ""
@@ -101,7 +116,8 @@ def _cil(repo: Path, kanal_: str) -> str:
     return tagy[0]
 
 
-def stav(repo: Path = config.BASE_DIR, zkontrolovat: bool = False, zalohy: Path = ZALOHY) -> Stav:
+def stav(repo: Path = config.BASE_DIR, zkontrolovat: bool = False, zalohy: Path = ZALOHY,
+         *, db_path: Path = config.DB_PATH, overit_navrat: bool = True) -> Stav:
     """Stav kódu na disku; `zkontrolovat=True` navíc stáhne z GitHubu, co je nového (git fetch)."""
     s = Stav(kanal=kanal(), git=je_git_klon(repo))
     if not s.git:
@@ -111,6 +127,13 @@ def stav(repo: Path = config.BASE_DIR, zkontrolovat: bool = False, zalohy: Path 
     s.neulozene_zmeny = [r.strip() for r in _git(repo, "status", "--porcelain", "--untracked-files=no").splitlines()
                          if r.strip()]
     s.predchozi = nacti_zaznam(zalohy)
+    if overit_navrat:
+        try:
+            s.verze_db = _verze_databaze(db_path) if db_path.is_file() else None
+        except sqlite3.Error:
+            log.warning("Aktualizace: verzi databáze nelze přečíst")
+        if s.kanal and s.predchozi:
+            s.navrat = _navrat(repo, db_path, zalohy, s.predchozi, s.commit, s.verze_db)
     if zkontrolovat:
         _git(repo, "fetch", "--tags", "--prune", "--force", "origin", timeout=120)
         s.cil = _cil(repo, s.kanal or "vydani")
@@ -126,18 +149,101 @@ def zalohuj_db(db_path: Path, zalohy: Path, oznaceni: str) -> Path | None:
     db_path = Path(db_path)
     if not db_path.exists():
         return None
-    zalohy.mkdir(parents=True, exist_ok=True)
-    cil = zalohy / f"pred-aktualizaci-{datetime.now():%Y%m%d-%H%M%S}-{oznaceni}.db"
-    from app.db import kopie_databaze
-    kopie_databaze(db_path, cil)
-    return cil
+    try:
+        return sluzba_zaloh.vytvor(db_path, zalohy, f"pred-aktualizaci-{oznaceni}-")
+    except (sluzba_zaloh.ChybaZalohy, OSError) as e:
+        raise ChybaAktualizace(f"Aktualizaci nelze provést bez zálohy: {e}") from e
 
 
 def nacti_zaznam(zalohy: Path = ZALOHY) -> dict | None:
     try:
-        return json.loads((zalohy / ZAZNAM).read_text(encoding="utf-8"))
+        zaznam = json.loads((zalohy / ZAZNAM).read_text(encoding="utf-8"))
+        if isinstance(zaznam, dict) and all(re.fullmatch(r"[0-9a-f]{40}", str(zaznam.get(k, "")))
+                                            for k in ("predchozi", "nova")):
+            return zaznam
     except (OSError, ValueError):
-        return None
+        pass
+    return None
+
+
+def _verze_databaze(soubor: Path) -> int:
+    with closing(sqlite3.connect(soubor.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+        return conn.execute("PRAGMA user_version").fetchone()[0]
+
+
+def _struktura_db(soubor: Path) -> dict[str, set[str]]:
+    with closing(sqlite3.connect(soubor.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+        conn.execute("BEGIN")
+        tabulky = conn.execute("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
+        return {nazev: {r[0] for r in conn.execute("SELECT name FROM pragma_table_info(?)", (nazev,))}
+                for (nazev,) in tabulky}
+
+
+def _verze_db_programu(repo: Path, revize: str) -> int:
+    if not _git(repo, "ls-tree", revize, "--", SOUBOR_VERZE):
+        return 1  # Vydání před očíslováním migrací.
+    hodnota = _git(repo, "show", f"{revize}:{SOUBOR_VERZE}")
+    if not hodnota.isascii() or not hodnota.isdecimal() or int(hodnota) < 1:
+        raise ChybaAktualizace("Předchozí program nemá platné číslo verze databáze.")
+    return int(hodnota)
+
+
+def _ma_nove_stavy(soubor: Path) -> bool:
+    # Vývojové kopie před zavedením verzí mohou už mít převod provedený.
+    struktura = _struktura_db(soubor)
+    with closing(sqlite3.connect(soubor.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+        return any(conn.execute(f'SELECT 1 FROM "{tabulka}" WHERE "{sloupec}" IN (?, ?) LIMIT 1',
+                                ("otevrena", "zavrena")).fetchone()
+                   for tabulka, sloupec in (("zakazka", "stav"), ("faktura", "stav_zakazky_pred"))
+                   if sloupec in struktura.get(tabulka, ()))
+
+
+def _navrat(repo: Path, db_path: Path, zalohy: Path, zaznam: dict, commit: str,
+            verze_db: int | None) -> Navrat:
+    n = Navrat()
+    try:
+        if not zaznam["nova"].startswith(commit):
+            raise ChybaAktualizace("Záznam poslední aktualizace nepatří k nainstalované verzi.")
+        verze_cile = _verze_db_programu(repo, zaznam["predchozi"])
+        if db_path.is_file():
+            if verze_db is None:
+                n.vyzaduje_obnovu = True
+                n.zmena_db = "Současnou databázi nelze zkontrolovat."
+            elif verze_db > verze_cile or verze_cile == 1 and _ma_nove_stavy(db_path):
+                n.vyzaduje_obnovu = True
+                n.zmena_db = "Předchozí program nedokáže pracovat s novější verzí databáze."
+    except (ChybaAktualizace, sqlite3.Error) as e:
+        n.nedostupny = f"Návrat nelze bezpečně připravit: {e}"
+        return n
+
+    soubor = zaznam.get("zaloha_db")
+    if not soubor or not isinstance(soubor, str):
+        n.chyba_zalohy = "K poslední aktualizaci není záznam o záloze databáze."
+        return n
+    zaloha = Path(soubor).resolve()
+    try:
+        if zaloha.parent != zalohy.resolve() or zaloha == db_path.resolve() or not zaloha.is_file():
+            raise sluzba_zaloh.ChybaZalohy("Záloha před poslední aktualizací chybí.")
+        sluzba_zaloh.zkontroluj_zalohu(zaloha)
+        if _verze_databaze(zaloha) > verze_cile or verze_cile == 1 and _ma_nove_stavy(zaloha):
+            raise sluzba_zaloh.ChybaZalohy("Záloha před aktualizací už obsahuje data pro novější program.")
+        n.zaloha = zaloha
+    except (sluzba_zaloh.ChybaZalohy, OSError, sqlite3.Error) as e:
+        n.chyba_zalohy = str(e)
+        return n
+
+    if db_path.is_file() and verze_db is not None:
+        try:
+            pred, ted = _struktura_db(zaloha), _struktura_db(db_path)
+            if any(not sloupce <= ted.get(nazev, set()) for nazev, sloupce in pred.items()):
+                n.vyzaduje_obnovu = True
+                n.zmena_db = "Nová verze odebrala nebo přejmenovala tabulku či sloupec. Vraťte i databázi."
+            elif not n.zmena_db and pred != ted:
+                n.zmena_db = "Nová verze do databáze přidala tabulky nebo sloupce."
+        except sqlite3.Error:
+            n.vyzaduje_obnovu = True
+            n.zmena_db = "Strukturu současné databáze nelze zkontrolovat."
+    return n
 
 
 def _uloz_zaznam(zalohy: Path, zaznam: dict | None) -> None:
@@ -146,7 +252,12 @@ def _uloz_zaznam(zalohy: Path, zaznam: dict | None) -> None:
         soubor.unlink(missing_ok=True)
         return
     zalohy.mkdir(parents=True, exist_ok=True)
-    soubor.write_text(json.dumps(zaznam, ensure_ascii=False, indent=2), encoding="utf-8")
+    docasny = soubor.with_suffix(".tmp")
+    try:
+        docasny.write_text(json.dumps(zaznam, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(docasny, soubor)
+    finally:
+        docasny.unlink(missing_ok=True)
 
 
 def pip_install(repo: Path) -> None:
@@ -167,8 +278,12 @@ def _prepni(repo: Path, z: str, na: str, pip) -> bool:
     if zavislosti:
         try:
             pip(repo)
-        except ChybaAktualizace:
+        except ChybaAktualizace as chyba:
             _git(repo, "checkout", "--detach", "-q", z)
+            try:
+                pip(repo)
+            except ChybaAktualizace as chyba_navratu:
+                raise ChybaAktualizace(f"{chyba} Soubory byly vráceny, ale oprava závislostí selhala: {chyba_navratu}") from chyba
             raise
     return zavislosti
 
@@ -188,7 +303,7 @@ def nainstaluj(repo: Path = config.BASE_DIR, db_path: Path = config.DB_PATH, zal
     if not _zamek.acquire(blocking=False):
         raise ChybaAktualizace("Aktualizace už probíhá.")
     try:
-        s = stav(repo, zkontrolovat=bool(kanal()), zalohy=zalohy)
+        s = stav(repo, zkontrolovat=bool(kanal()), zalohy=zalohy, overit_navrat=False)
         _kontrola_pred_zmenou(s)
         if not s.nove_commity:
             raise ChybaAktualizace("Aplikace je aktuální, není co instalovat.")
@@ -198,7 +313,11 @@ def nainstaluj(repo: Path = config.BASE_DIR, db_path: Path = config.DB_PATH, zal
         zavislosti = _prepni(repo, stary, novy, pip)
         zaznam = {"predchozi": stary, "nova": novy, "cil": s.cil, "zavislosti": zavislosti,
                   "zaloha_db": str(zaloha or ""), "cas": datetime.now().isoformat(timespec="seconds")}
-        _uloz_zaznam(zalohy, zaznam)
+        try:
+            _uloz_zaznam(zalohy, zaznam)
+        except OSError as e:
+            _prepni(repo, novy, stary, pip)
+            raise ChybaAktualizace("Záznam aktualizace nelze uložit. Aplikace byla vrácena na původní verzi.") from e
         log.info("Aktualizace: nainstalováno %s (%s → %s), závislosti %s, záloha %s", s.cil, stary[:7], novy[:7],
                  "instalovány" if zavislosti else "beze změny", Path(str(zaloha or "")).name or "–")
         return zaznam
@@ -206,19 +325,41 @@ def nainstaluj(repo: Path = config.BASE_DIR, db_path: Path = config.DB_PATH, zal
         _zamek.release()
 
 
-def vrat(repo: Path = config.BASE_DIR, zalohy: Path = ZALOHY, pip=pip_install) -> dict:
-    """Vrátí kód na verzi před poslední aktualizací. Databáze zůstává (záloha je v záznamu)."""
+def vrat(repo: Path = config.BASE_DIR, zalohy: Path = ZALOHY, pip=pip_install, *,
+         db_path: Path = config.DB_PATH, obnovit_db: bool = False, potvrzena_aktualizace: str = "") -> dict:
+    """Vrátí kompatibilní program, případně i databázi z odpovídající zálohy."""
     if not _zamek.acquire(blocking=False):
         raise ChybaAktualizace("Aktualizace už probíhá.")
     try:
-        s = stav(repo, zalohy=zalohy)
+        s = stav(repo, zalohy=zalohy, db_path=db_path)
         _kontrola_pred_zmenou(s)
         if not s.predchozi:
             raise ChybaAktualizace("Není záznam o předchozí aktualizaci.")
-        _prepni(repo, _git(repo, "rev-parse", "HEAD"), s.predchozi["predchozi"], pip)
-        _uloz_zaznam(zalohy, None)
-        log.info("Aktualizace: vrácena předchozí verze %s", str(s.predchozi.get("predchozi", ""))[:7])
-        return s.predchozi
+        navrat = s.navrat
+        if navrat.nedostupny:
+            raise ChybaAktualizace(navrat.nedostupny)
+        if navrat.vyzaduje_obnovu and not obnovit_db:
+            raise ChybaAktualizace(f"{navrat.zmena_db} Samotný program nelze vrátit.")
+        if obnovit_db and not navrat.zaloha:
+            raise ChybaAktualizace(navrat.chyba_zalohy)
+        if obnovit_db and potvrzena_aktualizace != s.predchozi.get("cas"):
+            raise ChybaAktualizace("Potvrzení patří k jiné aktualizaci. Načtěte Nastavení znovu.")
+        aktualni, cil = s.predchozi["nova"], s.predchozi["predchozi"]
+        _prepni(repo, aktualni, cil, pip)
+        vysledek = dict(s.predchozi)
+        if obnovit_db:
+            try:
+                obnova = sluzba_zaloh.obnov(navrat.zaloha, db_path=db_path, zalohy=zalohy, migrovat=False)
+            except (sluzba_zaloh.ChybaZalohy, sqlite3.Error, OSError) as e:
+                _prepni(repo, cil, aktualni, pip)
+                raise ChybaAktualizace(f"Databázi nelze obnovit. Aplikace zůstává v současné verzi. {e}") from e
+            vysledek["pred_obnovou"] = obnova["pred_obnovou"]
+        try:
+            _uloz_zaznam(zalohy, None)
+        except OSError:
+            log.exception("Aktualizace: po návratu nelze odstranit záznam poslední aktualizace")
+        log.info("Aktualizace: vrácena předchozí verze %s, obnova databáze %s", cil[:7], obnovit_db)
+        return vysledek
     finally:
         _zamek.release()
 

@@ -72,7 +72,9 @@ async def pin_zmenit(request: Request, db: DB):
 
 async def ochrana_nastaveni(request: Request, call_next):
     """Middleware: /nastaveni… jen po odemčení PINem; odemčení se s každou akcí v Nastavení prodlouží."""
-    if not pin.ZAPNUTO or not request.url.path.startswith(CHRANENO):
+    # Sledování restartu vrací jen revizi programu. Obnovená databáze může mít jiný PIN.
+    if (not pin.ZAPNUTO or not request.url.path.startswith(CHRANENO)
+            or request.method == "GET" and request.url.path == "/nastaveni/aktualizace/spusteno"):
         return await call_next(request)
     zdroj = request.app.dependency_overrides.get(get_session, get_session)
     gen = zdroj()

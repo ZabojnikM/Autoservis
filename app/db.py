@@ -105,17 +105,22 @@ engine = vytvor_engine()
 
 
 def init_db(eng: Engine | None = None) -> None:
+    from app.migrace import proved, over_verzi
+
     eng = eng or engine
+    soubor = eng.url.database
+    existovala = bool(soubor and soubor != ":memory:" and Path(soubor).is_file())
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
+    over_verzi(eng)
     SQLModel.metadata.create_all(eng)
     pridane = doplnit_sloupce(eng)
     uvolnene = uvolnit_povinne_sloupce(eng)
     katalogy = zavest_katalogy(eng)
-    stavy = prevest_stavy_zakazek(eng)
-    if pridane or uvolnene or katalogy or stavy:  # #225: změny databáze při startu do záznamu událostí
+    proved(eng, (lambda: _zaloha_pred_migraci(eng)) if existovala else None)
+    if pridane or uvolnene or katalogy:  # #225: změny databáze při startu do záznamu událostí
         from app.zaznam import log
-        log.info("Migrace databáze: přidané sloupce %s, uvolněné sloupce %s, katalogy %s, převedené stavy zakázek %d",
-                 ", ".join(pridane) or "–", ", ".join(uvolnene) or "–", "zavedeny" if katalogy else "beze změny", stavy)
+        log.info("Migrace databáze: přidané sloupce %s, uvolněné sloupce %s, katalogy %s",
+                 ", ".join(pridane) or "–", ", ".join(uvolnene) or "–", "zavedeny" if katalogy else "beze změny")
 
 
 def doplnit_sloupce(eng: Engine) -> list[str]:
@@ -156,9 +161,8 @@ def _zaloha_pred_migraci(eng: Engine) -> Path | None:
         return None
     zalohy = Path(soubor).resolve().parent / "backups"
     zalohy.mkdir(parents=True, exist_ok=True)
-    cil = zalohy / f"pred-migraci-{datetime.now():%Y%m%d-%H%M%S}.db"
-    kopie_databaze(soubor, cil)
-    return cil
+    from app.services.zalohy import vytvor
+    return vytvor(Path(soubor), zalohy, f"pred-migraci-{datetime.now():%f}-")
 
 
 def uvolnit_povinne_sloupce(eng: Engine) -> list[str]:
@@ -220,35 +224,6 @@ def uvolnit_povinne_sloupce(eng: Engine) -> list[str]:
     finally:
         surove.close()
     return hotovo
-
-
-def prevest_stavy_zakazek(eng: Engine) -> int:
-    """Migrace #266: stavy Přijato / V opravě / Předáno → otevřená, Uzavřeno → zavřená (i stav uložený
-    u dokladu). Idempotentní, předtím záloha DB. Vrací počet převedených zakázek."""
-    from app.models import StavZakazky
-    stare = list(StavZakazky.STARE)
-    znaky = ", ".join("?" * len(stare))
-    with eng.connect() as conn:
-        if not inspect(conn).has_table("zakazka"):
-            return 0
-        ma_faktury = inspect(conn).has_table("faktura")
-        zbyva = conn.exec_driver_sql(f"SELECT COUNT(*) FROM zakazka WHERE stav IN ({znaky})", tuple(stare)).scalar()
-        if ma_faktury:
-            zbyva_dokladu = conn.exec_driver_sql(
-                f"SELECT COUNT(*) FROM faktura WHERE stav_zakazky_pred IN ({znaky})", tuple(stare)).scalar()
-        else:
-            zbyva_dokladu = 0
-    if not zbyva and not zbyva_dokladu:
-        return 0
-    _zaloha_pred_migraci(eng)
-    prevedeno = 0
-    with eng.begin() as conn:
-        for stary, novy in StavZakazky.STARE.items():
-            prevedeno += conn.exec_driver_sql("UPDATE zakazka SET stav = ? WHERE stav = ?", (novy, stary)).rowcount
-            if ma_faktury:
-                conn.exec_driver_sql("UPDATE faktura SET stav_zakazky_pred = ? WHERE stav_zakazky_pred = ?",
-                                     (novy, stary))
-    return prevedeno
 
 
 VYCHOZI_KATALOG = "Hlavní katalog"

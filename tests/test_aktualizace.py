@@ -2,11 +2,14 @@
 import json
 import sqlite3
 import subprocess
+from contextlib import closing
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.db import init_db, vytvor_engine
 from app.services import aktualizace as akt
 
 client = TestClient(app)
@@ -41,10 +44,12 @@ def repa(tmp_path, monkeypatch):
     _git(tmp_path, "clone", "-q", str(origin), str(server))
     _git(server, "checkout", "-q", "--detach", "v0.1.0")
     db = tmp_path / "autoservis.db"
-    with sqlite3.connect(db) as c:
-        c.execute("create table t (x)")
-        c.execute("insert into t values (42)")
-    c.close()
+    eng = vytvor_engine(f"sqlite:///{db}")
+    init_db(eng)
+    eng.dispose()
+    with closing(sqlite3.connect(db)) as c, c:
+        c.execute("PRAGMA user_version=0")
+        c.execute("INSERT INTO nastaveni (klic, hodnota) VALUES ('test', 'před aktualizací')")
     return {"vyvoj": vyvoj, "server": server, "db": db, "zalohy": tmp_path / "backups"}
 
 
@@ -89,9 +94,8 @@ def test_instalace_zalohuje_db_a_prepne_kod(repa, monkeypatch):
     z = _instaluj(repa, pip)
     assert (repa["server"] / "app.py").read_text() == "verze = 2\n"
     assert pip.volani == 0 and z["zavislosti"] is False  # requirements.txt se nezměnil
-    with sqlite3.connect(z["zaloha_db"]) as c:
-        assert c.execute("select x from t").fetchone() == (42,)
-    c.close()
+    with closing(sqlite3.connect(z["zaloha_db"])) as c:
+        assert c.execute("SELECT hodnota FROM nastaveni WHERE klic='test'").fetchone() == ("před aktualizací",)
     zaznam = json.loads((repa["zalohy"] / akt.ZAZNAM).read_text(encoding="utf-8"))
     assert zaznam["cil"] == "v0.2.0" and zaznam["nova"] == _git(repa["server"], "rev-parse", "HEAD")
     with pytest.raises(akt.ChybaAktualizace, match="aktuální"):
@@ -114,10 +118,86 @@ def test_vraceni_predchozi_verze(repa, monkeypatch):
     monkeypatch.setenv("AUTOSERVIS_AKTUALIZACE", "vydani")
     _commit(repa["vyvoj"], "app.py", "verze = 2\n", "Verze 2", tag="v0.2.0")
     z = _instaluj(repa)
-    akt.vrat(repa["server"], zalohy=repa["zalohy"], pip=Pip())
+    with closing(sqlite3.connect(repa["db"])) as c, c:
+        c.execute("UPDATE nastaveni SET hodnota='upraveno' WHERE klic='test'")
+    _vrat(repa)
     assert _git(repa["server"], "rev-parse", "HEAD") == z["predchozi"]
     assert (repa["server"] / "app.py").read_text() == "verze = 1\n"
     assert akt.nacti_zaznam(repa["zalohy"]) is None
+    with closing(sqlite3.connect(repa["db"])) as c:
+        assert c.execute("SELECT hodnota FROM nastaveni WHERE klic='test'").fetchone() == ("upraveno",)
+
+
+def _vrat(r, **volby):
+    return akt.vrat(r["server"], zalohy=r["zalohy"], db_path=r["db"], pip=Pip(), **volby)
+
+
+@pytest.fixture
+def po_aktualizaci(repa, monkeypatch):
+    monkeypatch.setenv("AUTOSERVIS_AKTUALIZACE", "vydani")
+    _commit(repa["vyvoj"], "app.py", "verze = 2\n", "Verze 2", tag="v0.2.0")
+    with closing(sqlite3.connect(repa["db"])) as c, c:
+        c.execute("INSERT INTO zakazka (cislo, stav, datum_prijeti, pozadavek) VALUES ('TEST', 'hotovo', '2026-01-01', '')")
+    zaznam = _instaluj(repa)
+    eng = vytvor_engine(f"sqlite:///{repa['db']}")
+    init_db(eng)
+    eng.dispose()
+    with closing(sqlite3.connect(repa["db"])) as c, c:
+        c.execute("UPDATE nastaveni SET hodnota='novější data' WHERE klic='test'")
+    return repa, zaznam
+
+
+def test_vraceni_s_databazi_zachova_i_novejsi_stav(po_aktualizaci):
+    repa, zaznam = po_aktualizaci
+    with pytest.raises(akt.ChybaAktualizace, match="Samotný program nelze vrátit"):
+        _vrat(repa)
+    with pytest.raises(akt.ChybaAktualizace, match="jiné aktualizaci"):
+        _vrat(repa, obnovit_db=True, potvrzena_aktualizace="jiná")
+    hotovo = _vrat(repa, obnovit_db=True, potvrzena_aktualizace=zaznam["cas"])
+    assert _git(repa["server"], "rev-parse", "HEAD") == zaznam["predchozi"]
+    assert akt.nacti_zaznam(repa["zalohy"]) is None
+    for db, stav, hodnota, verze in (
+        (repa["db"], "hotovo", "před aktualizací", 0),
+        (repa["zalohy"] / hotovo["pred_obnovou"], "otevrena", "novější data", 2),
+    ):
+        with closing(sqlite3.connect(db)) as c:
+            assert c.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+            assert c.execute("PRAGMA user_version").fetchone() == (verze,)
+            assert c.execute("SELECT stav FROM zakazka").fetchone() == (stav,)
+            assert c.execute("SELECT hodnota FROM nastaveni WHERE klic='test'").fetchone() == (hodnota,)
+
+
+@pytest.mark.parametrize("chyba", ["chybí", "poškozená", "zápis"])
+def test_pri_chybe_obnovy_zustane_nova_verze_i_data(po_aktualizaci, monkeypatch, chyba):
+    repa, zaznam = po_aktualizaci
+    soubor = Path(zaznam["zaloha_db"])
+    if chyba == "chybí":
+        soubor.unlink()
+    elif chyba == "poškozená":
+        soubor.write_bytes(b"corrupt")
+    else:
+        def obnova_selze(*args, **kwargs):
+            raise OSError("disk nezapisuje")
+        monkeypatch.setattr(akt.sluzba_zaloh, "obnov", obnova_selze)
+    with pytest.raises(akt.ChybaAktualizace):
+        _vrat(repa, obnovit_db=True, potvrzena_aktualizace=zaznam["cas"])
+    assert _git(repa["server"], "rev-parse", "HEAD") == zaznam["nova"]
+    assert akt.nacti_zaznam(repa["zalohy"]) == zaznam
+    with closing(sqlite3.connect(repa["db"])) as c:
+        assert c.execute("SELECT stav FROM zakazka").fetchone() == ("otevrena",)
+        assert c.execute("SELECT hodnota FROM nastaveni WHERE klic='test'").fetchone() == ("novější data",)
+
+
+@pytest.mark.parametrize("sql, vyzaduje", [("ALTER TABLE zakazka ADD COLUMN nova TEXT", False),
+                                           ("ALTER TABLE zakazka RENAME COLUMN pozadavek TO nova", True)])
+def test_navrat_porovna_strukturu_databaze(repa, monkeypatch, sql, vyzaduje):
+    monkeypatch.setenv("AUTOSERVIS_AKTUALIZACE", "vydani")
+    _commit(repa["vyvoj"], "app.py", "verze = 2\n", "Verze 2", tag="v0.2.0")
+    _instaluj(repa)
+    with closing(sqlite3.connect(repa["db"])) as c, c:
+        c.execute(sql)
+    n = akt.stav(repa["server"], zalohy=repa["zalohy"], db_path=repa["db"]).navrat
+    assert n.zmena_db and n.vyzaduje_obnovu is vyzaduje
 
 
 def test_odmitne_bez_zapnuti_a_s_upravenymi_soubory(repa, monkeypatch):
@@ -140,15 +220,22 @@ def test_blok_se_zapnutou_aktualizaci(monkeypatch):
     s = akt.Stav(kanal="vydani", git=True, commit="abc1234", popis="v0.2.0", zkontrolovano=True, cil="v0.3.0",
                  cil_commit="def5678", nove_commity=[("def5678", "Nová karta")],
                  predchozi={"predchozi": "1111111aaa", "nova": "abc1234bbb", "cas": "2026-11-19T10:00:00",
-                            "zaloha_db": "data/backups/pred-aktualizaci.db"})
+                            "zaloha_db": "data/backups/pred-aktualizaci.db"}, verze_db=2,
+                 navrat=akt.Navrat(zaloha=Path("data/backups/pred-aktualizaci.db")))
     monkeypatch.setattr(akt, "stav", lambda *a, **k: s)
     monkeypatch.setattr(akt, "spusteny_commit", lambda *a: "abc1234")
     r = client.post("/nastaveni/aktualizace/zkontrolovat").text
     assert "v0.3.0" in r and "Nová karta" in r and 'hx-post="/nastaveni/aktualizace/instalovat"' in r
-    assert "Vrátit předchozí verzi" in r and "pred-aktualizaci.db" in r and "restartujte" not in r
+    assert "Vrátit jen program" in r and "Vrátit program i databázi" in r and "restartujte" not in r
+    assert "Verze databáze 2" in r
     assert "<strong>pred-aktualizaci.db</strong> (2026-11-19)" in r
     assert "Cesta k záloze: <code>data/backups/pred-aktualizaci.db</code>" in r
-    assert "<details" not in r and 'hx-confirm="Vrátit kód' in r
+    assert "<details" not in r and 'hx-confirm="Vrátit program i databázi?' in r
+    s.navrat.vyzaduje_obnovu = True
+    assert "Vrátit jen program" not in client.get("/nastaveni/aktualizace").text
+    s.navrat.zaloha = None
+    s.navrat.chyba_zalohy = "Záloha chybí."
+    assert "Záloha chybí." in client.get("/nastaveni/aktualizace").text
     monkeypatch.setattr(akt, "spusteny_commit", lambda *a: "0000000")  # nainstalováno, čeká na restart
     assert "restartujte aplikaci" in client.get("/nastaveni/aktualizace").text
 
