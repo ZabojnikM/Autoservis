@@ -18,18 +18,23 @@ def test_nastaveni_ma_ctyri_sekce_a_windows_instalator():
     assert 'action="/katalogy"' in html and 'action="/nastaveni/pin"' in html
 
 
-def test_zakazka_rozbaluje_podrobnosti_po_vyberu_nebo_chybe(session):
+def test_formular_zakazky_ukazuje_vsechny_udaje_bez_rozbalovani(session):
     z = zakazky.prijem(session, zakazka={"pozadavek": "Test"}, vozidlo={"spz": "1AB2200"},
                        zakaznik={"nazev": "Test Novák"})
     klient = TestClient(app)
-    html = klient.get(f"/zakazky/{z.id}/upravit").text
-    assert html.count('<details class="udaje-navic">') == 2
-    aktualni = klient.get("/zakazky/nova/vozidlo", params={"spz": "1AB2299"}).text
-    assert '<details class="udaje-navic" open>' in aktualni
-    assert 'name="v_rok_vyroby"' in aktualni
     chyba = klient.post("/zakazky/nova", data={"spz": "1AB2299", "v_rok_vyroby": "xxx", "tachometr": "xxx"})
     assert chyba.status_code == 422
-    assert '<details class="udaje-navic" open>' in chyba.text
+    for odpoved in (klient.get("/zakazky/nova"), klient.get(f"/zakazky/{z.id}/upravit"), chyba):
+        formular = odpoved.text.split('id="formular-prijmu"', 1)[1].split("</form>", 1)[0]
+        assert "<details" not in formular
+        for pole in ("v_rok_vyroby", "v_termin_stk", "k_ulice", "k_dic", "pozadavek", "poznamka"):
+            assert f'name="{pole}"' in formular
+
+    aktualni = klient.get("/zakazky/nova/vozidlo", params={"spz": "1AB2200"}).text
+    assert "<details" not in aktualni and 'name="v_rok_vyroby"' in aktualni
+    assert "Pokračovat v otevřené zakázce" in aktualni
+    zakaznik = klient.get("/zakazky/nova/zakaznik", params={"vybrat_id": z.zakaznik_id}).text
+    assert "<details" not in zakaznik and 'name="k_dic"' in zakaznik
 
 
 def test_hledani_na_vlastni_strance_a_jedna_akce_pridat_vozidlo(session):

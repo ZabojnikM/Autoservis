@@ -76,8 +76,8 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
 - V **Zakázkách, Vozidlech, Zákaznících a Fakturách** vrátí **Zpět** i **Esc** z detailu do seznamu
   se stejným hledáním, filtry a řazením. Řádek, ze kterého jste detail otevřeli, zůstane vybraný,
   pokud je ve výsledcích.
-- V **Nové zakázce** a při úpravě jsou nahoře vozidlo a zákazník. Hned pod nimi jsou stav km a požadavek.
-  Technické údaje a údaje pro fakturaci lze rozbalit. Z výběru v databázi vrací **Esc** kurzor do původního pole.
+- V **Nové zakázce** a při úpravě jsou vedle sebe stejně vysoké panely **Vozidlo**, **Zakázka** a **Zákazník**.
+  Technické údaje i údaje pro fakturaci jsou rovnou vidět. Z výběru v databázi vrací **Esc** kurzor do původního pole.
 - Při **přidávání materiálu** má každý zdroj vlastní výběr. Při přepnutí si zapamatuje položky i množství.
   Před odchodem z náhledu nahraného souboru LKQ se aplikace zeptá. Zaškrtávátko v záhlaví mění jen aktuálně zobrazené řádky.
 - Nad seznamem **Vozidla**, **Materiál** a **Práce** lze zobrazit další sloupce. Nastavení si pamatuje prohlížeč.

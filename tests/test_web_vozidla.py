@@ -427,7 +427,7 @@ def test_prijem_poradi_panelu_a_okno_zakazniku_na_jeden_radek():
     """#104: Nová zakázka – panely Vozidlo · Zakázka · Zákazník. #120: okno Databáze zákazníků bez štítků SPZ,
     ve sloupci Vozidla počet a první SPZ (všechny v bublině)."""
     form = client.get("/zakazky/nova").text
-    assert form.index('id="panel-vozidlo"') < form.index('id="panel-zakaznik"') < form.index("<legend>Zakázka</legend>")
+    assert form.index('id="panel-vozidlo"') < form.index("<legend>Zakázka</legend>") < form.index('id="panel-zakaznik"')
     r = _prijem(spz="9OK0120", k_nazev="Flotila TEST 120")
     assert r.status_code == 303
     zid = client.get("/hledat", params={"q": "Flotila TEST 120"}).text

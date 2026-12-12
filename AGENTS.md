@@ -71,6 +71,7 @@ commitů, issues ani release notes **nepiš**:
   v `VZHLED.md`, `UX_PROBLEMY.md` a v README v části „Ovládání“. Detail otevřené zakázky nemá tlačítko Nová zakázka.
 - Hledání je přímo v seznamech a cenících. Přidávání a formuláře ze zakázky začínají rovnou obsahem, s nadpisem pro čtečku obrazovky (#269).
 - Ve výběrových oknech začíná kurzor v hledání a po Esc se vrací do pole formuláře. Potvrzovací okna vybírají jako první Zrušit (#271).
+- Nová a upravovaná zakázka mají na běžném monitoru stejně vysoké panely Vozidlo, Zakázka a Zákazník v tomto pořadí. Všechna pole jsou rovnou vidět (#273).
 - Přehled kláves patří do nápovědy pod otazníkem v horní liště (#269).
 - Změnu UI ověř v prohlížeči (náhled nad kopií DB), ne jen testy.
 - Barvy společných prvků ber z proměnných v `app/web/static/app.css`. Ověř čitelnost ve světlém i tmavém režimu. Tmavé barvy patří do `@media screen`.

@@ -80,7 +80,7 @@ legend { font-weight: 600; }
 
 .otevrit-okno { width: auto; margin-bottom: .75rem; }
 /* příjem: vlevo zákazník, uprostřed zakázka, vpravo vozidlo (jako okno Zakázka ve starém systému) */
-.prijem-panely { display: grid; align-items: start; }
+.prijem-panely { display: grid; align-items: stretch; }
 .prijem .panel { margin: 0; border: 1px solid var(--pico-muted-border-color); }
 .prijem .panel legend { font-weight: 600; padding: 0 .4rem; }
 
@@ -862,8 +862,7 @@ article > header { margin: -18px -20px 14px; padding: 12px 20px; }
 .prijem .radek-s-tlacitky { margin-bottom: 12px; gap: 8px; }
 .prijem .radek-s-tlacitky .roztahnout { margin-bottom: 0; }
 .prijem .panel input.vstup-datum { padding-left: 8px; padding-right: 6px; }
-/* prostřední panel (Zakázka) širší, aby se vešlo datum a čas příjmu */
-.prijem-panely { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.prijem-panely { grid-template-columns: minmax(0, 1.15fr) minmax(0, .9fr) minmax(0, 1.05fr); }
 /* panely vedle sebe začínají stejně vysoko (Pico dává další fieldset odsazení shora, #40) */
 .prijem .prijem-panely > .panel + .panel { margin-top: 0; }
 .prijem .radek-s-tlacitky button, .prijem .otevrit-okno { padding: 8px 14px; font-size: .9rem; }
@@ -1843,9 +1842,17 @@ button.smazat-akce { border-radius: 4px; }
   .akce button[type="submit"][form="formular-dokladu"] { font-family: Arial, "Liberation Sans", sans-serif; }
 }
 
-/* Běžná pole zakázky a podrobnosti na vyžádání (#271). */
-.prijem-panely { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.panel-prace-zakazky { grid-column: 1 / -1; }
+/* #273: všechna pole zakázky v jedné obrazovce. */
+.prijem .prijem-panely > .panel { padding: 8px 12px 4px; }
+.prijem .prijem-panely :is(label, .radek-s-tlacitky) { margin-bottom: 8px; }
+.prijem .prijem-panely .radek-s-tlacitky > label { min-width: 0; margin-bottom: 0; }
+.prijem .prijem-panely input:not([type=checkbox],[type=radio]) { padding: 6px 9px; }
+.prijem .prijem-panely .radek-s-tlacitky button { padding: 6px 9px; }
+.prijem .prijem-panely :is(.napoveda, .stav-panelu, .upozorneni) { font-size: .82rem; margin-bottom: 6px; }
+.panel-prace-zakazky .mrizka { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+@media (max-width: 1100px) {
+  .prijem-panely { grid-template-columns: minmax(0, 1fr); }
+}
 .udaje-navic { margin-block: .5rem; }
 .udaje-navic > summary { cursor: pointer; font-weight: 600; }
 .udaje-navic[open] > summary { margin-bottom: .65rem; }

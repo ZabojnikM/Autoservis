@@ -450,6 +450,7 @@ používané moduly starého systému (zakázky, sklad, faktury + vyúčtování
 | 2026-12-11 | Návrh 11, etapa 6 (větev `navrh-11`, #268). Formuláře ze seznamů a karet (nové záznamy, úpravy, úhrada, Import LKQ, Příjem, PIN) jsou stránky místo oken; Zrušit, Esc a uložení úprav vrací tam, odkud se formulář otevřel. Tlačítko Nová zakázka je z detailů zakázek skryté jen u otevřené zakázky. Ostatní vstupy do formuláře zůstávají. |
 | 2026-12-11 | Návrh 11 (#269). Menší vysvětlivky vlevo, stránky přidání a úprav zakázky začínají obsahem, hledání přímo v seznamech a cenících. Přehled kláves je pod otazníkem v horní liště. |
 | 2026-12-11 | [#271](https://github.com/ZabojnikM/Autoservis/issues/271): návrat zachová stav seznamu, formulář zakázky ukazuje nejdřív běžné údaje, výběr materiálu drží položky a množství po zdrojích. Karty a seznamy zvýrazňují hlavní údaje. Nastavení má čtyři sekce a obsahuje nabídku pro Windows. |
+| 2026-12-12 | [#273](https://github.com/ZabojnikM/Autoservis/issues/273): nová a upravovaná zakázka zobrazují všechna pole bez rozbalování. Stejně vysoké panely jsou vedle sebe a Zakázka je uprostřed. |
 
 ## Zdroje průzkumu
 

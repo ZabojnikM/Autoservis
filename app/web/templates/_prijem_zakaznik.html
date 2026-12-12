@@ -33,11 +33,7 @@
     {{ pole('k_telefon', 'Telefon', hz, typ='tel') }}
     {{ pole('k_email', 'E-mail', hz, typ='email') }}
   </div>
-  {% if not panel_majitele %}
-    <details class="udaje-navic"{% if chyba or (not zakaznik and hz.get('k_nazev')) %} open{% endif %}>
-    <summary>Adresa a údaje pro fakturaci</summary>
-    {{ pole('k_ulice', 'Ulice', hz) }}
-  {% endif %}
+  {% if not panel_majitele %}{{ pole('k_ulice', 'Ulice', hz) }}{% endif %}
   <div class="mrizka mrizka-psc">
     {{ pole('k_psc', 'PSČ', hz) }}
     {{ pole('k_mesto', 'Město', hz) }}
@@ -51,5 +47,5 @@
             onclick="nactiZAres(this, 'k_')">Načíst podle IČO</button>
   </div>
   {{ pole('k_dic', 'DIČ', hz) }}
-  {% if panel_majitele %}{{ stav_zakaznika }}{% else %}</details>{% endif %}
+  {% if panel_majitele %}{{ stav_zakaznika }}{% endif %}
 </fieldset>
