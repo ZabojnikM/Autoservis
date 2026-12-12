@@ -54,7 +54,7 @@
       </div>
       {{ textove_pole('pozadavek', 'Požadavek / závada', hodnoty, radky=4) }}
       {{ textove_pole('poznamka', 'Interní poznámka', hodnoty, radky=2) }}
-      <p class="tlumene napoveda">V popisu Enter = nový řádek, Tab = další pole.</p>
+      {% if zakazka %}<p class="tlumene napoveda">V popisu Enter = nový řádek, Tab = další pole.</p>{% endif %}
     </fieldset>
 
     {% include "_prijem_zakaznik.html" %}

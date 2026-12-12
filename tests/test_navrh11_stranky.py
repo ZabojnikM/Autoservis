@@ -45,16 +45,23 @@ def test_detail_zakazky_bez_oken(session):
 def test_detail_zakazky_skupina_uzavrit(session):
     z = _zakazka(session)
     klient = TestClient(app)
-    assert ">Uzavřít<" not in _akce(klient.get(f"/zakazky/{z.id}").text)
+    bez_polozek = _akce(klient.get(f"/zakazky/{z.id}").text)
+    assert ">Uzavřít zakázku<" in bez_polozek and ">Bez dokladu<" in bez_polozek
+    assert ">Faktura<" not in bez_polozek and ">Vyúčtování<" not in bez_polozek
 
     polozky.pridej_rucne(session, z.id, {"typ": "prace", "nazev": "Diagnostika", "cena": "500", "mnozstvi": "1"})
     akce = _akce(klient.get(f"/zakazky/{z.id}").text)
     zpet = akce.index('href="/zakazky" role="button" class="zpet">Zpět</a>')
-    nadpis = akce.index('class="nadpis-akci">Uzavřít</p>')
+    nadpis = akce.index(">Uzavřít zakázku<")
     faktura = akce.index(f'href="/zakazky/{z.id}/vystavit?typ=faktura" role="button" class="secondary">Faktura</a>')
     vyuctovani = akce.index(f'href="/zakazky/{z.id}/vystavit?typ=vyuctovani" role="button" class="secondary">Vyúčtování</a>')
-    material = akce.index(">Přidat materiál<")
-    assert zpet < nadpis < faktura < vyuctovani < material
+    material = akce.index(">Materiál<")
+    prace = akce.index(">Práce<")
+    zakazka = akce.index(">Zakázka<")
+    upravit = akce.index(">Upravit zakázku<")
+    tisk = akce.index(">Tisk<")
+    bez_dokladu = akce.index(">Bez dokladu<")
+    assert zpet < material < prace < zakazka < upravit < tisk < nadpis < faktura < vyuctovani < bez_dokladu
 
 
 def test_stranka_z_ceniku_rozlozeni(session):

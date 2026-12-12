@@ -7,7 +7,7 @@
   <input type="hidden" name="zakaznik_id" value="{{ zakaznik.id if zakaznik else '' }}">
   <input type="hidden" name="panel_zakaznika" value="1">
   <div class="radek-s-tlacitky">
-    <label class="roztahnout">Firma (příjmení a jméno)
+    <label class="roztahnout">Jméno nebo firma
       <input type="text" name="k_nazev" value="{{ hz.get('k_nazev') or '' }}" autocomplete="off">
     </label>
     <button type="button" tabindex="-1" class="maly outline"
@@ -25,7 +25,7 @@
         <label class="inline"><input type="checkbox" name="jako_novy" value="1" {% if hz.get('jako_novy') %}checked{% endif %}>
           Uložit jako nového zákazníka</label></p>
     {% elif not panel_majitele %}
-      <p class="tlumene stav-panelu">Nový zákazník – nebo nechte prázdné (bez zákazníka).</p>
+      <p class="tlumene stav-panelu mimo-novou-zakazku">Nový zákazník – nebo nechte prázdné (bez zákazníka).</p>
     {% endif %}
   {% endset %}
   {% if not panel_majitele %}{{ stav_zakaznika }}{% endif %}

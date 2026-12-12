@@ -10,7 +10,7 @@
 {% set ukaz_mj = typ_okna == 'prace' %}
 {# #102, #113: počet použití materiálu na zakázkách a oddělovací řádek před méně používanými díly #}
 {% set s_pouzitim = pouziti is defined %}
-{% if nalezene and nejpouzivanejsi %}<p class="nadpis-nejpouzivanejsi">Nejpoužívanější díly – od nejčastěji použitého</p>{% endif %}
+{% if nalezene and nejpouzivanejsi %}<p class="nadpis-nejpouzivanejsi">Nejpoužívanější díly</p>{% endif %}
 <div class="vysledky-ceniku">
 {% if nalezene %}
 <table class="vyber-cenik striped vyber-{{ typ_okna or 'vse' }}">

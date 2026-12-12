@@ -6,9 +6,9 @@
 }
 
 .zrusit {
-  --pozadi-tlacitka: #b91c1c;
-  --pozadi-tlacitka-hover: #991b1b;
-  --ramecek-tlacitka: #dd7777;
+  --pozadi-tlacitka: #525960;
+  --pozadi-tlacitka-hover: #40474e;
+  --ramecek-tlacitka: #a7afb6;
 }
 
 :is(.zpet, .zrusit):is(a[role=button], button) {

@@ -11,9 +11,8 @@
 </div>
 
 {{ zacatek_formulare(akce_url|s_navratem(navrat), 'formular-zakaznika', 'uzky') }}
-  <fieldset class="panel">
-    <legend>Zákazník</legend>
-    {{ pole('nazev', 'Jméno a příjmení / název firmy', hodnoty, povinne=True, extra='autofocus') }}
+  <fieldset class="panel" aria-label="Údaje zákazníka">
+    {{ pole('nazev', 'Jméno nebo firma', hodnoty, povinne=True, extra='autofocus') }}
     <div class="mrizka">
       {{ pole('telefon', 'Telefon', hodnoty, typ='tel') }}
       {{ pole('email', 'E-mail', hodnoty, typ='email') }}
