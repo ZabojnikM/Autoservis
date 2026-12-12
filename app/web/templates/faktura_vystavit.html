@@ -30,13 +30,13 @@
 <p class="upozorneni-ram">Zakázka nemá zákazníka – vyberte odběratele faktury, nebo ho vyplňte (uloží se jako nový zákazník).</p>
 {% endif %}
 
-{{ zacatek_formulare(url, 'formular-dokladu', 'stredni') }}
+{{ zacatek_formulare(url, 'formular-dokladu') }}
   <dl class="panel prehled-vystaveni">
     <div><dt>Odběratel</dt><dd data-prehled-dokladu="odb_nazev">{{ hodnoty.get('odb_nazev') or 'Bez odběratele' }}</dd></div>
     <div><dt>Vozidlo</dt><dd data-prehled-vozidla>{{ spz_dokladu or 'Bez vozidla' }}</dd></div>
     <div><dt>Celkem</dt><dd><strong>{{ rek.celkem|penize }} {{ nast.mena }}</strong></dd></div>
   </dl>
-  <div class="uprava-panely">
+  <div class="uprava-panely panely-dokladu">
     <fieldset class="panel">
       <legend>Doklad</legend>
       {# #55: typ dokladu se volí tlačítkem v detailu zakázky, tady se už nepřepíná #}
@@ -86,10 +86,8 @@
     </fieldset>
 
     {# #208: odběratel a vozidlo dokladu – předvyplněné ze zakázky, jdou změnit jen pro tento doklad #}
-    <div class="panely-sloupec">
     {% include "_doklad_odberatel.html" %}
     {% include "_doklad_vozidlo.html" %}
-    </div>
   </div>
   <p class="tlumene napoveda">Po vystavení se zakázka zavře. Doklad už nejde měnit – při chybě se smaže a vystaví znovu.</p>
 </form>

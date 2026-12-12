@@ -458,6 +458,7 @@ používané moduly starého systému (zakázky, sklad, faktury + vyúčtování
 | 2026-12-12 | [#275](https://github.com/ZabojnikM/Autoservis/issues/275): verze databáze a číslovaný převod stavů zakázek. Návrat na starší program podporuje obnovu z původní zálohy a před ní chrání novější data další zálohou (#224, #229). |
 | 2026-12-12 | [#275](https://github.com/ZabojnikM/Autoservis/issues/275): zjednodušené formuláře a jejich testy. Karta ceníku a řádek zakázky se při společné úpravě ukládají najednou. Pico.css a HTMX se načítají z Autoservisu (#221). |
 | 2026-12-12 | [#279](https://github.com/ZabojnikM/Autoservis/issues/279): přidávání materiálu a práce má sjednocené seznamy a hledání. Historie je pod údaji o vozidle, návrat z detailu zachovává původní stránku. Bloky Nastavení mají stejnou šířku. |
+| 2026-12-12 | [#281](https://github.com/ZabojnikM/Autoservis/issues/281), [#282](https://github.com/ZabojnikM/Autoservis/issues/282), [#283](https://github.com/ZabojnikM/Autoservis/issues/283): jednotné tlačítko Zpět, červené Zrušit, výraznější nadpisy v levém sloupci a tři stejně velké panely při vystavení faktury a vyúčtování. |
 
 ## Zdroje průzkumu
 

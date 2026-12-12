@@ -7,6 +7,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', path='tisk.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='tlacitka.css') }}?v={{ css_verze() }}" media="screen">
   <style>
     @page { size: A4; margin: 14mm 14mm 16mm; }
     * { box-sizing: border-box; }
@@ -56,7 +57,7 @@
 {% if not request.query_params.get('tisk') %}
 <div class="lista">
   <button type="button" class="tlacitko-tisk" onclick="window.print()">Tisk</button>
-  <a href="{% block zpet %}/{% endblock %}">← zpět</a>
+  <a href="{% block zpet %}/{% endblock %}" class="zpet" role="button">Zpět</a>
 </div>
 {% endif %}
 <div class="list">

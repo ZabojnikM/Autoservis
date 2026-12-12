@@ -15,7 +15,7 @@
   {% for k, v in par.items() %}<input type="hidden" name="p_{{ k }}" value="{{ v }}">{% endfor %}
   {% if filtr %}{% for k, v in filtr.parametry().items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endif %}
   <button type="submit" {% if not plan.provede_se %}disabled{% endif %}>Provést</button>
-  <a href="{{ zpet }}" role="button" class="secondary outline zpet" title="Zpět bez uložení změn">Zpět</a>
+  <a href="{{ zpet }}" role="button" class="zpet" title="Zpět bez uložení změn">Zpět</a>
 </form>
 
 {% if plan.provede_se %}

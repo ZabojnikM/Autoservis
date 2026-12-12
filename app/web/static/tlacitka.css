@@ -1,0 +1,52 @@
+/* Akce Zpět a Zrušit v aplikaci i v náhledech před tiskem. */
+.zpet {
+  --pozadi-tlacitka: #284452;
+  --pozadi-tlacitka-hover: #395360;
+  --ramecek-tlacitka: #8299a3;
+}
+
+.zrusit {
+  --pozadi-tlacitka: #b91c1c;
+  --pozadi-tlacitka-hover: #991b1b;
+  --ramecek-tlacitka: #dd7777;
+}
+
+:is(.zpet, .zrusit):is(a[role=button], button) {
+  background: var(--pozadi-tlacitka);
+  color: #fff;
+  border: 1px solid var(--ramecek-tlacitka);
+  border-radius: 4px;
+  box-shadow: none;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+:is(.zpet, .zrusit):is(a[role=button], button):is(:hover, :focus-visible) {
+  background: var(--pozadi-tlacitka-hover);
+  color: #fff;
+  border-color: var(--ramecek-tlacitka);
+}
+
+:is(.zpet, .zrusit):is(a[role=button], button):focus-visible {
+  outline: 2px solid var(--akcent, #0d687a);
+  outline-offset: 2px;
+}
+
+.zpet:is(a[role=button], button) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  min-height: 38px;
+  padding: 6px 8px;
+  font: 600 15px/1.25 "Segoe UI", system-ui, sans-serif;
+  vertical-align: middle;
+}
+
+.zpet::before {
+  content: "‹";
+  content: "‹" / "";
+  font-size: 20px;
+  line-height: 1;
+}

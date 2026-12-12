@@ -49,7 +49,7 @@ def test_detail_zakazky_skupina_uzavrit(session):
 
     polozky.pridej_rucne(session, z.id, {"typ": "prace", "nazev": "Diagnostika", "cena": "500", "mnozstvi": "1"})
     akce = _akce(klient.get(f"/zakazky/{z.id}").text)
-    zpet = akce.index('href="/zakazky" role="button" class="zpet zpet-zakazka">Zpět</a>')
+    zpet = akce.index('href="/zakazky" role="button" class="zpet">Zpět</a>')
     nadpis = akce.index('class="nadpis-akci">Uzavřít</p>')
     faktura = akce.index(f'href="/zakazky/{z.id}/vystavit?typ=faktura" role="button" class="secondary">Faktura</a>')
     vyuctovani = akce.index(f'href="/zakazky/{z.id}/vystavit?typ=vyuctovani" role="button" class="secondary">Vyúčtování</a>')
@@ -151,7 +151,7 @@ def test_nova_polozka_a_uprava_jako_stranka_vraci_na_zakazku(session):
     klient = TestClient(app)
     formular = klient.get(f"/zakazky/{z.id}/polozky/nova", params={"typ": "prace"}).text
     assert "<html" in formular and "data-zavrit-okno" not in formular
-    assert re.search(rf'<a href="/zakazky/{z.id}#polozky-prace" class="zpet" role="button" data-esc data-hlidat-zmeny>Zrušit</a>',
+    assert re.search(rf'<a href="/zakazky/{z.id}#polozky-prace" class="zrusit" role="button" data-esc data-hlidat-zmeny>Zrušit</a>',
                      formular)
     r = klient.post(f"/zakazky/{z.id}/polozky", data={"typ": "prace", "nazev": "Seřízení TEST", "cena": "300",
                                                       "mnozstvi": "1", "jednotka": "úkon"}, follow_redirects=False)
@@ -164,7 +164,7 @@ def test_vystaveni_dokladu_stranka_vrati_na_zakazku(session):
     polozky.pridej_rucne(session, z.id, {"typ": "prace", "nazev": "Diagnostika", "cena": "500", "mnozstvi": "1"})
     klient = TestClient(app)
     formular = klient.get(f"/zakazky/{z.id}/vystavit", params={"typ": "vyuctovani"}).text
-    assert "<html" in formular and f'href="/zakazky/{z.id}" class="zpet" role="button" data-esc' in formular
+    assert "<html" in formular and f'href="/zakazky/{z.id}" class="zrusit" role="button" data-esc data-hlidat-zmeny>Zrušit</a>' in formular
     r = klient.post(f"/zakazky/{z.id}/vystavit", data={"typ": "vyuctovani", "uhrazeno_ihned": "1"},
                     follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == f"/zakazky/{z.id}"

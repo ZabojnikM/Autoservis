@@ -4,7 +4,7 @@
 {% set doklad = zakazka.platna_faktura %}
 {% set lze_menit = zakazka.je_otevrena and not doklad %}
 {% block akce %}
-  {{ zpet_z_detailu(request, navrat, '/zakazky', 'Zpět', trida='zpet-zakazka') }}
+  {{ zpet_z_detailu(request, navrat, '/zakazky', 'Zpět') }}
   {% if doklad %}
     <a href="{{ ('/faktury/' ~ doklad.id)|s_navratem(url_s(request)) }}" role="button">{{ doklad.nazev_typu }} {{ doklad.cislo }}</a>
   {% elif zakazka.polozky %}
