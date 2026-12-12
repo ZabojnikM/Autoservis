@@ -23,7 +23,7 @@ def _akce(html):
 
 
 def _zrusit(html):
-    return re.search(r'<a href="([^"]*)" class="zpet" role="button" data-esc data-hlidat-zmeny>Zrušit</a>', _akce(html)).group(1)
+    return re.search(r'<a href="([^"]*)" class="zrusit" role="button" data-esc data-hlidat-zmeny>Zrušit</a>', _akce(html)).group(1)
 
 
 def test_seznamy_a_karty_otviraji_formulare_jako_stranky(session):

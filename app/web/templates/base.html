@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="{{ url_for('static', path='vendor/pico-2.0.6.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='app.css') }}?v={{ css_verze() }}">
   <link rel="stylesheet" href="{{ url_for('static', path='tisk.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', path='tlacitka.css') }}?v={{ css_verze() }}" media="screen">
   <script src="{{ url_for('static', path='vendor/htmx-2.0.4.min.js') }}" defer></script>
 </head>
 <body>
@@ -80,7 +81,7 @@
     <article>
       <div class="hlavicka-napovedy">
         <h2>Klávesy</h2>
-        <button type="button" class="zpet maly" onclick="this.closest('dialog').close()" title="Zavřít (Esc)">✕ Zavřít</button>
+        <button type="button" class="zavrit-okno maly" onclick="this.closest('dialog').close()" title="Zavřít (Esc)">✕ Zavřít</button>
       </div>
       <table class="striped">
         <tbody></tbody>

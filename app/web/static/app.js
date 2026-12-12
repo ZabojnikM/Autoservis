@@ -40,6 +40,10 @@ function potvrd(text, {ano = "Ano", ne = "Zrušit", nebezpecne = false} = {}) {
   const bAno = d.querySelector(".potvrzeni-ano"), bNe = d.querySelector(".potvrzeni-ne");
   bAno.textContent = ano; bAno.classList.toggle("nebezpecne", nebezpecne);
   bNe.hidden = ne === null; bNe.textContent = ne || "";
+  const zrusit = ne === "Zrušit";
+  bNe.classList.toggle("zrusit", zrusit);
+  bNe.classList.toggle("secondary", !zrusit);
+  bNe.classList.toggle("outline", !zrusit);
   return new Promise((hotovo) => {
     const konec = (vysledek) => { d.close(); bAno.onclick = bNe.onclick = d.oncancel = null; hotovo(vysledek); };
     bAno.onclick = () => konec(true);

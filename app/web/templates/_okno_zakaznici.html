@@ -2,7 +2,7 @@
    #120: řádky na jeden řádek jako v Databázi vozidel; Vozidla = počet a první SPZ, všechny SPZ v bublině. #}
 <header class="okno-hlavicka">
   <h3>Databáze zákazníků</h3>
-  <button type="button" class="zpet maly" onclick="document.getElementById('okno-databaze').close()">✕ Zavřít</button>
+  <button type="button" class="zavrit-okno maly" onclick="document.getElementById('okno-databaze').close()">✕ Zavřít</button>
 </header>
 <input type="search" name="q" value="{{ q }}" placeholder="Filtr: jméno, telefon, e-mail, IČO, město…" autofocus autocomplete="off"
        hx-get="/zakaznici/okno" hx-trigger="input changed delay:300ms, search" hx-include="this"

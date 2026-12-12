@@ -35,10 +35,10 @@
 {%- endmacro %}
 
 {# Návrat z karty drží původní stránku včetně hledání, řádku nebo záložky. #}
-{% macro zpet_z_detailu(request, navrat, seznam, popisek='Zpět', trida='') -%}
+{% macro zpet_z_detailu(request, navrat, seznam, popisek='Zpět') -%}
   {%- set cil = cil_zpet_z_detailu(navrat, request.url.path, seznam) -%}
   {%- set cesta = cil.split('?', 1)[0].split('#', 1)[0] -%}
-<a href="{{ cil }}" role="button" class="zpet{% if trida %} {{ trida }}{% endif %}">{{ popisek if cesta == seznam else 'Zpět' }}</a>
+<a href="{{ cil }}" role="button" class="zpet">{{ popisek if cesta == seznam else 'Zpět' }}</a>
 {%- endmacro %}
 
 {% macro zacatek_formulare(akce, id, trida='') -%}
@@ -52,7 +52,7 @@
    dalsi = i „Uložit a další“ (nová položka ceníku) – obě ukládací akce u sebe, Zrušit oddělené (#49).
    Návrh 11 (#261): Zrušit / Zpět nahoře, pod čarou hlavní akce. #}
   {# Návrh 11 (#263): stránka místo okna – Zrušit (i Esc z pole, při změnách se zeptá) vrátí na `zpet` #}
-  <a href="{{ zpet }}" class="zpet" role="button" data-esc data-hlidat-zmeny>Zrušit</a>
+  <a href="{{ zpet }}" class="zrusit" role="button" data-esc data-hlidat-zmeny>Zrušit</a>
   <hr>
   <button type="submit" form="{{ id }}" {% if zakazano %}disabled title="{{ zakazano }}"{% endif %}>{{ ok }}</button>
   {% if dalsi %}<button type="submit" form="{{ id }}" name="dalsi" value="1" class="secondary">Uložit a další</button>{% endif %}

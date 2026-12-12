@@ -394,6 +394,11 @@ def test_okno_vystaveni_vyber_odberatele_a_vozidla_web(session, zakazka):
     assert 'name="zakaznik_id" value="%d"' % zakazka.zakaznik_id in okno and "Zákazník z databáze" in okno
     assert 'name="vozidlo_id" value="%d"' % zakazka.vozidlo_id in okno and 'value="1AB2345"' in okno
 
+    vyuctovani = klient.get(f"/zakazky/{zakazka.id}/vystavit?typ=vyuctovani").text
+    for formular in (okno, vyuctovani):
+        panely = formular.split('class="uprava-panely panely-dokladu">', 1)[1]
+        assert panely.index("<legend>Doklad</legend>") < panely.index("<legend>Odběratel</legend>") < panely.index("<legend>Vozidlo</legend>")
+
     # okno zákazníků vkládá do panelu odběratele, vložení vyplní údaje
     assert 'hx-get="/doklad/odberatel"' in klient.get("/zakaznici/okno?cil=doklad&q=Platce").text
     panel = klient.get(f"/doklad/odberatel?vybrat_id={platce.id}&typ=faktura").text
