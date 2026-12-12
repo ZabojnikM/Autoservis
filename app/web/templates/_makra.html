@@ -34,6 +34,13 @@
 </label>
 {%- endmacro %}
 
+{# Návrat z karty drží původní stránku včetně hledání, řádku nebo záložky. #}
+{% macro zpet_z_detailu(request, navrat, seznam, popisek='Zpět', trida='') -%}
+  {%- set cil = cil_zpet_z_detailu(navrat, request.url.path, seznam) -%}
+  {%- set cesta = cil.split('?', 1)[0].split('#', 1)[0] -%}
+<a href="{{ cil }}" role="button" class="zpet{% if trida %} {{ trida }}{% endif %}">{{ popisek if cesta == seznam else 'Zpět' }}</a>
+{%- endmacro %}
+
 {% macro zacatek_formulare(akce, id, trida='') -%}
 {# Uzavřít </form> v šabloně. #}
 <form method="post" action="{{ akce }}" class="formular prijem enter-dalsi {{ trida }}" id="{{ id }}">
@@ -198,7 +205,7 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
 </button>
 {%- endmacro %}
 
-{% macro tabulka_zakazek(zakazky, ukaz_vozidlo=True, ukaz_zakaznika=True, stranka=None) -%}
+{% macro tabulka_zakazek(zakazky, ukaz_vozidlo=True, ukaz_zakaznika=True, stranka=None, navrat=None) -%}
 {% if zakazky %}
 <div class="overflow-auto">
 <table class="striped klik-otevre seznam-zakazek">
@@ -217,7 +224,7 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
   </tr></thead>
   <tbody>
   {% for z in zakazky %}
-    {% set detail = odkaz_na_detail(request, z.id, stranka) if stranka else '/zakazky/' ~ z.id %}
+    {% set detail = odkaz_na_detail(request, z.id, stranka) if stranka else ('/zakazky/' ~ z.id)|s_navratem(navrat) %}
     <tr data-otevrit="{{ detail }}"{% if stranka %} id="radek-{{ z.id }}"{% endif %} {% if z.je_otevrena %}data-upravit="/zakazky/{{ z.id }}/upravit"{% endif %}
         title="Klik otevře zakázku">
       <td class="hlavni"><a href="{{ detail }}">{{ z.cislo }}</a></td>

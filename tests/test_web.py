@@ -81,7 +81,7 @@ def test_seznamy_jeden_klik_bez_uprav_v_radku():
     zakazky = client.get("/zakazky").text
     assert "klik-otevre" in zakazky and f'data-otevrit="{loc}?zpet=' in zakazky
     assert "upravit-radek" not in zakazky and "akce-radku" not in zakazky
-    assert f'href="/zakazky/{zid}/upravit" role="button"' in client.get(loc).text
+    assert f'href="/zakazky/{zid}/upravit?zpet=/zakazky/{zid}" role="button"' in client.get(loc).text
     # vozidla a zákazníci: Upravit v řádku není (upravuje se z detailu)
     for url in ["/vozidla", "/zakaznici"]:
         text = client.get(url).text
@@ -218,7 +218,7 @@ def test_ovladani_sipkami_znacky_v_sablonach():
     # #206: Esc na detailu = tlačítko Zpět na seznam
     assert 'e.key === "Escape"' in detail and ".akce a.zpet" in detail
     assert "zpět na seznam zakázek" in detail
-    vid = re.search(r'href="/vozidla/(\d+)"', detail).group(1)
+    vid = re.search(r'href="/vozidla/(\d+)(?=\?zpet=|")', detail).group(1)
     karta = _se_skriptem(client.get(f"/vozidla/{vid}").text)
     assert 'href="/vozidla" role="button" class="zpet"' in karta
     assert "RADKY_NAPOVEDY.karta" in karta

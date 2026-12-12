@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% from "_makra.html" import stav, spz, tlacitko_smazat, adresa, kopirovat %}
+{% from "_makra.html" import stav, spz, tlacitko_smazat, adresa, kopirovat, zpet_z_detailu %}
 {% block title %}Zakázka {{ zakazka.cislo }}{% endblock %}
 {% set doklad = zakazka.platna_faktura %}
 {% set lze_menit = zakazka.je_otevrena and not doklad %}
 {% block akce %}
-  <a href="{{ navrat|zpet_na_seznam('/zakazky') }}" role="button" class="zpet zpet-zakazka">Zpět</a>
+  {{ zpet_z_detailu(request, navrat, '/zakazky', 'Zpět', trida='zpet-zakazka') }}
   {% if doklad %}
-    <a href="/faktury/{{ doklad.id }}" role="button">{{ doklad.nazev_typu }} {{ doklad.cislo }}</a>
+    <a href="{{ ('/faktury/' ~ doklad.id)|s_navratem(url_s(request)) }}" role="button">{{ doklad.nazev_typu }} {{ doklad.cislo }}</a>
   {% elif zakazka.polozky %}
     <hr>
     <p class="nadpis-akci">Uzavřít</p>
@@ -36,12 +36,14 @@
     {% if zakazka.je_otevrena %}
     <form method="post" action="/zakazky/{{ zakazka.id }}/stav" class="prepinac-stavu"
           data-potvrdit="Zavřít zakázku {{ zakazka.cislo }} bez dokladu (např. záruka)?&#10;&#10;Nebude vyúčtovaná, zmizí z otevřených zakázek a dostane označení „bez dokladu“." data-potvrdit-ano="Zavřít bez dokladu">
+      <input type="hidden" name="zpet" value="{{ url_s(request) }}">
       <input type="hidden" name="stav" value="zavrena"><input type="hidden" name="bez_dokladu" value="1">
       <button type="submit" class="stav-tlacitko secondary">Zavřít bez dokladu</button>
     </form>
     <p class="napoveda-stavu tlumene">Vystavením faktury nebo vyúčtování se zakázka zavře sama.</p>
     {% else %}
     <form method="post" action="/zakazky/{{ zakazka.id }}/stav" class="prepinac-stavu">
+      <input type="hidden" name="zpet" value="{{ url_s(request) }}">
       <input type="hidden" name="stav" value="otevrena">
       <button type="submit" class="stav-tlacitko secondary">Znovu otevřít</button>
     </form>
@@ -50,7 +52,7 @@
   </div>
   {% endif %}
   <hr>
-  {% if not doklad %}<a href="/zakazky/{{ zakazka.id }}/upravit" role="button" class="secondary">Upravit zakázku</a>{% endif %}
+  {% if not doklad %}<a href="{{ ('/zakazky/%d/upravit' % zakazka.id)|s_navratem(url_s(request)) }}" role="button" class="secondary">Upravit zakázku</a>{% endif %}
   <a href="/zakazky/{{ zakazka.id }}/tisk?tisk=1" role="button" class="secondary outline tlacitko-tisk" target="_blank"
      title="Zakázkový list A4 – tisk nebo uložení do PDF">Tisk</a>
   {% if not zakazka.je_otevrena %}
@@ -78,7 +80,7 @@
     <h2 class="titulek-panelu">Vozidlo</h2>
     {% set v = zakazka.vozidlo %}
     {% if v %}
-    <p class="hlavni-udaj"><a href="/vozidla/{{ v.id }}">{{ spz(v.spz) }}</a>
+    <p class="hlavni-udaj"><a href="{{ ('/vozidla/' ~ v.id)|s_navratem(url_s(request)) }}">{{ spz(v.spz) }}</a>
       {% if v.znacka or v.model %}{{ v.popis }}{% endif %}</p>
     <dl>
       {% if v.vin %}<dt>VIN</dt><dd class="vin-zakazky">{{ kopirovat(v.vin) }}<span>{{ v.vin }}</span></dd>{% endif %}
@@ -89,14 +91,14 @@
     </dl>
     {% else %}
     {# zakázka bez vozidla (#50) – vozidlo jde doplnit v úpravě zakázky, dokud nemá doklad #}
-    <p class="prazdny-udaj">Bez vozidla{% if not doklad %} · <a href="/zakazky/{{ zakazka.id }}/upravit">Doplnit</a>{% endif %}</p>
+    <p class="prazdny-udaj">Bez vozidla{% if not doklad %} · <a href="{{ ('/zakazky/%d/upravit' % zakazka.id)|s_navratem(url_s(request)) }}">Doplnit</a>{% endif %}</p>
     {% endif %}
   </section>
   <section class="panel">
     <h2 class="titulek-panelu">Zákazník</h2>
     {% set k = zakazka.zakaznik %}
     {% if k %}
-    <p class="hlavni-udaj"><a href="/zakaznici/{{ k.id }}">{{ k.nazev }}</a></p>
+    <p class="hlavni-udaj"><a href="{{ ('/zakaznici/' ~ k.id)|s_navratem(url_s(request)) }}">{{ k.nazev }}</a></p>
     <dl>
       {% if k.telefon %}<dt>Telefon</dt><dd><a href="tel:{{ k.telefon }}">{{ k.telefon }}</a></dd>{% endif %}
       {% if k.email %}<dt>E-mail</dt><dd>{{ k.email }}</dd>{% endif %}
@@ -105,7 +107,7 @@
     </dl>
     {% else %}
     <p class="hlavni-udaj bez-zakaznika">Bez zákazníka</p>
-    {% if not doklad %}<p class="neni-tisk"><a href="/zakazky/{{ zakazka.id }}/upravit">Doplnit zákazníka</a></p>{% endif %}
+    {% if not doklad %}<p class="neni-tisk"><a href="{{ ('/zakazky/%d/upravit' % zakazka.id)|s_navratem(url_s(request)) }}">Doplnit zákazníka</a></p>{% endif %}
     {% endif %}
   </section>
   <section class="panel">
@@ -119,7 +121,7 @@
   <section class="panel pozadavek">
     <h2 class="titulek-panelu">Požadavek zákazníka / popis závady</h2>
     {% if zakazka.pozadavek %}<p class="zachovat-radky">{{ zakazka.pozadavek }}</p>
-    {% else %}<p class="prazdny-udaj">Nevyplněno{% if not doklad %} · <a href="/zakazky/{{ zakazka.id }}/upravit">Doplnit</a>{% endif %}</p>{% endif %}
+    {% else %}<p class="prazdny-udaj">Nevyplněno{% if not doklad %} · <a href="{{ ('/zakazky/%d/upravit' % zakazka.id)|s_navratem(url_s(request)) }}">Doplnit</a>{% endif %}</p>{% endif %}
     {# interní poznámka zvlášť a odlišeně – nepatří k požadavku zákazníka a netiskne se (#40) #}
     {% if zakazka.poznamka %}<div class="interni-poznamka neni-tisk"><span class="udaj-nazev">Interní poznámka</span>
       <p class="zachovat-radky">{{ zakazka.poznamka }}</p></div>{% endif %}
@@ -228,8 +230,8 @@
   <thead><tr><th>Číslo</th><th>Druh</th><th>Vystaveno</th><th>Splatnost</th><th class="cislo">Celkem</th></tr></thead>
   <tbody>
   {% for f in doklady %}
-    <tr data-otevrit="/faktury/{{ f.id }}" title="Klik otevře doklad">
-      <td><a href="/faktury/{{ f.id }}"><strong>{{ f.cislo }}</strong></a>{% if f.stornovano %} <span class="stav-dokladu stav-dokladu-stornovano">Stornováno</span>{% endif %}</td>
+    <tr data-otevrit="{{ ('/faktury/' ~ f.id)|s_navratem(url_s(request)) }}" title="Klik otevře doklad">
+      <td><a href="{{ ('/faktury/' ~ f.id)|s_navratem(url_s(request)) }}"><strong>{{ f.cislo }}</strong></a>{% if f.stornovano %} <span class="stav-dokladu stav-dokladu-stornovano">Stornováno</span>{% endif %}</td>
       <td>{{ f.nazev_typu }}</td>
       <td>{{ f.datum_vystaveni|datum }}</td>
       <td>{% if f.typ == 'faktura' %}{{ f.datum_splatnosti|datum }}{% else %}{{ none|pomlcka }}{% endif %}</td>

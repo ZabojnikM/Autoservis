@@ -118,23 +118,42 @@ def _s_navratem(url: str, navrat) -> str:
     return f"{url}{'&' if '?' in url else '?'}zpet={quote(navrat, safe='/')}"
 
 
-def _odkaz_na_detail(request, id_radku: int, stranka, **filtry) -> str:
-    """Detail si nese stav seznamu včetně dávky, ve které je otevřený řádek."""
-    cil = f"{request.url.path}/{id_radku}"
+def _adresa_radku_v_seznamu(request, id_radku: int, stranka, **filtry) -> str:
+    """Adresa seznamu včetně výběru řádku a dávky, ve které byl načtený."""
     nacteno = stranka.do if stranka.do > VELIKOST_STRANKY else None
-    seznam = _url_s(request, od=None, vse_radky=None, nacteno=nacteno, vybrat=id_radku, **filtry)
-    return _s_navratem(cil, seznam)
+    return _url_s(request, od=None, vse_radky=None, nacteno=nacteno, vybrat=id_radku, **filtry)
 
 
-def _zpet_na_seznam(navrat: str | None, seznam: str) -> str:
-    """Detail se vrací výhradně do svého seznamu."""
-    if navrat and urlsplit(navrat).path == seznam:
+def _odkaz_na_detail(request, id_radku: int, stranka, **filtry) -> str:
+    cil = f"{request.url.path}/{id_radku}"
+    return _s_navratem(cil, _adresa_radku_v_seznamu(request, id_radku, stranka, **filtry))
+
+
+_EVIDENCE = {"zakazky", "vozidla", "zakaznici", "faktury", "prijem"}
+
+
+def _cil_zpet_z_detailu(navrat: str | None, aktualni: str, seznam: str) -> str:
+    """Přijme seznam, hledání nebo kartu v evidenci, ze které se otevřel detail."""
+    if not navrat:
+        return seznam
+    cesta = urlsplit(navrat).path
+    if cesta == aktualni:
+        return seznam
+    sekce, oddelovac, detail = cesta[1:].partition("/")
+    if cesta == "/hledat":
         return navrat
-    return seznam
+    if sekce not in _EVIDENCE:
+        return seznam
+    if not oddelovac:
+        return navrat
+    if sekce == "prijem":
+        return navrat if detail and "/" not in detail else seznam
+    return navrat if detail.isascii() and detail.isdecimal() else seznam
 
 
 templates.env.globals["odkaz_na_detail"] = _odkaz_na_detail
-templates.env.filters["zpet_na_seznam"] = _zpet_na_seznam
+templates.env.globals["adresa_radku_v_seznamu"] = _adresa_radku_v_seznamu
+templates.env.globals["cil_zpet_z_detailu"] = _cil_zpet_z_detailu
 templates.env.globals["url_s"] = _url_s
 templates.env.globals["velikost_stranky"] = VELIKOST_STRANKY
 templates.env.filters["s_navratem"] = _s_navratem

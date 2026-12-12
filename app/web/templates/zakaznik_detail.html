@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% from "_makra.html" import spz, stav, tlacitko_smazat, adresa, stk %}
+{% from "_makra.html" import spz, stav, tlacitko_smazat, adresa, stk, zpet_z_detailu %}
 {% block title %}{{ zakaznik.nazev }}{% endblock %}
 {% block akce %}
-  <a href="{{ navrat|zpet_na_seznam('/zakaznici') }}" role="button" class="zpet">Zpět na zákazníky</a>
+  {{ zpet_z_detailu(request, navrat, '/zakaznici', 'Zpět na zákazníky') }}
   <hr>
   {# nová zakázka na zákazníka bez výběru vozidla – vozidlo jde ve formuláři vybrat (Vybrat nabídne jeho vozidla), nebo nechat prázdné #}
   <a href="/zakazky/nova?zakaznik_id={{ zakaznik.id }}" role="button" data-formular>Nová zakázka</a>
@@ -49,9 +49,9 @@
 
 {# historie partnera: vozidla, zakázky, doklady #}
 <nav class="filtr-stavu">
-  <a href="?zalozka=vozidla" {% if zalozka == 'vozidla' %}aria-current="page"{% endif %}>Vozidla ({{ vozidla_zakaznika|length }})</a>
-  <a href="?zalozka=zakazky" {% if zalozka == 'zakazky' %}aria-current="page"{% endif %}>Zakázky ({{ zakazky|length }})</a>
-  <a href="?zalozka=doklady" {% if zalozka == 'doklady' %}aria-current="page"{% endif %}>Doklady ({{ doklady|length }})</a>
+  <a href="{{ url_s(request, zalozka='vozidla') }}" {% if zalozka == 'vozidla' %}aria-current="page"{% endif %}>Vozidla ({{ vozidla_zakaznika|length }})</a>
+  <a href="{{ url_s(request, zalozka='zakazky') }}" {% if zalozka == 'zakazky' %}aria-current="page"{% endif %}>Zakázky ({{ zakazky|length }})</a>
+  <a href="{{ url_s(request, zalozka='doklady') }}" {% if zalozka == 'doklady' %}aria-current="page"{% endif %}>Doklady ({{ doklady|length }})</a>
 </nav>
 
 {% if zalozka == 'vozidla' %}
@@ -62,13 +62,13 @@
     <tbody>
     {% for v in vozidla_zakaznika %}
       {% set posledni = v.zakazky|sort(attribute='datum_prijeti', reverse=True)|first %}
-      <tr data-otevrit="/vozidla/{{ v.id }}" title="Klik otevře vozidlo">
-        <td><a href="/vozidla/{{ v.id }}">{{ spz(v.spz) }}</a></td>
+      <tr data-otevrit="{{ ('/vozidla/' ~ v.id)|s_navratem(url_s(request)) }}" title="Klik otevře vozidlo">
+        <td><a href="{{ ('/vozidla/' ~ v.id)|s_navratem(url_s(request)) }}">{{ spz(v.spz) }}</a></td>
         <td>{% if v.znacka or v.model %}{{ v.popis }}{% endif %}</td>
         <td>{{ v.rok_vyroby or '' }}</td>
         <td class="tlumene">{{ v.vin or '' }}</td>
         <td class="sl-stk">{{ stk(v.termin_stk, v.stav_registru) }}</td>
-        <td>{% if posledni %}<a href="/zakazky/{{ posledni.id }}">{{ posledni.cislo }}</a> <span class="tlumene">{{ posledni.datum_prijeti|datum }}</span>{% endif %}</td>
+        <td>{% if posledni %}<a href="{{ ('/zakazky/' ~ posledni.id)|s_navratem(url_s(request)) }}">{{ posledni.cislo }}</a> <span class="tlumene">{{ posledni.datum_prijeti|datum }}</span>{% endif %}</td>
         <td class="neni-tisk"><a href="/zakazky/nova?vozidlo_id={{ v.id }}" class="maly" data-formular>+ zakázka</a></td>
       </tr>
     {% endfor %}
@@ -87,13 +87,13 @@
     <thead><tr><th>Číslo</th><th>Přijato</th><th>Vozidlo</th><th>Požadavek</th><th class="cislo">Celkem</th><th>Doklad</th><th>Stav</th></tr></thead>
     <tbody>
     {% for z in zakazky %}
-      <tr data-otevrit="/zakazky/{{ z.id }}" title="Klik otevře zakázku">
-        <td><a href="/zakazky/{{ z.id }}"><strong>{{ z.cislo }}</strong></a></td>
+      <tr data-otevrit="{{ ('/zakazky/' ~ z.id)|s_navratem(url_s(request)) }}" title="Klik otevře zakázku">
+        <td><a href="{{ ('/zakazky/' ~ z.id)|s_navratem(url_s(request)) }}"><strong>{{ z.cislo }}</strong></a></td>
         <td>{{ z.datum_prijeti|datum }}</td>
         <td>{% if z.vozidlo %}{{ spz(z.vozidlo.spz) }} <span class="tlumene">{% if z.vozidlo.znacka or z.vozidlo.model %}{{ z.vozidlo.popis }}{% endif %}</span>{% else %}<span class="tlumene">bez vozidla</span>{% endif %}</td>
         <td class="zkratit">{{ z.pozadavek }}</td>
         <td class="cislo">{{ soucty[z.id].celkem|penize }}</td>
-        <td>{% if z.platna_faktura %}<a href="/faktury/{{ z.platna_faktura.id }}">{{ z.platna_faktura.cislo }}</a>{% endif %}</td>
+        <td>{% if z.platna_faktura %}<a href="{{ ('/faktury/' ~ z.platna_faktura.id)|s_navratem(url_s(request)) }}">{{ z.platna_faktura.cislo }}</a>{% endif %}</td>
         <td>{{ stav(z) }}</td>
       </tr>
     {% endfor %}
@@ -113,13 +113,13 @@
       <th class="cislo">Celkem</th></tr></thead>
     <tbody>
     {% for f in doklady %}
-      <tr data-otevrit="/faktury/{{ f.id }}" title="Klik otevře doklad">
-        <td class="hlavni doklad-{{ f.typ }}"><a href="/faktury/{{ f.id }}">{{ f.cislo }}</a>
+      <tr data-otevrit="{{ ('/faktury/' ~ f.id)|s_navratem(url_s(request)) }}" title="Klik otevře doklad">
+        <td class="hlavni doklad-{{ f.typ }}"><a href="{{ ('/faktury/' ~ f.id)|s_navratem(url_s(request)) }}">{{ f.cislo }}</a>
           {% if f.typ == 'vyuctovani' %}<span class="tlumene">vyúčt.</span>{% endif %}
           {% if f.stornovano %}<span class="stav-dokladu stav-dokladu-stornovano">Stornováno</span>{% endif %}</td>
         <td>{{ f.datum_vystaveni|datum }}</td>
         <td>{% if f.typ == 'faktura' %}{{ f.datum_splatnosti|datum }}{% else %}<span class="tlumene">—</span>{% endif %}</td>
-        <td>{% if f.zakazka_id %}<a href="/zakazky/{{ f.zakazka_id }}">{{ f.cislo_zakazky or '' }}</a>{% endif %}</td>
+        <td>{% if f.zakazka_id %}<a href="{{ ('/zakazky/' ~ f.zakazka_id)|s_navratem(url_s(request)) }}">{{ f.cislo_zakazky or '' }}</a>{% endif %}</td>
         <td>{% if f.spz %}{{ spz(f.spz) }}{% endif %}</td>
         <td class="cislo">{{ f.celkem|penize }}</td>
       </tr>

@@ -87,7 +87,7 @@ def test_prijem_bez_zakaznika_a_doplneni_web():
                       follow_redirects=False).headers["location"].rsplit("/", 1)[1]
     r = client.post(f"{loc}/upravit", data={"pozadavek": "Bez majitele", "zakaznik_id": zid}, follow_redirects=True)
     assert "Pozdější Majitel" in r.text and f'href="{loc}/vystavit?typ=faktura"' in r.text
-    vid = re.search(r'href="/vozidla/(\d+)"', r.text).group(1)
+    vid = re.search(r'href="/vozidla/(\d+)(?=\?zpet=|")', r.text).group(1)
     assert "Pozdější Majitel" in client.get(f"/vozidla/{vid}").text  # vozidlu se přiřadil taky
     r = client.post(f"/vozidla/{vid}/upravit", data={"spz": "4DD4444", "zakaznik_id": "bez"}, follow_redirects=True)
     assert "Bez majitele" in r.text
@@ -282,7 +282,7 @@ def test_vyber_zakaznika_prochazeni():
 def test_detail_vozidla_zalozky_historie():
     loc = _zakazka_s_polozkou()  # práce Diagnostika 1000 Kč
     client.post(f"{loc}/polozky", data={"typ": "material", "nazev": "Žárovka H7", "mnozstvi": "2", "cena": "100"})
-    vid = re.search(r'href="/vozidla/(\d+)"', client.get(loc).text).group(1)
+    vid = re.search(r'href="/vozidla/(\d+)(?=\?zpet=|")', client.get(loc).text).group(1)
     r = client.get(f"/vozidla/{vid}")
     assert r.status_code == 200 and 'class="karta-vozidla-panely"' in r.text
     # vlevo Vozidlo (i technické údaje), vpravo Majitel a pod ním Termíny a historie
@@ -294,7 +294,7 @@ def test_detail_vozidla_zalozky_historie():
     assert 'class="hlavni-udaj hlavni-vozidla"' in karta and "<dl>" in karta
     assert "—" not in karta and "<dt>Barva</dt>" not in karta and "Doplnit údaje vozidla" in karta
     assert "Zakázky (1)" in r.text and "Práce (1)" in r.text and "Materiál (1)" in r.text
-    assert "Jana Dvořáková" in r.text and "Nejde startovat" in r.text and f'data-otevrit="{loc}"' in r.text
+    assert "Jana Dvořáková" in r.text and "Nejde startovat" in r.text and f'data-otevrit="{loc}?zpet=' in r.text
     prace = client.get(f"/vozidla/{vid}", params={"zalozka": "prace"}).text
     assert "Diagnostika" in prace and "Žárovka H7" not in prace
     material = client.get(f"/vozidla/{vid}", params={"zalozka": "material"}).text
@@ -304,7 +304,7 @@ def test_detail_vozidla_zalozky_historie():
 
 def test_detail_zakaznika_zalozky_historie():
     loc = _zakazka_s_polozkou()
-    zid = re.search(r'href="/zakaznici/(\d+)"', client.get(loc).text).group(1)
+    zid = re.search(r'href="/zakaznici/(\d+)(?=\?zpet=|")', client.get(loc).text).group(1)
     r = client.get(f"/zakaznici/{zid}")
     assert "Vozidla (1)" in r.text and "Zakázky (1)" in r.text and "Doklady (0)" in r.text
     # Nová zakázka na zákazníka bez výběru vozidla, bez tlačítek „Otevřít …“, tabulky otevírají jedním klikem
@@ -375,8 +375,8 @@ def test_detail_vozidla_a_zakaznika_sjednocene():
     poznámka v souhrnu, vozidla a zakázky na jednom řádku."""
     loc = _prijem(spz="6S66666", k_poznamka="Platí hotově").headers["location"].split("?")[0]
     detail = client.get(loc).text
-    vid = re.search(r'href="/vozidla/(\d+)"', detail).group(1)
-    kid = re.search(r'href="/zakaznici/(\d+)"', detail).group(1)
+    vid = re.search(r'href="/vozidla/(\d+)(?=\?zpet=|")', detail).group(1)
+    kid = re.search(r'href="/zakaznici/(\d+)(?=\?zpet=|")', detail).group(1)
     vozidlo = client.get(f"/vozidla/{vid}").text
     assert '<h1 class="nadpis-spz">6S66666</h1>' in vozidlo
     assert '<p class="hlavni-udaj hlavni-vozidla">Škoda Fabia</p>' in vozidlo
@@ -416,7 +416,7 @@ def test_prijem_poradi_panelu_a_okno_zakazniku_na_jeden_radek():
     r = _prijem(spz="9OK0120", k_nazev="Flotila TEST 120")
     assert r.status_code == 303
     zid = client.get("/hledat", params={"q": "Flotila TEST 120"}).text
-    kid = re.search(r'href="/zakaznici/(\d+)"', zid).group(1)
+    kid = re.search(r'href="/zakaznici/(\d+)(?=\?zpet=|")', zid).group(1)
     client.post("/vozidla/nove", data={"spz": "9OK0121", "zakaznik_id": kid})
     okno = client.get("/zakaznici/okno", params={"cil": "prijem", "q": "Flotila TEST 120"}).text
     radek = re.search(r"<tr>\s*<td[^>]*>Flotila TEST 120.*?</tr>", okno, re.S).group(0)
@@ -440,7 +440,7 @@ def test_stk_vsude_stejne_po_terminu_a_nevyplneno():
 def test_tisk_vozidla_pouziva_sablonu_a4_a_zachova_zalozku():
     zakazka = _zakazka_s_polozkou(v_vin="TEST0000000000241")
     detail = client.get(zakazka).text
-    vozidlo = re.search(r'href="(/vozidla/\d+)"', detail).group(1)
+    vozidlo = re.search(r'href="(/vozidla/\d+)(?=\?zpet=|")', detail).group(1)
     detail_vozidla = client.get(f"{vozidlo}?zalozka=prace").text
     assert f'href="{vozidlo}/tisk?zalozka=prace&amp;tisk=1"' in detail_vozidla
 

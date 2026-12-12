@@ -21,6 +21,7 @@
   <tbody>
   {% for v in vozidla %}
     {% set detail = odkaz_na_detail(request, v.id, stranka) %}
+    {% set navrat_radku = adresa_radku_v_seznamu(request, v.id, stranka) %}
     <tr data-otevrit="{{ detail }}" id="radek-{{ v.id }}" data-upravit="/vozidla/{{ v.id }}/upravit">
       <td class="hlavni"><a href="{{ detail }}">{{ spz(v.spz) }}</a></td>
       <td>{{ v.znacka|pomlcka }}</td>
@@ -30,7 +31,7 @@
       <td class="volitelny-sloupec">{{ v.rok_vyroby|pomlcka }}</td>
       <td class="kod vin volitelny-sloupec">{{ v.vin|pomlcka }}</td>
       <td class="sl-stk">{{ stk(v.termin_stk, v.stav_registru) }}</td>
-      <td{% if v.zakaznik %} title="{{ v.zakaznik.nazev }}"{% endif %}>{% if v.zakaznik %}<a href="/zakaznici/{{ v.zakaznik.id }}">{{ v.zakaznik.nazev }}</a>{% else %}{{ none|pomlcka }}{% endif %}</td>
+      <td{% if v.zakaznik %} title="{{ v.zakaznik.nazev }}"{% endif %}>{% if v.zakaznik %}<a href="{{ ('/zakaznici/' ~ v.zakaznik.id)|s_navratem(navrat_radku) }}">{{ v.zakaznik.nazev }}</a>{% else %}{{ none|pomlcka }}{% endif %}</td>
     </tr>
   {% endfor %}
   </tbody>

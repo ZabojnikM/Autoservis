@@ -396,9 +396,6 @@ th.razeni.cislo a { text-align: right; }
 .prazdna-mrizka p:last-child { margin-bottom: 0; }
 
 /* okno Přidat z ceníku – pevná výška, aby okno při hledání a přidávání neposkakovalo */
-.okno-cenik .vysledky-ceniku { height: 58vh; overflow: auto; background: var(--povrch); border: 1px solid var(--ram); }
-.okno-cenik .vysledky-ceniku table { margin: 0; }
-.okno-cenik input[type=search] { margin-bottom: .4rem; }
 .okno-cenik .vyber-cenik td { padding: .1rem .5rem; vertical-align: middle; }
 .okno-cenik .vyber-cenik { table-layout: fixed; width: 100%; }
 .okno-cenik .vyber-cenik .sl-typ { width: 6.5rem; }
@@ -516,7 +513,6 @@ table.mrizka-polozek td { overflow: hidden; text-overflow: ellipsis; }
   --povrch-zvyrazneny: #f3f4f6;
   --lichy-radek: #fcfcfd;
   --radek-pod-kurzorem: #f6f6fe;
-  --pouzivany-radek: #f6f5ff;
   --ramecek-pole: #d1d5db;
   --oddelovac: #eef0f3;
   --pozadi-spz: #f1f2f5;
@@ -605,7 +601,7 @@ tfoot td { background: var(--titulek); }
 th.razeni a:hover { background: var(--povrch-zvyrazneny); }
 th.razeni .sipka { color: var(--akcent); }
 .soucty { background: var(--povrch); border-color: var(--ram); border-radius: 0 0 12px 12px; }
-.prazdna-mrizka, .okno-cenik .vysledky-ceniku { border-color: var(--ram); }
+.prazdna-mrizka { border-color: var(--ram); }
 .titulek-mrizky { border-radius: 12px 12px 0 0; }
 
 /* stavy: jemný štítek s tečkou (tmavší barva textu kvůli čitelnosti) */
@@ -1030,16 +1026,10 @@ tbody td.hlavni.doklad-vyuctovani, tbody td.hlavni.doklad-vyuctovani a { color: 
 .radek-katalogu button, .panel-katalogu button { margin: 0; width: auto; }
 
 /* ---------- okno Přidat z ceníku: Nový, nadpis uprostřed, katalogy a Z historie (#68, #69) ---------- */
-.okno-cenik .radek-hledani-okna { display: flex; gap: .5rem; align-items: center; margin-bottom: .4rem; }
-.okno-cenik .radek-hledani-okna input[type=search] { flex: 1; margin: 0; }
 .okno-cenik .tlacitko-novy { width: auto; margin: 0; white-space: nowrap; }
 .okno-cenik .vyber-cenik .sl-naposledy { width: 10.5rem; }
-.okno-cenik .vyber-historie .sl-kod { width: 9rem; }
 .okno-cenik .vyber-cenik .sl-pocet { width: 5rem; }
-/* #102: okno Přidat materiál – používané díly světle podbarvené, před nepoužitými oddělovací řádek */
-.okno-cenik .nadpis-nejpouzivanejsi { margin: 0; padding: .35rem .6rem; font-size: .85rem; font-weight: 600; color: var(--akcent-tmavy);
-  background: var(--povrch); border-bottom: 1px solid var(--ram); }
-.okno-cenik .vyber-cenik tbody tr.pouzivany > td { background-color: var(--pouzivany-radek); }
+/* #102: v ceníku oddělit skupinu méně používaných dílů */
 .okno-cenik .vyber-cenik tbody tr.oddelovac-pouziti > td { background: var(--povrch); padding: .45rem .6rem .25rem; font-size: .78rem;
   font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--text-poznamky); border-top: 2px solid var(--akcent);
   cursor: default; }
@@ -1113,16 +1103,10 @@ dialog.napoveda-okno h4 { margin: 1rem 0 .4rem; font-size: 1rem; }
 .napoveda-tabulka { font-size: .9rem; margin-bottom: .5rem; }
 .napoveda-okno code { white-space: nowrap; }
 
-/* #188 okno Z historie: sloupec zaškrtávátek, užší množství (bez tlačítka Vložit), kód s ikonou kopírování */
-.okno-cenik .vyber-historie .sl-vyber { width: 2.6rem; text-align: center; }
-.okno-cenik .vyber-historie td.sl-vyber input, .okno-cenik .vyber-historie th.sl-vyber input { margin: 0; }
-.okno-cenik .vyber-historie .sl-kod { width: 11rem; }
-.okno-cenik .vyber-historie .sl-mnozstvi { width: 9rem; }
-.okno-cenik .vyber-historie input.vstup-mnozstvi { width: 4.5rem; padding: 6px 8px; font-size: .95rem; text-align: right; margin: 0; height: auto; }
+/* Kód s ikonou kopírování v tabulkách ceníku a historie */
 .okno-cenik .kod-polozky-okna.kod-s-kopii button.kopirovat { margin-right: 6px; padding: 2px !important; }
 .okno-cenik .kod-polozky-okna.kod-s-kopii button.kopirovat svg { width: 14px; height: 14px; }
 .okno-cenik { display: flex; flex-direction: column; position: relative; }
-.okno-cenik .vyber-historie td.sl-vyber, .okno-cenik .vyber-historie th.sl-vyber { overflow: visible; text-overflow: clip; padding-left: .4rem; padding-right: .2rem; }
 
 /* #208: okno vystavení dokladu – Odběratel a Vozidlo pod sebou v pravém sloupci */
 .panely-sloupec { display: flex; flex-direction: column; gap: 0; min-width: 0; }  /* rámeček panelu má vlastní odstup */
@@ -1150,7 +1134,6 @@ tr.konec-skupiny > td { border-bottom: 2px solid var(--pico-muted-border-color, 
     --titulek: #2b3342;
     --lichy-radek: #252d3b;
     --radek-pod-kurzorem: #2f3950;
-    --pouzivany-radek: #2e344b;
     --ram: #414c5d;
     --ramecek-pole: #59677c;
     --oddelovac: #374152;
@@ -1225,11 +1208,11 @@ tr.konec-skupiny > td { border-bottom: 2px solid var(--pico-muted-border-color, 
 
 /* #246: LKQ – výsledek ověření spojení a cena dílu v kartě materiálu */
 .uspech-text { color: var(--c-hotovo); }
-.seznam-lkq { max-height: 22rem; overflow-y: auto; }
+.seznam-lkq:not(.vysledky-ceniku) { max-height: 22rem; overflow-y: auto; }
 /* #246: uložené položky z LKQ v okně importu */
 .lkq-lista { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .lkq-lista .lkq-hledat { width: 18rem; margin: 0; }
-.seznam-lkq tr.lkq-nacteno td { opacity: .6; }
+.seznam-lkq tr.lkq-nacteno:not([data-vyber]) td { opacity: .6; }
 .seznam-lkq td.lkq-list { white-space: nowrap; }
 .seznam-lkq td.hlavni { white-space: nowrap; }
 #import-lkq-api fieldset { min-width: 0; }
@@ -1300,7 +1283,6 @@ tr.konec-skupiny > td { border-bottom: 2px solid var(--pico-muted-border-color, 
   --titulek: #f4f0e6;
   --lichy-radek: #fffdf8;
   --radek-pod-kurzorem: #f1eee6;
-  --pouzivany-radek: #eef4f2;
   --vybrany-radek: var(--akcent-svetly);
   --ram: #cfc8b8;
   --oddelovac: #e4dfd2;
@@ -1451,7 +1433,6 @@ button.smazat-akce { border-radius: 4px; }
     --titulek: #263034;
     --lichy-radek: #212a2d;
     --radek-pod-kurzorem: #2b373b;
-    --pouzivany-radek: #24353a;
     --ram: #3c4a4f;
     --ramecek-pole: #566a70;
     --oddelovac: #303b3f;
@@ -1507,25 +1488,46 @@ button.smazat-akce { border-radius: 4px; }
 .jen-pro-ctecky { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 /* obsah: hledání, tabulka přes výšku okna, pruh s počtem označených */
-.stranka-pridat { max-width: none; }
-.stranka-pridat .vysledky-ceniku, .okno-cenik.stranka-pridat .vysledky-ceniku { height: calc(100vh - 330px); min-height: 260px; }
-.stranka-pridat .sl-vyber, .stranka-pridat td.sl-vyber, .stranka-pridat th.sl-vyber { width: 34px; text-align: center; }
-.stranka-pridat .vyber-cenik .sl-mnozstvi { width: 10rem; }
+.stranka-pridat .radek-hledani-okna { display: flex; gap: .5rem; align-items: center; margin-bottom: .4rem; }
+.stranka-pridat .radek-hledani-okna input[type=search] { flex: 1; margin: 0; }
+.stranka-pridat .nadpis-nejpouzivanejsi { margin: 0; padding: .35rem .6rem; font-size: .85rem; font-weight: 600; color: var(--akcent-tmavy);
+  background: var(--povrch); border-bottom: 1px solid var(--ram); }
+.stranka-pridat .vysledky-ceniku { height: calc(100vh - 330px); min-height: 260px; overflow: auto; background: var(--povrch); border: 1px solid var(--ram); }
+.stranka-pridat .vysledky-ceniku table { margin: 0; }
+.stranka-pridat table.striped tbody tr[data-vyber] td { background: var(--pico-background-color); }
+.stranka-pridat table.striped tbody tr:nth-child(odd of :where([data-vyber]:not([hidden]))) td { background: var(--lichy-radek); }
+.stranka-pridat .sl-vyber { width: 34px; text-align: center; }
+.stranka-pridat :is(.vyber-cenik, .tabulka-importu) .sl-kod { width: 11rem; }
+.stranka-pridat :is(.vyber-cenik, .tabulka-importu) .sl-mnozstvi { width: 10rem; }
 .stranka-pridat tbody tr[data-vyber] { cursor: pointer; }
+.stranka-pridat tbody tr[data-vyber] td { vertical-align: middle; }
 .stranka-pridat tbody tr[data-vyber]:has(input[type=checkbox]:checked) td { background: var(--akcent-svetly); }
-.stranka-pridat .krokovac input.vstup-mnozstvi { width: 4.5rem; text-align: right; padding: 4px 6px; }
+.stranka-pridat :is(td, th).sl-vyber { overflow: visible; text-overflow: clip; padding-inline: .4rem .2rem; }
+.stranka-pridat .sl-vyber input { margin: 0; }
+.stranka-pridat .krokovac { width: auto; }
+.stranka-pridat .krokovac input.vstup-mnozstvi {
+  flex: none; width: 4.5rem; height: auto; margin: 0; padding: 4px 6px; font-size: .95rem; text-align: right;
+}
 .pata-vyberu { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
   margin-top: 8px; padding: 8px 12px; background: var(--titulek); border: 1px solid var(--ram); border-radius: 2px; font-size: .9rem; }
 .pata-vyberu .tlumene { font-size: .8rem; }
 .napoveda-vyberu { margin: 6px 0 0; font-size: .8rem; }
 /* LKQ: sloupce jako na předloze, množství z dodacího listu s krokovačem */
 .tabulka-importu td.lkq-list { white-space: nowrap; }
-.stranka-pridat .tabulka-importu td.bunka-pridat { width: 8.5rem; }
-.stranka-pridat .tabulka-importu .krokovac { justify-content: flex-end; }
-/* 1366 px bez vodorovného posuvníku: dlouhý kód a dodací list se zalomí, stará cena nad novou */
-.stranka-pridat .tabulka-importu td.hlavni { white-space: normal; overflow-wrap: anywhere; min-width: 7rem; }
-.stranka-pridat .tabulka-importu td.lkq-list, .stranka-pridat .tabulka-importu th.cislo { white-space: normal; }
-.stranka-pridat .tabulka-importu td.cislo .stara-cena { display: block; }
+.stranka-pridat .tabulka-importu { table-layout: fixed; }
+.stranka-pridat .tabulka-importu .lkq-list { width: 8.5rem; }
+.stranka-pridat .tabulka-importu .sl-stav { width: 8rem; }
+.stranka-pridat .tabulka-importu .sl-cena { width: 8.5rem; }
+.stranka-pridat .tabulka-importu tbody td:not(.sl-vyber, .bunka-pridat) {
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.stranka-pridat .tabulka-importu td.hlavni label { font-size: inherit; font-weight: 700; }
+.stranka-pridat .tabulka-importu :is(td.lkq-list, td.castka-hlavni) { color: var(--text-tlumeny); font-weight: 400; }
+.stranka-pridat .tabulka-importu .lkq-list small { font-size: inherit; }
+.stranka-pridat .tabulka-importu .porovnani-cen {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: baseline; gap: .3em;
+}
+.stranka-pridat .tabulka-importu .porovnani-cen .stara-cena { overflow: hidden; text-overflow: ellipsis; }
 
 /* ---- Návrh 11, etapa 4 (#264): seznamy s levým sloupcem, hlava s počtem, Příjem s výběrem řádku ---- */
 .akce [hidden] { display: none !important; }
@@ -1583,7 +1585,6 @@ button.smazat-akce { border-radius: 4px; }
     --titulek: #e4eff3;
     --lichy-radek: #e9f3f7;
     --radek-pod-kurzorem: #dae9ee;
-    --pouzivany-radek: #e2eef2;
     --ram: #cfd5d8;
     --ramecek-pole: #a7adb1;
     --oddelovac: #e2e7e9;
@@ -1645,7 +1646,6 @@ button.smazat-akce { border-radius: 4px; }
     --titulek: #2c4552;
     --lichy-radek: #142430;
     --radek-pod-kurzorem: #2b4350;
-    --pouzivany-radek: #263d4a;
     --ram: #42525d;
     --ramecek-pole: #6a7781;
     --oddelovac: #30414d;
@@ -1781,7 +1781,7 @@ button.smazat-akce { border-radius: 4px; }
 .prehled-vystaveni dd { margin-inline: 0; }
 .hledani-vysledku { max-width: 46rem; margin-block: var(--mezera); }
 .hledani-vysledku :is(input, button) { margin: 0; }
-.sekce-nastaveni { scroll-margin-top: 6rem; margin-block: 1.5rem; }
+.sekce-nastaveni { max-width: 900px; scroll-margin-top: 6rem; margin-block: 1.5rem; }
 .sekce-nastaveni :is(#registr-hromadne, #katalogy, #zastupce, #zaznam, #pin, #lkq) { scroll-margin-top: 6rem; }
 .sekce-nastaveni > .panel { margin-bottom: var(--mezera); }
 .volba-sloupcu { margin: 0; white-space: nowrap; }

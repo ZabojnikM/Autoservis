@@ -34,7 +34,7 @@
 <h2>Vozidla</h2>
 <ul class="vysledky-seznam">
   {% for v in vysledek.vozidla %}
-  <li><a href="/vozidla/{{ v.id }}">{{ spz(v.spz) }} {{ v.popis }}</a>
+  <li><a href="{{ ('/vozidla/' ~ v.id)|s_navratem(url_s(request)) }}">{{ spz(v.spz) }} {{ v.popis }}</a>
     <span class="tlumene">{{ v.zakaznik.nazev if v.zakaznik else '' }}{% if v.vin %} · {{ v.vin }}{% endif %}</span></li>
   {% endfor %}
 </ul>
@@ -44,7 +44,7 @@
 <h2>Zákazníci</h2>
 <ul class="vysledky-seznam">
   {% for z in vysledek.zakaznici %}
-  <li><a href="/zakaznici/{{ z.id }}">{{ z.nazev }}</a>
+  <li><a href="{{ ('/zakaznici/' ~ z.id)|s_navratem(url_s(request)) }}">{{ z.nazev }}</a>
     <span class="tlumene">{{ z.telefon or '' }} {{ z.mesto or '' }}</span></li>
   {% endfor %}
 </ul>
@@ -52,6 +52,6 @@
 
 {% if vysledek.zakazky %}
 <h2>Zakázky</h2>
-{{ tabulka_zakazek(vysledek.zakazky) }}
+{{ tabulka_zakazek(vysledek.zakazky, navrat=url_s(request)) }}
 {% endif %}
 {% endblock %}

@@ -10,8 +10,9 @@
 {% block akce %}
   {% if prvni %}
   {% set a = prvni.akce %}
+  {% set navrat_radku = url_s(request, vybrat=prvni.navsteva.id) %}
   <p class="nadpis-akci vybrany-prijem">Vybraný řádek · <span class="spz mala" data-spz-vybraneho>{{ prvni.navsteva.spz or '–' }}</span></p>
-  <a href="{{ a[1] if a else '#' }}" role="button" class="akce-prijmu" data-akce-prijmu {% if a and a[2] %}data-formular{% endif %}
+  <a href="{{ (a[1] if a[2] else a[1]|s_navratem(navrat_radku)) if a else '#' }}" role="button" class="akce-prijmu" data-akce-prijmu {% if a and a[2] %}data-formular{% endif %}
      {% if not a %}hidden{% endif %}>{{ a[0] if a else '' }}</a>
   <p class="tlumene poznamka" data-bez-akce {% if a %}hidden{% endif %}>Konflikt SPZ / VIN – nejdřív opravte záznam v databázi.</p>
   <button type="button" class="secondary" data-radek="otevrit">Otevřít příjem</button>
@@ -30,13 +31,14 @@
   <tbody>
   {% for n in prijmy.navstevy %}
     {% set shoda = shody[n.id] %}
-    {% set detail = '/prijem/' ~ (n.id|urlencode) %}
+    {% set navrat_radku = url_s(request, vybrat=n.id) %}
+    {% set detail = ('/prijem/' ~ (n.id|urlencode))|s_navratem(navrat_radku) %}
     {% set a = shoda.akce %}
     {% set v = shoda.vozidlo %}
     {% set znacka = n.znacka or (v.znacka if v else none) %}
     {% set model = n.model or (v.model if v else none) %}
-    <tr data-prijem="{{ n.id }}" data-otevrit="{{ detail }}" data-spz="{{ n.spz or '–' }}"
-        {% if a %}data-akce="{{ a[1] }}" data-akce-text="{{ a[0] }}" data-akce-formular="{{ '1' if a[2] else '' }}"{% endif %}
+    <tr data-prijem="{{ n.id }}" id="radek-{{ n.id }}" data-otevrit="{{ detail }}" data-spz="{{ n.spz or '–' }}"
+        {% if a %}data-akce="{{ a[1] if a[2] else a[1]|s_navratem(navrat_radku) }}" data-akce-text="{{ a[0] }}" data-akce-formular="{{ '1' if a[2] else '' }}"{% endif %}
         title="Klik vybere řádek, dvojklik otevře podrobnosti">
       <td class="stav-prijmu">{{ stav_radku(shoda) }}</td>
       <td class="dalsi-krok">{% if a %}<span class="pr-krok">{{ a[0] }}</span>{% else %}{{ none|pomlcka }}{% endif %}</td>

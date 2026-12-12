@@ -18,7 +18,7 @@ def _doklad_z(r):
     if loc.startswith("/faktury/"):
         return loc
     assert re.fullmatch(r"/zakazky/\d+", loc), loc
-    return max(re.findall(r'href="(/faktury/\d+)"', client.get(loc).text), key=lambda a: int(a.rsplit("/", 1)[1]))
+    return max(re.findall(r'href="(/faktury/\d+)(?=\?zpet=|")', client.get(loc).text), key=lambda a: int(a.rsplit("/", 1)[1]))
 
 
 def test_faktura_cely_tok():
@@ -78,7 +78,7 @@ def test_faktura_cely_tok():
     r = client.post(f"{loc}/smazat", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == loc
     # zákazník s doklady nejde smazat – hláška, ne chyba 500
-    zid = re.search(r'href="/zakaznici/(\d+)"', detail).group(1)
+    zid = re.search(r'href="/zakaznici/(\d+)(?=\?zpet=|")', detail).group(1)
     r = client.post(f"/zakaznici/{zid}/smazat", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == f"/zakaznici/{zid}"
     # smazání dokladu (#15) znovu otevře zakázku

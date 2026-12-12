@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% from "_makra.html" import spz %}
+{% from "_makra.html" import spz, zpet_z_detailu %}
 {% from "_prijem_makra.html" import stav_db, hlavni_akce %}
 {# Detail příjmu (#51) – jen čtení; nejisté hodnoty označené, chybějící „Neuvedeno“. #}
 {% block title %}Příjem {{ navsteva.spz if navsteva and navsteva.spz else 'vozidla' }}{% endblock %}
 {% block akce %}
-  <a href="/prijem" role="button" class="zpet">Zpět na příjem</a>
+  {{ zpet_z_detailu(request, navrat, '/prijem', 'Zpět na příjem') }}
   {% if shoda %}<hr>
-  {{ hlavni_akce(shoda) }}
+  {{ hlavni_akce(shoda, navrat=url_s(request)) }}
   {% endif %}
 {% endblock %}
 {% macro hodnota(text, nejiste=False) -%}
@@ -29,11 +29,11 @@
     <p class="prazdny-udaj">Vozidlo podle SPZ ani VIN v databázi není.</p>
     {% else %}
     <dl>
-      <dt>Podle SPZ</dt><dd>{% if shoda.podle_spz %}<a href="/vozidla/{{ shoda.podle_spz.id }}">{{ spz(shoda.podle_spz.spz) }} {{ shoda.podle_spz.popis }}</a>{% else %}<span class="tlumene">nenalezeno</span>{% endif %}</dd>
-      <dt>Podle VIN</dt><dd>{% if shoda.podle_vin %}<a href="/vozidla/{{ shoda.podle_vin.id }}">{{ spz(shoda.podle_vin.spz) }} {{ shoda.podle_vin.popis }}</a>{% else %}<span class="tlumene">nenalezeno</span>{% endif %}</dd>
+      <dt>Podle SPZ</dt><dd>{% if shoda.podle_spz %}<a href="{{ ('/vozidla/' ~ shoda.podle_spz.id)|s_navratem(url_s(request)) }}">{{ spz(shoda.podle_spz.spz) }} {{ shoda.podle_spz.popis }}</a>{% else %}<span class="tlumene">nenalezeno</span>{% endif %}</dd>
+      <dt>Podle VIN</dt><dd>{% if shoda.podle_vin %}<a href="{{ ('/vozidla/' ~ shoda.podle_vin.id)|s_navratem(url_s(request)) }}">{{ spz(shoda.podle_vin.spz) }} {{ shoda.podle_vin.popis }}</a>{% else %}<span class="tlumene">nenalezeno</span>{% endif %}</dd>
       {% if shoda.vozidlo %}
-      <dt>Majitel</dt><dd>{% if shoda.vozidlo.zakaznik %}<a href="/zakaznici/{{ shoda.vozidlo.zakaznik.id }}">{{ shoda.vozidlo.zakaznik.nazev }}</a>{% else %}<span class="tlumene">Neuveden</span>{% endif %}</dd>
-      <dt>Otevřená zakázka</dt><dd>{% if shoda.otevrena %}<a href="/zakazky/{{ shoda.otevrena.id }}">{{ shoda.otevrena.cislo }}</a>{% else %}<span class="tlumene">žádná</span>{% endif %}</dd>
+      <dt>Majitel</dt><dd>{% if shoda.vozidlo.zakaznik %}<a href="{{ ('/zakaznici/' ~ shoda.vozidlo.zakaznik.id)|s_navratem(url_s(request)) }}">{{ shoda.vozidlo.zakaznik.nazev }}</a>{% else %}<span class="tlumene">Neuveden</span>{% endif %}</dd>
+      <dt>Otevřená zakázka</dt><dd>{% if shoda.otevrena %}<a href="{{ ('/zakazky/' ~ shoda.otevrena.id)|s_navratem(url_s(request)) }}">{{ shoda.otevrena.cislo }}</a>{% else %}<span class="tlumene">žádná</span>{% endif %}</dd>
       {% endif %}
     </dl>
     {% endif %}

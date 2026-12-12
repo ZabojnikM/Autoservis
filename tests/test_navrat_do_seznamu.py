@@ -57,6 +57,27 @@ def test_navrat_z_detailu_zachova_hledani_razeni_a_filtry(session, seznam, razen
         assert _odkaz_zpet(klient.get(detail, params={"zpet": spatny_navrat}).text) == url
 
 
+def test_vozidlo_a_zakazka_zachovaji_cestu_i_zalozku_historie(session):
+    z = zakazky.prijem(session, zakazka={"pozadavek": "Test navigace"}, vozidlo={"spz": "1AB2222"}, zakaznik={})
+    polozky.pridej_rucne(session, z.id, {"typ": "material", "nazev": "TEST filtr", "cena": "250", "mnozstvi": "1"})
+    klient = TestClient(app)
+    adresa = f"/zakazky/{z.id}?zpet=/zakazky%3Fstav%3Dvse"
+    html = klient.get(adresa).text
+    vozidlo = re.search(r'href="(/vozidla/\d+\?zpet=[^"]+)"', html)[1]
+    karta = klient.get(unescape(vozidlo)).text
+    cesta = urlsplit(_odkaz_zpet(karta))
+    assert cesta.path == f"/zakazky/{z.id}"
+    assert parse_qs(cesta.query) == {"zpet": ["/zakazky?stav=vse"]}
+    assert karta.index("Termíny a historie") < karta.index('class="filtr-stavu"')
+
+    historie = unescape(re.search(r'href="([^"]*zalozka=material)"', karta)[1])
+    html = klient.get(historie).text
+    detail = unescape(re.search(r'data-otevrit="(/zakazky/\d+\?zpet=[^"]+)"', html)[1])
+    navrat = urlsplit(_odkaz_zpet(klient.get(detail).text))
+    assert navrat.path == urlsplit(historie).path
+    assert parse_qs(navrat.query) == parse_qs(urlsplit(historie).query)
+
+
 def test_navrat_na_radek_nacteny_v_dalsi_davce(monkeypatch, session):
     monkeypatch.setattr(sablony, "VELIKOST_STRANKY", 2)
     monkeypatch.setattr(spolecne, "VELIKOST_STRANKY", 2)

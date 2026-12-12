@@ -168,7 +168,7 @@ def test_termin_ek_zrusen():
     for url in ["/vozidla/nove", "/zakazky/nova"]:
         assert "Termín EK" not in client.get(url).text, url
     loc = _prijem().headers["location"].split("?")[0]
-    vid = re.search(r'href="/vozidla/(\d+)"', client.get(loc).text).group(1)
+    vid = re.search(r'href="/vozidla/(\d+)(?=\?zpet=|")', client.get(loc).text).group(1)
     assert "<dt>EK</dt>" not in client.get(f"/vozidla/{vid}").text
 
 
@@ -194,7 +194,7 @@ def test_prazdny_pozadavek_a_interni_poznamka():
     """#40: prázdný požadavek ukáže „Nevyplněno · Doplnit“, interní poznámka je zvlášť."""
     loc = _prijem(spz="5P55555", pozadavek="", poznamka="Klíče na recepci").headers["location"].split("?")[0]
     detail = client.get(loc).text
-    assert "Nevyplněno" in detail and f'href="{loc}/upravit">Doplnit</a>' in detail
+    assert "Nevyplněno" in detail and f'href="{loc}/upravit?zpet={loc}">Doplnit</a>' in detail
     assert 'class="interni-poznamka neni-tisk"' in detail and "Klíče na recepci" in detail
 
 
