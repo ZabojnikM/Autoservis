@@ -78,6 +78,8 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
   pokud je ve výsledcích.
 - V **Nové zakázce** a při úpravě jsou vedle sebe stejně vysoké panely **Vozidlo**, **Zakázka** a **Zákazník**.
   Technické údaje i údaje pro fakturaci jsou rovnou vidět. Z výběru v databázi vrací **Esc** kurzor do původního pole.
+- V **Novém zákazníkovi** i při úpravě zákazníka jsou adresa a fakturační údaje rovnou vidět.
+  Volná čísla dokladů, seznam dílů chybějících při importu a přehledy záloh se také zobrazují přímo na stránce (#274).
 - Při **přidávání materiálu** má každý zdroj vlastní výběr. Při přepnutí si zapamatuje položky i množství.
   Před odchodem z náhledu nahraného souboru LKQ se aplikace zeptá. Zaškrtávátko v záhlaví mění jen aktuálně zobrazené řádky.
 - Nad seznamem **Vozidla**, **Materiál** a **Práce** lze zobrazit další sloupce. Nastavení si pamatuje prohlížeč.

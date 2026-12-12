@@ -59,12 +59,9 @@
                  title="Pořadové číslo – nejvýš {{ nast.cifry_cisla }} číslice" {% if chyba and chyba.pole == 'poradi' %}aria-invalid="true"{% endif %}>
         </span></label>
       {% if volna %}
-      <details class="napoveda">
-        <summary>Použít volné číslo po smazaném dokladu</summary>
-        <p>
+      <p class="napoveda">Použít volné číslo po smazaném dokladu:<br>
         {% for c in volna %}<button type="button" class="odkaz" title="Použít číslo {{ c }}"
           onclick="this.form.poradi.value = '{{ c[predpona_volnych:] }}'">{{ c }}</button>{% if not loop.last %}, {% endif %}{% endfor %}</p>
-      </details>
       {% endif %}
       <div class="mrizka">
         <label>Datum vystavení {{ pole_datum('datum_vystaveni', hodnoty.get('datum_vystaveni'), povinne=True,

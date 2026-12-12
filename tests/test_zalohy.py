@@ -134,6 +134,8 @@ def test_web_blok_a_rucni_zaloha(prostredi):
     r = client.post("/nastaveni/zalohy/ted")
     assert r.status_code == 200 and "je hotová a zkontrolovaná" in r.text
     nazev = next(prostredi["server"].glob("rucni-*.db")).name
+    assert "Zálohy na serveru" in r.text and f'/nastaveni/zalohy/stahnout/{nazev}' in r.text
+    assert "<details" not in r.text and 'hx-confirm="Obnovit databázi' in r.text
     r = client.get(f"/nastaveni/zalohy/stahnout/{nazev}")
     assert r.status_code == 200 and r.content.startswith(b"SQLite format 3")
     assert client.get("/nastaveni/zalohy/stahnout/neni.db").status_code == 404
@@ -147,6 +149,8 @@ def test_web_slozka_a_tydenni(prostredi):
     r = client.post("/nastaveni/zalohy/tydenni")
     assert "je uložená ve složce" in r.text
     assert len(list(prostredi["sdilena"].glob("autoservis-tydenni-*.db"))) == 1
+    assert "Týdenní zálohy ve složce (1)" in r.text and "<details" not in r.text
+    assert 'hx-confirm="Obnovit databázi' in r.text
     r = client.post("/nastaveni/zalohy/slozka", data={"zaloha_slozka": ""})
     assert "vypnuté" in r.text
 

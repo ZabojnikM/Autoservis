@@ -46,12 +46,12 @@
   <input type="hidden" name="novy_nazev" value="{{ novy_nazev }}">
   <p class="tlumene">Režim: <strong>{{ rezimy[rezim] }}</strong> · párování: <strong>{{ parovani_volby[parovani] }}</strong></p>
   {% if chybejici %}
-  <details class="panel chybejici-v-souboru">
-    <summary><label><input type="checkbox" name="vyradit_chybejici" value="1"> vyřadit díly skladu, které v souboru nejsou
-      (<strong>{{ chybejici|length }}</strong>)</label></summary>
+  <div class="panel chybejici-v-souboru">
+    <label><input type="checkbox" name="vyradit_chybejici" value="1"> vyřadit díly skladu, které v souboru nejsou
+      (<strong>{{ chybejici|length }}</strong>)</label>
     <p class="tlumene">{% for p in chybejici[:300] %}<span class="kod-dilu">{{ p.kod or '–' }}</span> {{ p.nazev }}{% if not loop.last %} · {% endif %}{% endfor %}
       {% if chybejici|length > 300 %}… a dalších {{ chybejici|length - 300 }}{% endif %}</p>
-  </details>
+  </div>
   {% endif %}
   <div class="lista-filtru-seznamu lista-importu">
     <button type="submit">Importovat vybrané</button>

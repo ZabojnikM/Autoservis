@@ -34,6 +34,21 @@ def test_vyber_zakaznika():
     assert "Jana Dvořáková" in r.text and "Nový zákazník" in r.text
 
 
+def test_formulare_zakaznika_zobrazuji_fakturacni_udaje_bez_rozbalovani(session):
+    ze_zaznamu = {"ulice": "Testovací 12", "psc": "60200", "mesto": "Brno", "ico": "12345678", "dic": "CZ12345678"}
+    zalozeni = client.post("/zakaznici/novy", data={"nazev": "Servis Test", **ze_zaznamu}, follow_redirects=False)
+    assert zalozeni.status_code == 303
+    adresa_upravy = zalozeni.headers["location"].split("?")[0] + "/upravit"
+    for adresa in ("/zakaznici/novy", adresa_upravy):
+        odpoved = client.get(adresa)
+        assert odpoved.status_code == 200 and "<details" not in odpoved.text
+        assert "Adresa a údaje pro fakturaci" in odpoved.text and "Načíst podle IČO" in odpoved.text
+        for pole, hodnota in ze_zaznamu.items():
+            assert f'name="{pole}"' in odpoved.text
+            if adresa == adresa_upravy:
+                assert f'value="{hodnota}"' in odpoved.text
+
+
 def test_novy_zakaznik_a_vozidlo():
     r = client.post("/zakaznici/novy", data={"nazev": "Auto Plus s.r.o.", "ico": "12345678"},
                     follow_redirects=False)

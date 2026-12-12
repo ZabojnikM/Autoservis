@@ -65,8 +65,8 @@ def test_scenare_z_issue(session, typ, druhy):
     assert f"{p}0042" not in client.get("/faktury", params={"filtr": FILTRY[druhy]}).text
     formular = client.get(f"/zakazky/{_zakazka(session).id}/vystavit", params={"typ": typ}).text
     assert f">{p}</span>" in formular and 'value="0045"' in formular
-    nabidka = formular.split('<details class="napoveda">', 1)[1].split("</details>", 1)[0]
-    assert "Použít volné číslo" in nabidka and f">{p}0042</button>" in nabidka
+    assert "<details" not in formular and "Použít volné číslo" in formular
+    assert f'title="Použít číslo {p}0042"' in formular and f">{p}0042</button>" in formular
 
     # 2) přepsat návrh na 0042: číslo se použije, mezera zmizí, příště opět 0045
     znovu = _vystav(session, typ, "0042")

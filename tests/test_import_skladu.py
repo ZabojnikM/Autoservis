@@ -170,6 +170,9 @@ def test_web_import_vyradi_chybejici(session, stare, web):
                          data={"katalog": str(sklad.id), "rezim": "aktualizace", "parovani": "kod"},
                          files={"soubor": ("s.csv", soubor, "text/csv")})
     assert "vyřadit díly skladu, které v souboru nejsou" in nahled.text and "jen aktualizace cen" in nahled.text
+    assert "<details" not in nahled.text
+    assert '<span class="kod-dilu">2501100</span>' in nahled.text
+    assert 'name="vyradit_chybejici" value="1">' in nahled.text
     navrh = import_skladu.navrh(session, import_skladu.nacti(soubor), sklad.id, "aktualizace", "kod")
     odpoved = klient.post("/sprava-dat/import-skladu", follow_redirects=False, data={
         "data_navrhu": import_skladu.do_json(navrh), "katalog": str(sklad.id), "vybrano": "0",

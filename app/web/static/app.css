@@ -1145,7 +1145,7 @@ tbody td.hlavni.doklad-vyuctovani, tbody td.hlavni.doklad-vyuctovani a { color: 
 .tabulka-dilu-spravy tr.vyrazeno td { opacity: .6; }
 .tabulka-dilu-spravy th a { color: inherit; text-decoration: none; }
 .chybejici-v-souboru { padding: .5rem .8rem; margin-bottom: .6rem; background: var(--povrch); border: 1px solid var(--ram); border-radius: 12px; }
-.chybejici-v-souboru summary label { display: inline; margin: 0; }
+.chybejici-v-souboru > label { margin: 0; }
 
 /* #141 #143 Kontroly a přehledy */
 .funkce-spravy.bez-problemu { opacity: .7; }
@@ -1853,9 +1853,6 @@ button.smazat-akce { border-radius: 4px; }
 @media (max-width: 1100px) {
   .prijem-panely { grid-template-columns: minmax(0, 1fr); }
 }
-.udaje-navic { margin-block: .5rem; }
-.udaje-navic > summary { cursor: pointer; font-weight: 600; }
-.udaje-navic[open] > summary { margin-bottom: .65rem; }
 .soucet-v-tlacitku { display: block; font-size: .82em; }
 .prehled-vystaveni { display: flex; flex-wrap: wrap; gap: .5rem 2rem; }
 .prehled-vystaveni dt { font-weight: 600; }
