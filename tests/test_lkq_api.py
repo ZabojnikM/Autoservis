@@ -267,12 +267,15 @@ def test_import_vybranych_polozek_do_zakazky_s_cislem_listu(session, lkq):
 
 def test_import_ulozenych_polozek_lkq(napojeno, lkq):
     okno = client.get("/cenik/import").text
-    assert "Z LKQ" in okno and "Zkontrolovat nové" in okno and "Zatím nic nestaženo" in okno
+    akce = okno.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
+    assert "Zkontrolovat nové" in akce and "Vybrat soubor" in akce and "Zatím nic nestaženo" in okno
     assert lkq.tokeny == 0  # otevření okna se na LKQ neptá
     r = client.post("/cenik/import/lkq/nove").text
     assert "Staženo nových dodacích listů: 2, položek: 3." in r
     assert "UFI 25.011.00" in r and "Olejový filtr UFI" in r and "data-filtr-lkq" in r and "Nová položka" in r
-    assert "TST 9" not in r and "checked" not in r.split("Z LKQ", 1)[1].split("</table>", 1)[0]
+    tabulka = r.split('<table class="striped tabulka-importu">', 1)[1].split("</table>", 1)[0]
+    assert "TST 9" not in r and " checked" not in tabulka
+    assert "data-oznacit-tabulku" in tabulka and "Cílový katalog" in r
     pocet = len(lkq.dotazy)
     okno = client.get("/cenik/import").text
     assert "UFI 25.011.00" in okno and len(lkq.dotazy) == pocet  # podruhé z uložených, bez LKQ

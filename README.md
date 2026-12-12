@@ -216,12 +216,14 @@ tests/
 - **Import LKQ** (Materiál i zakázka, #8, #199): dodací list LKQ jako **CSV** z e-shopu, nebo jeho **PDF**. Z PDF se
   načte jen dodané zboží (oddíl „Zatím nedodané zboží“ se přeskočí); nákup = „Vaše cena/ks bez DPH“, prodej =
   „Běžná cena/ks bez DPH“, DPH 21 %. Díly se spárují s ceníkem podle kódu, nové se založí, v zakázce se vloží zaškrtnuté.
+  V náhledu souboru z nabídky Materiál lze hledat podle kódu nebo názvu. Zaškrtávátko v záhlaví označí nebo odznačí
+  zobrazené řádky. Pod tabulkou je počet vybraných položek a jejich hodnota bez DPH.
 - **API LKQ** (#246, *Nastavení → LKQ*: klíč a tajemství aplikace z vývojářského portálu LKQ, číslo zákazníka a pobočka;
   klíč a tajemství se po uložení nezobrazují, **Ověřit spojení** je vyzkouší). Z LKQ se jen čte:
-  - okno **Import dodacího listu LKQ** má panel **Z LKQ** s položkami posledních 30 dodacích listů uloženými
-    v Autoservisu (okno se otevře hned, LKQ se neptá). Tlačítko **Zkontrolovat nové** stáhne jen listy, které ještě
-    uložené nejsou (poprvé posledních 30). Hledání podle kódu (i bez mezer a teček) a názvu, nic není předem
-    zaškrtnuté, **Importovat vybrané** uloží zaškrtnuté do ceníku, ze zakázky i do zakázky (s číslem listu).
+  - **Import LKQ** zobrazí položky z posledních 30 dodacích listů uložených v Autoservisu. Hledání podle kódu
+    (i bez mezer a teček) a názvu je nad tabulkou. Tlačítko **Zkontrolovat nové** vlevo stáhne jen chybějící listy
+    (poprvé posledních 30). **Importovat** uloží označené díly do zobrazeného cílového katalogu. Tlačítko
+    **Vložit vybrané** při otevření ze zakázky přidá díly i do této zakázky (s číslem listu).
     Cena za kus = cena řádku / množství, prodej = doporučená cena LKQ v době stažení (když ji LKQ neuvádí, zůstane
     cena z ceníku). Vrácené zboží a řádky bez kódu se nenabízejí. Importovaná položka je šedě **už načteno**.
   - karta materiálu (#254) má dva stejně široké bloky **Díl** (kód, název, zaměnitelný díl, katalog, jednotka, DPH)

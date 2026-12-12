@@ -9,9 +9,9 @@
 {%- endmacro %}
 
 {# Hlavní akce: odešle formulář s označenými řádky; počet doplní app.js (data-pocet-vybranych) #}
-{% macro vlozit(form_id, mena='Kč', text='Vložit vybrané') -%}
+{% macro vlozit(form_id, mena='Kč', text='Vložit vybrané', titulek='Vloží označené řádky (Enter)') -%}
   <hr>
-  <button type="submit" form="{{ form_id }}" class="vlozit-vybrane" title="Vloží označené řádky (Enter)"><span>{{ text }}
+  <button type="submit" form="{{ form_id }}" class="vlozit-vybrane" title="{{ titulek }}"><span>{{ text }}
     <span class="bez-zalomeni">(<span data-pocet-vybranych>0</span>)</span></span>
     <small class="soucet-v-tlacitku"><span data-soucet-vybranych>0,00</span> {{ mena }} bez DPH</small></button>
 {%- endmacro %}
@@ -43,12 +43,12 @@
 {%- endmacro %}
 
 {# Pruh pod tabulkou: počet a součet označených (doplní app.js) a nápověda #}
-{% macro pata(s_cenou=True, pozn='', mena='Kč') -%}
+{% macro pata(s_cenou=True, pozn='', mena='Kč', do_ceniku=False) -%}
 <div class="pata-vyberu neni-tisk">
   <span class="soucet-vyberu">Vybráno <strong data-pocet-vybranych>0</strong>{% if s_cenou %} ·
     <strong data-soucet-vybranych>0,00</strong> {{ mena }} bez DPH{% endif %}</span>
-  <span class="tlumene"><kbd>Mezerník</kbd> označí řádek · <kbd>Enter</kbd> vloží označené (když není nic označené,
-    řádek pod kurzorem) · dvojklik vloží jen ten řádek</span>
+  <span class="tlumene"><kbd>Mezerník</kbd> označí řádek{% if not do_ceniku %} · <kbd>Enter</kbd> vloží označené (když není nic označené,
+    řádek pod kurzorem) · dvojklik vloží jen ten řádek{% endif %}</span>
 </div>
-<p class="tlumene maly-text napoveda-vyberu">{{ pozn }}{% if pozn %} {% endif %}Po vložení se vrátíte na zakázku, nahoře uvidíte Přidáno: …</p>
+<p class="tlumene maly-text napoveda-vyberu">{{ pozn }}{% if not do_ceniku %}{% if pozn %} {% endif %}Po vložení se vrátíte na zakázku, nahoře uvidíte Přidáno: …{% endif %}</p>
 {%- endmacro %}

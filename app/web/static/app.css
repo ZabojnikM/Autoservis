@@ -993,21 +993,8 @@ thead th.razeni.serazeno, thead th.razeni.serazeno a { color: var(--akcent-tmavy
 tbody td.hlavni.doklad-faktura, tbody td.hlavni.doklad-faktura a { color: var(--akcent-tmavy); }
 tbody td.hlavni.doklad-vyuctovani, tbody td.hlavni.doklad-vyuctovani a { color: #000; }
 
-/* #8: okno importu dodacího listu LKQ */
-@media (min-width: 900px) {
-  .nadpis-radek:has(.hlavicka-listu) > h1 { flex: 1 1 18rem; }
-  .nadpis-radek .hlavicka-listu { max-width: 58%; }
-}
-.nadpis-radek .hlavicka-listu { margin: 0 0 0 auto; text-align: right; }
-.import-lkq .sl-vyber { width: 2.2rem; text-align: center; }
-.import-lkq .sl-vyber input { margin: 0; }
+/* #8: import dodacího listu LKQ */
 .import-lkq .stara-cena { color: var(--text-tlumeny); text-decoration: line-through; font-weight: 400; }
-/* #63: tlačítka výběru vedle sebe; zaškrtávátko, stav a kód dílu pohromadě vlevo */
-.import-lkq .vyber-dilu { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin: 0 0 .6rem; }
-.import-lkq .vyber-dilu button { width: auto; margin: 0; }
-.import-lkq .vyber-dilu .tlumene { margin-left: .4rem; }
-.import-lkq .sl-stav { white-space: nowrap; width: 1%; }
-.import-lkq td.sl-stav, .import-lkq td.sl-vyber { padding-right: .3rem; }
 .import-lkq td label { display: inline; margin: 0; cursor: pointer; font-weight: inherit; }
 .import-lkq td .maly-text { margin: 0; }
 
@@ -1215,21 +1202,12 @@ tr.konec-skupiny > td { border-bottom: 2px solid var(--pico-muted-border-color, 
 
 /* #246: LKQ – výsledek ověření spojení a cena dílu v kartě materiálu */
 .uspech-text { color: var(--c-hotovo); }
-.seznam-lkq:not(.vysledky-ceniku) { max-height: 22rem; overflow-y: auto; }
-/* #246: uložené položky z LKQ v okně importu */
-.lkq-lista { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
-.lkq-lista .lkq-hledat { width: 18rem; margin: 0; }
-.seznam-lkq tr.lkq-nacteno:not([data-vyber]) td { opacity: .6; }
-.seznam-lkq td.lkq-list { white-space: nowrap; }
-.seznam-lkq td.hlavni { white-space: nowrap; }
-#import-lkq-api fieldset { min-width: 0; }
 /* výběr souboru dodacího listu v levém sloupci okna importu LKQ */
 .akce .soubor-v-akcich { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
 .akce .vybrat-soubor { display: block; width: 100%; margin: 0; padding: 9px 16px; text-align: center; cursor: pointer; font-weight: 400; }
 .akce .vybrat-soubor:focus-within { outline: 2px solid var(--akcent); outline-offset: 2px; }
 /* skutečné pole souboru zůstává pro klávesnici (Tab, Mezerník), jen není vidět */
 .akce .vybrat-soubor input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
-.akce .soubor-v-akcich .poznamka { font-size: .8rem; text-align: center; }
 
 /* #254: karta materiálu – dva stejně široké bloky Díl | Ceny (+ LKQ v tabulce cen), Poznámka přes celou šířku */
 .karta-materialu { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: stretch; }
@@ -1511,8 +1489,8 @@ button.smazat-akce { border-radius: 4px; }
 .stranka-pridat table.striped tbody tr[data-vyber] td { background: var(--pico-background-color); }
 .stranka-pridat table.striped tbody tr:nth-child(odd of :where([data-vyber]:not([hidden]))) td { background: var(--lichy-radek); }
 .stranka-pridat .sl-vyber { width: 34px; text-align: center; }
-.stranka-pridat :is(.vyber-cenik, .tabulka-importu) .sl-kod { width: 11rem; }
-.stranka-pridat :is(.vyber-cenik, .tabulka-importu) .sl-mnozstvi { width: 10rem; }
+.stranka-pridat .vyber-cenik .sl-kod { width: 11rem; }
+.stranka-pridat .vyber-cenik .sl-mnozstvi { width: 10rem; }
 .stranka-pridat tbody tr[data-vyber] { cursor: pointer; }
 .stranka-pridat tbody tr[data-vyber] td { vertical-align: middle; }
 .stranka-pridat tbody tr[data-vyber]:has(input[type=checkbox]:checked) td { background: var(--akcent-svetly); }
@@ -1526,12 +1504,13 @@ button.smazat-akce { border-radius: 4px; }
   margin-top: 8px; padding: 8px 12px; background: var(--titulek); border: 1px solid var(--ram); border-radius: 2px; font-size: .9rem; }
 .pata-vyberu .tlumene { font-size: .8rem; }
 .napoveda-vyberu { margin: 6px 0 0; font-size: .8rem; }
-/* LKQ: sloupce jako na předloze, množství z dodacího listu s krokovačem */
-.tabulka-importu td.lkq-list { white-space: nowrap; }
+/* LKQ: shodná tabulka v ceníku i v zakázce, na užším okně nechat prostor názvu dílu. */
 .stranka-pridat .tabulka-importu { table-layout: fixed; }
-.stranka-pridat .tabulka-importu .lkq-list { width: 8.5rem; }
-.stranka-pridat .tabulka-importu .sl-stav { width: 8rem; }
-.stranka-pridat .tabulka-importu .sl-cena { width: 8.5rem; }
+.tabulka-importu col.sl-kod { width: min(11rem, 11vw); }
+.tabulka-importu col:is(.lkq-list, .sl-cena) { width: min(8.5rem, 8.5vw); }
+.tabulka-importu col.sl-stav { width: min(8rem, 8vw); }
+.tabulka-importu col.sl-mnozstvi { width: 10rem; }
+.tabulka-importu .mnozstvi-z-listu { height: 2.8rem; }
 .stranka-pridat .tabulka-importu tbody td:not(.sl-vyber, .bunka-pridat) {
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
@@ -1573,6 +1552,7 @@ button.smazat-akce { border-radius: 4px; }
 /* do 1500 px (např. 1366×768): seznamy se vejdou vedle levého sloupce bez posouvání do strany –
    užší okraje buněk, záhlaví na dva řádky, STK se štítkem pod datem a kratší dlouhé texty (celé v bublině) */
 @media screen and (max-width: 1500px) {
+  .tabulka-importu thead th { white-space: normal; }
   :is(table.seznam-zakazek, table.seznam-vozidel, table.seznam-materialu, table.seznam-praci, table.seznam-zakazniku) td,
   :is(table.seznam-zakazek, table.seznam-vozidel, table.seznam-materialu, table.seznam-praci, table.seznam-zakazniku) th.razeni a {
     padding-left: 8px; padding-right: 10px; }

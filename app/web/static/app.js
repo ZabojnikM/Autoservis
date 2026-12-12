@@ -482,6 +482,9 @@ const RADKY_NAPOVEDY = {
     ["Esc", "zpět"],
   ],
   importLkq: [
+    ["↑  ↓", "vybere řádek; nad prvním řádkem zpět do hledání"],
+    ["Mezerník", "označí nebo odznačí řádek"],
+    ["Ctrl+Enter", "importuje označené díly do ceníku"],
     ["Esc", "zpět na Materiál"],
   ],
   nastaveni: [
@@ -505,6 +508,7 @@ const RADKY_NAPOVEDY = {
   ],
 };
 function polozkyNapovedy() {
+  if (document.querySelector(".obsah [data-import-do-ceniku]")) return RADKY_NAPOVEDY.importLkq;
   if (document.querySelector(".obsah .stranka-pridat")) return RADKY_NAPOVEDY.pridat;
   const p = location.pathname;
   if (["/zakazky", "/vozidla", "/zakaznici", "/cenik", "/prace"].includes(p)) return RADKY_NAPOVEDY.seznam;
@@ -514,7 +518,6 @@ function polozkyNapovedy() {
   if (/^\/zakazky\/\d+$/.test(p)) return RADKY_NAPOVEDY.zakazka;
   if (/^\/vozidla\/\d+$/.test(p) || /^\/zakaznici\/\d+$/.test(p)) return RADKY_NAPOVEDY.karta;
   if (p === "/pin") return RADKY_NAPOVEDY.pin;
-  if (p === "/cenik/import") return RADKY_NAPOVEDY.importLkq;
   if (p.startsWith("/nastaveni")) return RADKY_NAPOVEDY.nastaveni;
   if (document.querySelector(".obsah form.prijem, .obsah form.formular"))
     return document.querySelector(".akce a[data-esc]") ? RADKY_NAPOVEDY.formularStranka : RADKY_NAPOVEDY.formular;
@@ -743,6 +746,7 @@ document.addEventListener("input", (e) => {
     const text = [...tr.querySelectorAll("[data-hledat]")].map((td) => td.textContent).join(" ").toLowerCase();
     tr.hidden = !(bezOddelovacu(text).includes(hledane) || slova.every((s) => text.includes(s)));
   });
+  obnovPocetVybranych();
 });
 document.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && e.target.matches?.("[data-filtr-lkq]")) e.preventDefault();
@@ -765,7 +769,7 @@ function zapamatujRadek(tr) {
   if (!c) return;
   const mnozstvi = tr.querySelector("input.vstup-mnozstvi");
   if (c.checked) {
-    oznaceneRadky.set(klicOznaceni(c), {jmeno: c.name, hodnota: c.value, mnozstvi: mnozstvi?.value || "",
+    oznaceneRadky.set(klicOznaceni(c), {jmeno: c.name, hodnota: c.value, mnozstvi: mnozstvi?.value || tr.dataset.mnozstvi || "",
                                         cena: cisloZPole(tr.dataset.cena ?? "") ?? null});
   } else oznaceneRadky.delete(klicOznaceni(c));
 }
@@ -896,7 +900,7 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("dblclick", (e) => {
   const tr = e.target.closest?.(".stranka-pridat tbody tr[data-vyber]");
-  if (!tr || e.target.closest("a, button, input, select, textarea, label")) return;
+  if (!tr || tr.closest("[data-import-do-ceniku]") || e.target.closest("a, button, input, select, textarea, label")) return;
   e.stopImmediatePropagation();
   vlozVybrane(tr);
 }, true);
@@ -944,6 +948,7 @@ document.addEventListener("keydown", (e) => {
   } else if (e.key === "Enter") {
     if (e.target.matches?.("button, a")) return;
     e.preventDefault();
+    if (stranka.hasAttribute("data-import-do-ceniku")) return;
     if (vMnozstvi) { oznacRadek(e.target.closest("tr"), true); vlozVybrane(); return; }
     if (vHledani && !oznaceneRadky.size && !vybrany) {
       if (hledani.matches("[data-filtr-lkq]")) return;

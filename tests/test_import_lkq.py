@@ -105,13 +105,16 @@ def test_import_souboru_z_ceniku_a_zakazky():
     r = client.post("/cenik/import/nahled", files={"soubor": ("list.csv", "nesmysl".encode())})
     assert r.status_code == 422 and "není dodací list LKQ" in r.text
     r = client.post("/cenik/import/nahled", files={"soubor": ("list.csv", CSV.encode())})
-    hlavicka = r.text.split('<div class="nadpis-radek">', 1)[1].split("</div>", 1)[0]
+    hlavicka = r.text.split('<div class="nadpis-nejpouzivanejsi">', 1)[1].split("</div>", 1)[0]
     assert 'Dodací list <strong>3116034551</strong>' in hlavicka
     assert r.text.count("Nová položka") == 3 and r.text.count('name="vybrano"') == 3
-    # #63: tlačítka výběru jako tlačítka vedle sebe; návrh 11 (#263): v řádku zaškrtávátko a hned kód
-    assert '<div class="vyber-dilu">' in r.text and r.text.count('class="secondary outline maly"') == 2
+    akce = r.text.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
+    assert 'form="import-lkq"' in akce and "Importovat" in akce and "Jiný soubor" in akce
+    assert "data-import-do-ceniku" in r.text and "data-filtr-lkq" in r.text
+    assert "data-oznacit-tabulku" in r.text and "data-soucet-vybranych" in r.text
+    assert 'name="mnozstvi_0"' not in r.text
     assert re.search(r'name="vybrano" value="0" id="dil-0"[^>]*></td>\s*'
-                     r'<td class="hlavni"><label for="dil-0">OPT 06-S383</label>', r.text)
+                     r'<td class="hlavni" data-hledat[^>]*><label for="dil-0">OPT 06-S383</label>', r.text)
     data = re.search(r'name="data_listu" value="([^"]+)"', r.text).group(1)
     import html
     r = client.post("/cenik/import", data={"data_listu": html.unescape(data), "vybrano": ["0", "2"]},
@@ -123,6 +126,10 @@ def test_import_souboru_z_ceniku_a_zakazky():
     loc = _prijem(spz="6LK6666").headers["location"].split("?")[0]
     zid = loc.rsplit("/", 1)[1]
     assert "Přidat materiál z dodacího listu LKQ" in client.get("/cenik/import", params={"zakazka_id": zid}).text
+    nahled = client.post("/cenik/import/nahled", data={"zakazka_id": zid},
+                         files={"soubor": ("list.csv", CSV.encode())})
+    assert 'class="seznam-lkq vysledky-ceniku"' in nahled.text
+    assert 'name="mnozstvi_1"' in nahled.text and "data-import-do-ceniku" not in nahled.text
     r = client.post("/cenik/import", data={"zakazka_id": zid, "data_listu": html.unescape(data),
                                            "vybrano": ["1"]}, follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == f"{loc}#polozky-material"

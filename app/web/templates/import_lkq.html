@@ -15,7 +15,7 @@
            class="vstup-mnozstvi" onfocus="this.select()">
     <button type="button" class="krok" data-krok="1" tabindex="-1" aria-label="Přidat 1">+</button>
   </span></div></td>
-  {% else %}<td class="cislo">{{ mnozstvi|mnozstvi }}</td>{% endif %}
+  {% else %}<td class="cislo mnozstvi-z-listu">{{ mnozstvi|mnozstvi }}</td>{% endif %}
 {%- endmacro %}
 {% macro porovnani_cen(stara, nova) -%}
   <span class="porovnani-cen" title="{{ stara|penize }} → {{ nova|penize }}"><span class="stara-cena">{{ stara|penize }}</span> <span>→</span> <span>{{ nova|penize }}</span></span>
@@ -27,13 +27,18 @@
   {% set cena = d.moc if d.moc is not none else (p.cena if p else none) %}
   <td class="cislo castka-hlavni" title="DPH {{ sazba|mnozstvi }} %">{% if cena is not none %}{{ (cena * (100 + sazba) / 100)|penize }}{% else %}—{% endif %}</td>
 {%- endmacro %}
-{% macro sloupce_lkq() -%}
-  {% if stranka %}<colgroup><col class="sl-vyber"><col class="sl-kod"><col><col class="lkq-list"><col class="sl-stav"><col class="sl-cena"><col class="sl-cena"><col class="sl-cena"><col class="sl-mnozstvi"></colgroup>{% endif %}
+{% macro hlavicka_tabulky() -%}
+  <colgroup><col class="sl-vyber"><col class="sl-kod"><col><col class="lkq-list"><col class="sl-stav"><col class="sl-cena"><col class="sl-cena"><col class="sl-cena"><col class="sl-mnozstvi"></colgroup>
+  <thead><tr><th class="sl-vyber">{{ pridat.zaskrtni_vysledky() }}</th><th>Kód</th><th>Název</th><th>Dodací list</th><th>Stav</th>
+    <th class="cislo">Nákup bez DPH</th><th class="cislo" title="Prodejní cena podle doporučené ceny LKQ (MOC)">Cena bez DPH</th>
+    <th class="cislo">Cena s DPH</th><th class="cislo">Množství</th></tr></thead>
 {%- endmacro %}
 {% macro cena_radku(d, p) -%}{{ d.moc if d.moc is not none else (p.cena if p else 0) }}{%- endmacro %}
 {% macro hledani_lkq() -%}
-  <input type="search" class="lkq-hledat" placeholder="{{ 'Hledat v dodacích listech LKQ – kód nebo název…' if stranka else 'Hledat kód nebo název…' }}" aria-label="Hledat v položkách z LKQ"
-         data-filtr-lkq autocomplete="off"{% if stranka %} autofocus{% endif %}>
+  <div class="radek-hledani-okna">
+    <input type="search" placeholder="Hledat v dodacích listech LKQ – kód nebo název…" aria-label="Hledat v položkách z LKQ"
+           data-filtr-lkq autocomplete="off" autofocus>
+  </div>
 {%- endmacro %}
 {% macro formular_souboru() -%}
   <form id="import-lkq-soubor" method="post" action="/cenik/import/nahled" enctype="multipart/form-data" class="soubor-v-akcich">
@@ -42,60 +47,36 @@
     <label class="vybrat-soubor secondary outline" role="button" title="Dodací list LKQ z e-shopu jako CSV nebo PDF – díly se spárují s ceníkem podle kódu">Vybrat soubor…
       <input type="file" name="soubor" accept=".csv,.pdf,text/csv,application/pdf" required {% if not nast.lkq_nastaveno %}autofocus{% endif %}
              onchange="if (this.files.length) this.form.requestSubmit()"></label>
-    {% if not stranka %}<p class="tlumene poznamka">CSV nebo PDF aktualizuje katalog. Do zakázky přidáte díly z její nabídky Dodací listy LKQ.</p>{% endif %}
   </form>
 {%- endmacro %}
 {% block akce %}
   {% if stranka %}
-  {{ pridat.zpet(zakazka) }}
-  {% if dodaci_list %}{{ pridat.vlozit('import-lkq', nast.mena) }}{% elif lkq_radky %}{{ pridat.vlozit('import-lkq-api', nast.mena) }}{% endif %}
-  {{ pridat.odkud(zakazka, 'lkq') }}
+    {{ pridat.zpet(zakazka) }}
+  {% else %}
+    <a href="{{ zpet }}" class="zpet" role="button" data-esc>Zpět</a>
+  {% endif %}
+  {% set form_id = 'import-lkq' if dodaci_list else 'import-lkq-api' %}
+  {% if dodaci_list or lkq_radky %}
+    {{ pridat.vlozit(form_id, nast.mena, 'Vložit vybrané' if stranka else 'Importovat', titulek='Importuje označené díly do ceníku' if not stranka else 'Vloží označené řádky (Enter)') }}
+  {% endif %}
+  {% if stranka %}{{ pridat.odkud(zakazka, 'lkq') }}{% endif %}
   <hr>
   <p class="nadpis-akci">Dodací listy</p>
   {% if dodaci_list %}
-  <a href="/cenik/import?zakazka_id={{ zakazka.id }}" role="button" data-prepnout-vyber class="secondary" title="Zpět na seznam z LKQ a výběr jiného souboru">Jiný soubor</a>
+    <a href="/cenik/import{% if zakazka %}?zakazka_id={{ zakazka.id }}{% endif %}" role="button" class="secondary"
+       {% if stranka %}data-prepnout-vyber{% endif %}>Jiný soubor</a>
   {% else %}
-  {% if nast.lkq_nastaveno %}
-  <button type="submit" form="import-lkq-api" class="secondary" formaction="/cenik/import/lkq/nove" formnovalidate
-          title="Stáhne z LKQ dodací listy, které tu ještě nejsou (poprvé posledních 30)">Zkontrolovat nové</button>
+    {% if nast.lkq_nastaveno %}
+    <button type="submit" form="import-lkq-api" class="secondary" formaction="/cenik/import/lkq/nove" formnovalidate
+            title="Stáhne z LKQ dodací listy, které tu ještě nejsou (poprvé posledních 30)">Zkontrolovat nové</button>
+    {% endif %}
+    {{ formular_souboru() }}
   {% endif %}
-  {{ formular_souboru() }}
-  {% endif %}
-  {{ pridat.novy(zakazka, s_hledanim=False) }}
-  {% else %}
-  <a href="{{ zpet }}" class="zpet" role="button" data-esc>Zpět</a>
-  <hr>
-  {% if dodaci_list %}
-  <button type="submit" form="import-lkq">{{ 'Importovat do zakázky' if zakazka else 'Importovat do ceníku' }}</button>
-  <button type="button" class="secondary outline" title="Načíst jiný soubor"
-          onclick="location.href='/cenik/import{% if zakazka %}?zakazka_id={{ zakazka.id }}{% endif %}'">Jiný soubor</button>
-  {% endif %}
-  {% if not dodaci_list %}
-  {# výběr souboru vlevo pod tlačítky; vybraný soubor se hned načte do náhledu #}
-  {{ formular_souboru() }}
-  {% endif %}
-  <p class="tlumene poznamka">{% if dodaci_list %}Uloží se jen zaškrtnuté díly. Ceny se vezmou z dodacího listu.{% else %}Nejdřív se ukáže náhled – nic se zatím neuloží.{% endif %}</p>
-  {% endif %}
+  {% if stranka %}{{ pridat.novy(zakazka, s_hledanim=False) }}{% endif %}
 {% endblock %}
 {% block content %}
-{% if stranka %}
-{{ pridat.skryty_nadpis('Přidat materiál z dodacího listu LKQ') }}
-<div class="stranka-pridat formular prijem siroky" data-zakazka-vyberu="{{ zakazka.id }}">
-{% if dodaci_list %}
-<p class="hlavicka-listu">Dodací list <strong>{{ dodaci_list.cislo or '—' }}</strong>{% if dodaci_list.datum %} · {{ dodaci_list.datum }}{% endif %}{% if dodaci_list.dodavatel %} · {{ dodaci_list.dodavatel }}{% endif %}
-  {% if dodaci_list.bez_dph is not none %}<span class="tlumene"> · celkem {{ dodaci_list.bez_dph|penize }} bez DPH / {{ dodaci_list.s_dph|penize }} s DPH</span>{% endif %}
-  <span class="tlumene"> · díly se uloží do zakázky i do {{ katalog.nadpis }}</span></p>
-{% endif %}
-{% else %}
-<div class="nadpis-radek">
-  <h1>Import dodacího listu LKQ
-    <span class="oznaceni">{% if zakazka %}do zakázky <a href="/zakazky/{{ zakazka.id }}">{{ zakazka.cislo }}</a> a {% else %}do {% endif %}{{ katalog.nadpis }}</span></h1>
-  {% if dodaci_list %}
-  <p class="hlavicka-listu">Dodací list <strong>{{ dodaci_list.cislo or '—' }}</strong>{% if dodaci_list.datum %} · {{ dodaci_list.datum }}{% endif %}{% if dodaci_list.dodavatel %} · {{ dodaci_list.dodavatel }}{% endif %}
-    {% if dodaci_list.bez_dph is not none %}<span class="tlumene"> · celkem {{ dodaci_list.bez_dph|penize }} bez DPH / {{ dodaci_list.s_dph|penize }} s DPH</span>{% endif %}</p>
-  {% endif %}
-</div>
-{% endif %}
+{{ pridat.skryty_nadpis('Přidat materiál z dodacího listu LKQ' if stranka else 'Import dodacího listu LKQ') }}
+<div class="stranka-pridat formular prijem siroky"{% if zakazka %} data-zakazka-vyberu="{{ zakazka.id }}"{% else %} data-import-do-ceniku{% endif %}>
 
 {% if not dodaci_list %}
 {% if nast.lkq_nastaveno %}
@@ -103,44 +84,29 @@
 <form id="import-lkq-api" method="post" action="/cenik/import/lkq" class="formular prijem siroky import-lkq">
   {% if zakazka %}<input type="hidden" name="zakazka_id" value="{{ zakazka.id }}">{% endif %}
   <input type="hidden" name="katalog_id" value="{{ katalog.id }}">
-  {% if not stranka %}
-  <fieldset class="panel">
-    <legend>Z LKQ</legend>
-  {% endif %}
-    {% if lkq_zprava %}<p class="uspech" role="status">{{ lkq_zprava }}</p>{% endif %}
-    {% if stranka and lkq_radky %}
-    <div class="radek-hledani-okna">{{ hledani_lkq() }}</div>
-    {% endif %}
-    <div class="{{ 'nadpis-nejpouzivanejsi' if stranka else 'vyber-dilu lkq-lista' }}">
-      {% if not stranka %}
-      <button type="submit" class="secondary outline maly" formaction="/cenik/import/lkq/nove" formnovalidate
-              title="Stáhne z LKQ dodací listy, které tu ještě nejsou (poprvé posledních 30)">Zkontrolovat nové</button>
-      {% if lkq_radky %}
-      {{ hledani_lkq() }}
-      <button type="submit" class="maly">Importovat vybrané do ceníku</button>
-      {% endif %}
-      {% endif %}
-      <span{% if not stranka %} class="tlumene"{% endif %}>{% if lkq_stav.listu %}{{ lkq_radky|length }} položek z posledních {{ [lkq_stav.listu, 30]|min }} listů{% if lkq_stav.kontrola %} · kontrola {{ lkq_stav.kontrola.strftime('%d.%m.%Y %H:%M') }}{% endif %}{% else %}Zatím nic nestaženo – Zkontrolovat nové stáhne posledních 30 dodacích listů.{% endif %}</span>
-    </div>
-    {% if lkq_radky %}
-    <div class="seznam-lkq {{ 'vysledky-ceniku' if stranka else 'overflow-auto' }}">
+  {% if lkq_zprava %}<p class="uspech" role="status">{{ lkq_zprava }}</p>{% endif %}
+  {% if lkq_radky %}{{ hledani_lkq() }}{% endif %}
+  <div class="nadpis-nejpouzivanejsi">
+    {% if lkq_stav.listu %}{{ lkq_radky|length }} položek z posledních {{ [lkq_stav.listu, 30]|min }} listů{% if lkq_stav.kontrola %} · kontrola {{ lkq_stav.kontrola.strftime('%d.%m.%Y %H:%M') }}{% endif %}
+    {% else %}Zatím nic nestaženo. Tlačítko Zkontrolovat nové stáhne posledních 30 dodacích listů.{% endif %}
+    {% if not stranka %} · Cílový katalog: {{ katalog.nazev }}{% endif %}
+  </div>
+  {% if lkq_radky %}
+    <div class="seznam-lkq vysledky-ceniku">
     <table class="striped tabulka-importu">
-      {{ sloupce_lkq() }}
-      <thead><tr><th class="sl-vyber">{% if stranka %}{{ pridat.zaskrtni_vysledky() }}{% endif %}</th><th>Kód</th><th>Název</th><th>Dodací list</th><th>Stav</th>
-        <th class="cislo">Nákup bez DPH</th><th class="cislo" title="Prodejní cena podle doporučené ceny LKQ (MOC)">Cena bez DPH</th>
-        <th class="cislo">Cena s DPH</th><th class="cislo">Množství</th></tr></thead>
+      {{ hlavicka_tabulky() }}
       <tbody>
       {% for r in lkq_radky %}
         {% set d = r.p %}{% set p = r.polozka %}
-        <tr{% if r.nacteno %} class="lkq-nacteno"{% endif %}{% if stranka %} data-vyber data-kod="{{ d.kod }}" data-cena="{{ cena_radku(d, p) }}"{% endif %}>
+        <tr data-vyber data-kod="{{ d.kod }}" data-cena="{{ cena_radku(d, p) }}" data-mnozstvi="{{ d.mnozstvi }}">
           <td class="sl-vyber"><input type="checkbox" name="lkq_vybrano" value="{{ d.id }}" id="lkq-{{ d.id }}" aria-label="Importovat {{ d.kod }}"></td>
-          <td class="hlavni" data-hledat{% if stranka %} title="{{ d.kod }}"{% endif %}><label for="lkq-{{ d.id }}">{{ d.kod }}</label></td>
-          <td data-hledat{% if stranka %} title="{{ d.nazev }}"{% endif %}>{{ d.nazev }}</td>
+          <td class="hlavni" data-hledat title="{{ d.kod }}"><label for="lkq-{{ d.id }}">{{ d.kod }}</label></td>
+          <td data-hledat title="{{ d.nazev }}">{{ d.nazev }}</td>
           {% set datum = r.list_.cas.strftime('%d.%m.%Y') if r.list_.cas else '' %}
-          <td class="lkq-list"{% if stranka %} title="{{ datum }} · {{ d.cislo_listu }}"{% endif %}>{{ datum }} <small class="tlumene">· {{ d.cislo_listu }}</small></td>
-          <td class="sl-stav"{% if stranka and r.zmena_cen and not r.je_novy and not r.nacteno %} title="V ceníku · změna ceny"{% endif %}>{% if r.nacteno %}<span class="tlumene" title="Položka z tohoto listu už byla importována">už načteno</span>
+          <td class="lkq-list" title="{{ datum }} · {{ d.cislo_listu }}">{{ datum }} <small class="tlumene">· {{ d.cislo_listu }}</small></td>
+          <td class="sl-stav"{% if r.zmena_cen and not r.je_novy and not r.nacteno %} title="V ceníku · změna ceny"{% endif %}>{% if r.nacteno %}<span class="tlumene" title="Položka z tohoto listu už byla importována">už načteno</span>
             {% elif r.je_novy %}<span class="stav-db mimo-db">Nová položka</span>
-            {% else %}<span class="stav-db v-db">V ceníku</span>{% if r.zmena_cen %}{% if stranka %} · {% else %}<br>{% endif %}<span class="tlumene maly-text">změna ceny</span>{% endif %}{% endif %}</td>
+            {% else %}<span class="stav-db v-db">V ceníku</span>{% if r.zmena_cen %} · <span class="tlumene maly-text">změna ceny</span>{% endif %}{% endif %}</td>
           {{ bunky_cen(d, p, d.sazba_dph) }}
           {{ bunka_mnozstvi(d.id, d.mnozstvi, d.nazev) }}
         </tr>
@@ -148,10 +114,7 @@
       </tbody>
     </table>
     </div>
-    {% if not stranka %}<p class="tlumene napoveda">Uloží se jen zaškrtnuté položky: nákupní cena za kus, prodejní podle doporučené ceny LKQ.
-      {% if zakazka %}Do zakázky se vloží v množství z dodacího listu.{% endif %}</p>{% endif %}
-    {% endif %}
-  {% if not stranka %}</fieldset>{% endif %}
+  {% endif %}
 </form>
 {% endif %}
 {% else %}
@@ -160,31 +123,28 @@
   <input type="hidden" name="data_listu" value="{{ data_listu }}">
   <input type="hidden" name="katalog_id" value="{{ katalog.id }}">
   {% set novych = radky|selectattr('je_novy')|list|length %}
-  <div class="{{ 'nadpis-nejpouzivanejsi' if stranka else 'vyber-dilu' }}">
-    {% if not stranka %}
-    <button type="button" class="secondary outline maly" onclick="this.form.querySelectorAll('[name=vybrano]').forEach(c => c.checked = true)">Vybrat vše</button>
-    <button type="button" class="secondary outline maly" onclick="this.form.querySelectorAll('[name=vybrano]').forEach(c => c.checked = false)">Zrušit výběr</button>
-    {% endif %}
-    <span{% if not stranka %} class="tlumene"{% endif %}>{{ radky|length }} dílů: {{ radky|length - novych }} v ceníku, {{ novych }} nových</span>
+  {% if not stranka %}{{ hledani_lkq() }}{% endif %}
+  <div class="nadpis-nejpouzivanejsi">
+    Dodací list <strong>{{ dodaci_list.cislo or '—' }}</strong>{% if dodaci_list.datum %} · {{ dodaci_list.datum }}{% endif %}{% if dodaci_list.dodavatel %} · {{ dodaci_list.dodavatel }}{% endif %}
+    {% if dodaci_list.bez_dph is not none %} · celkem {{ dodaci_list.bez_dph|penize }} bez DPH / {{ dodaci_list.s_dph|penize }} s DPH{% endif %}
+    · {{ radky|length }} dílů ({{ novych }} nových)
+    · Cílový katalog: {{ katalog.nazev }}
   </div>
-  <div class="{{ 'vysledky-ceniku' if stranka else 'overflow-auto' }}">
+  <div class="seznam-lkq vysledky-ceniku">
   <table class="striped tabulka-importu">
-    {{ sloupce_lkq() }}
-    <thead><tr><th class="sl-vyber">{% if stranka %}{{ pridat.zaskrtni_vysledky() }}{% endif %}</th><th>Kód</th><th>Název</th><th>Dodací list</th><th>Stav</th>
-      <th class="cislo">Nákup bez DPH</th><th class="cislo" title="Prodejní cena podle doporučené ceny LKQ (MOC)">Cena bez DPH</th>
-      <th class="cislo">Cena s DPH</th><th class="cislo">Množství</th></tr></thead>
+    {{ hlavicka_tabulky() }}
     <tbody>
     {% for r in radky %}
       {% set d = r.dil %}{% set p = r.polozka %}
-      <tr{% if stranka %} data-vyber data-kod="{{ d.kod }}" data-cena="{{ cena_radku(d, p) }}"{% endif %}>
+      <tr data-vyber data-kod="{{ d.kod }}" data-cena="{{ cena_radku(d, p) }}" data-mnozstvi="{{ d.mnozstvi }}">
         <td class="sl-vyber"><input type="checkbox" name="vybrano" value="{{ r.index }}" id="dil-{{ r.index }}" checked aria-label="Importovat {{ d.kod }}"></td>
-        <td class="hlavni"{% if stranka %} title="{{ d.kod }}"{% endif %}><label for="dil-{{ r.index }}">{{ d.kod }}</label></td>
+        <td class="hlavni" data-hledat title="{{ d.kod }}"><label for="dil-{{ r.index }}">{{ d.kod }}</label></td>
         {% set jiny_nazev = p and p.nazev != d.nazev %}
-        <td{% if stranka %} title="{{ d.nazev }}{% if jiny_nazev %} · v ceníku: {{ p.nazev }}{% endif %}"{% endif %}>{{ d.nazev }}{% if jiny_nazev %}{% if stranka %} · {% else %}<br>{% endif %}<span class="tlumene"{% if not stranka %} title="Název v ceníku zůstane"{% endif %}>v ceníku: {{ p.nazev }}</span>{% endif %}</td>
+        <td data-hledat title="{{ d.nazev }}{% if jiny_nazev %} · v ceníku: {{ p.nazev }}{% endif %}">{{ d.nazev }}{% if jiny_nazev %} · <span class="tlumene">v ceníku: {{ p.nazev }}</span>{% endif %}</td>
         {% set cislo_listu = d.cislo_listu or dodaci_list.cislo or '—' %}
-        <td class="lkq-list"{% if stranka %} title="{{ dodaci_list.datum or '' }} · {{ cislo_listu }}"{% endif %}>{{ dodaci_list.datum or '' }} <small class="tlumene">· {{ cislo_listu }}</small></td>
-        <td class="sl-stav"{% if stranka and r.zmena_cen and not r.je_novy %} title="V ceníku · změna ceny"{% endif %}><label for="dil-{{ r.index }}">{% if r.je_novy %}<span class="stav-db mimo-db">Nová položka</span>
-            {% else %}<span class="stav-db v-db">V ceníku</span>{% if r.zmena_cen %}{% if stranka %} · {% else %}<br>{% endif %}<span class="tlumene maly-text">změna ceny</span>{% endif %}{% endif %}</label></td>
+        <td class="lkq-list" title="{{ dodaci_list.datum or '' }} · {{ cislo_listu }}">{{ dodaci_list.datum or '' }} <small class="tlumene">· {{ cislo_listu }}</small></td>
+        <td class="sl-stav"{% if r.zmena_cen and not r.je_novy %} title="V ceníku · změna ceny"{% endif %}><label for="dil-{{ r.index }}">{% if r.je_novy %}<span class="stav-db mimo-db">Nová položka</span>
+            {% else %}<span class="stav-db v-db">V ceníku</span>{% if r.zmena_cen %} · <span class="tlumene maly-text">změna ceny</span>{% endif %}{% endif %}</label></td>
         {{ bunky_cen(d, p, d.dph) }}
         {{ bunka_mnozstvi(r.index, d.mnozstvi, d.nazev) }}
       </tr>
@@ -194,9 +154,15 @@
   </div>
 </form>
 {% endif %}
-{% if stranka %}
-{% if dodaci_list or lkq_radky %}{{ pridat.pata(pozn='Uloží se jen zaškrtnuté položky: nákupní cena za kus, prodejní podle doporučené ceny LKQ (MOC). Nové položky a změny cen se zapíší i do ceníku. Množství je předvyplněné z dodacího listu.', mena=nast.mena) }}
-{% elif not nast.lkq_nastaveno %}<p class="tlumene">Vyberte dodací list LKQ jako CSV nebo PDF tlačítkem Vybrat soubor… vlevo – nejdřív se ukáže náhled, nic se zatím neuloží.</p>{% endif %}
-</div>
+{% if dodaci_list or lkq_radky %}
+  {% set pozn = 'Uloží se jen zaškrtnuté položky. Prodejní ceny vycházejí z doporučených cen LKQ (MOC).' %}
+  {% if stranka %}
+    {{ pridat.pata(pozn=pozn ~ ' Nové položky a změny cen se zapíší i do ceníku. Množství je předvyplněné z dodacího listu.', mena=nast.mena) }}
+  {% else %}
+    {{ pridat.pata(pozn=pozn, mena=nast.mena, do_ceniku=True) }}
+  {% endif %}
+{% elif not nast.lkq_nastaveno %}
+<p class="tlumene">Tlačítkem Vybrat soubor… načtete náhled dodacího listu LKQ ve formátu CSV nebo PDF.</p>
 {% endif %}
+</div>
 {% endblock %}

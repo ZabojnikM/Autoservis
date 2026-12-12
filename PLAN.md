@@ -461,6 +461,7 @@ používané moduly starého systému (zakázky, sklad, faktury + vyúčtování
 | 2026-12-12 | [#281](https://github.com/ZabojnikM/Autoservis/issues/281), [#282](https://github.com/ZabojnikM/Autoservis/issues/282), [#283](https://github.com/ZabojnikM/Autoservis/issues/283): jednotné tlačítko Zpět, červené Zrušit, výraznější nadpisy v levém sloupci a tři stejně velké panely při vystavení faktury a vyúčtování. |
 
 | 2026-12-12 | [#285](https://github.com/ZabojnikM/Autoservis/issues/285): přehlednější formuláře a detail zakázky, sjednocené akce při uzavírání, čitelnější výběr položek a nové pořadí sloupců v seznamu zakázek. |
+| 2026-12-13 | [#287](https://github.com/ZabojnikM/Autoservis/issues/287): Import LKQ a náhled souboru používají stejnou tabulku jako výběr ze zakázky. Hledání je nad tabulkou, akce vlevo a součet pod tabulkou. |
 
 ## Zdroje průzkumu
 
