@@ -242,7 +242,7 @@ def test_blok_se_zapnutou_aktualizaci(monkeypatch):
 
 def test_blok_v_nastaveni(monkeypatch):
     monkeypatch.delenv("AUTOSERVIS_AKTUALIZACE", raising=False)
-    assert 'hx-get="/nastaveni/aktualizace"' in client.get("/nastaveni").text
+    assert 'hx-get="/nastaveni/aktualizace"' in client.get("/nastaveni?sekce=zalohy-aktualizace").text
     r = client.get("/nastaveni/aktualizace")
     assert r.status_code == 200 and 'id="aktualizace"' in r.text and "AUTOSERVIS_AKTUALIZACE" in r.text
     assert "Nainstalovat" not in r.text  # na vývojovém počítači vypnuto

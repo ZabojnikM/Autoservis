@@ -266,14 +266,15 @@ def test_sprava_dat_je_bez_prepinace_skryta(session, dva_filtry):
 
 def test_prepinac_v_nastaveni_zobrazi_zalozku(session):
     klient = TestClient(app)
-    assert 'name="sprava_dat"' in klient.get("/nastaveni").text
-    klient.post("/nastaveni", data={"sprava_dat": "1", "rada_faktura": "FV{RRRR}", "rada_vyuctovani": "VY{RRRR}"})
+    adresa = "/nastaveni?sekce=sprava-zabezpeceni"
+    assert 'name="sprava_dat"' in klient.get(adresa).text
+    klient.post(adresa, data={"sprava_dat": "1"})
     assert nastaveni.nacti(session).sprava_dat is True
     stranka = klient.get("/zakazky").text
     assert ">Správa dat</a>" in stranka and 'href="/sprava-dat"' in stranka
     assert klient.get("/sprava-dat").status_code == 200
     # nezaškrtnuté políčko formulář nepošle → vypnuto
-    klient.post("/nastaveni", data={"rada_faktura": "FV{RRRR}", "rada_vyuctovani": "VY{RRRR}"})
+    klient.post(adresa)
     session.expire_all()
     assert nastaveni.nacti(session).sprava_dat is False
 

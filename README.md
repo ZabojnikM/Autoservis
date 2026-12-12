@@ -207,7 +207,8 @@ tests/
 - **Na zakázce** se položky přidávají hledáním v ceníku, nebo ručně (volitelně „uložit i do ceníku“);
   cena je vždy povinná.
 - Součty: práce, materiál, základ a **DPH po sazbách** (počítá se ze součtu základů), celkem k úhradě.
-- **Nastavení** (`/nastaveni`): plátce DPH, výchozí sazba DPH, měna, API klíč registru vozidel.
+- **Nastavení** (`/nastaveni`): vlevo se přepíná mezi stránkami **Servis a doklady**, **Propojení**,
+  **Zálohy a aktualizace** a **Správa a zabezpečení**. Uložení formuláře ponechá otevřenou stejnou stránku.
 - Řádek zakázky je kopie ceníku – pozdější změna ceníku už vystavené zakázky nemění.
 - **Skrýt sklad** (#150): *Nastavení → Katalogy materiálu → Skrýt / Zobrazit*. Skrytý sklad se nenabízí na kartě
   Materiál ani při přidávání materiálu do zakázky (seznam, hledání, přesný kód, Z historie). Staré zakázky a doklady

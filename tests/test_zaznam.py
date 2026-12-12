@@ -115,7 +115,8 @@ def test_stranka_v_nastaveni_filtr_a_stazeni(soubor):
     assert "selhala: test" in chyby and "Start Autoservis TEST" not in chyby
     r = k.get("/nastaveni/zaznam/stahnout")
     assert r.status_code == 200 and "Start Autoservis TEST" in r.text
-    assert 'href="/nastaveni/zaznam"' in k.get("/nastaveni").text
+    assert 'href="/nastaveni/zaznam"' in k.get("/nastaveni?sekce=sprava-zabezpeceni").text
+    assert 'href="/nastaveni?sekce=sprava-zabezpeceni#zaznam"' in text
 
 
 @pytest.mark.pin

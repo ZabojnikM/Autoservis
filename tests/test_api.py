@@ -157,7 +157,7 @@ def test_vozidla_zakaznici_prijem(session, klient, data):
 
 def test_nastaveni_api_stranka(session):
     klient = TestClient(app)
-    assert "API pro boty" in klient.get("/nastaveni").text
+    assert "API pro boty" in klient.get("/nastaveni?sekce=propojeni").text
     klient.post("/nastaveni/api/zapnout", data={"zapnuto": "1"})
     assert api_klice.zapnuto(session)
     odpoved = klient.post("/nastaveni/api/klice", data={"nazev": "Skladník", "opravneni": ["sklad", "zakazky"]})

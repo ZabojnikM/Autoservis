@@ -126,4 +126,4 @@ def test_web_chyba_registru(api, session):
 def test_formulare_maji_tlacitko_nacti(session):
     assert "nactiZRegistru(this, '')" in client.get("/vozidla/nove").text
     assert "nactiZRegistru(this, 'v_')" in client.get("/zakazky/nova").text
-    assert 'name="api_klic_registr"' in client.get("/nastaveni").text
+    assert 'name="api_klic_registr"' in client.get("/nastaveni?sekce=propojeni").text

@@ -156,7 +156,7 @@ def test_web_slozka_a_tydenni(prostredi):
 
 
 def test_nastaveni_nacte_blok_zaloh():
-    assert 'hx-get="/nastaveni/zalohy"' in client.get("/nastaveni").text
+    assert 'hx-get="/nastaveni/zalohy"' in client.get("/nastaveni?sekce=zalohy-aktualizace").text
 
 
 def test_bez_znacky_se_do_slozky_nezapisuje(prostredi, tmp_path):

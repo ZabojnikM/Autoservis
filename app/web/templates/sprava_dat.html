@@ -5,7 +5,7 @@
 {% block content %}
 {{ hlava_seznamu('Správa dat', 'hromadné úpravy skladu a databáze') }}
 <p class="tlumene napoveda">Funkce zasahují do více záznamů najednou. Před každou úpravou se databáze sama zazálohuje.
-  Záložku lze skrýt v <a href="/nastaveni">Nastavení</a>.</p>
+  Záložku lze skrýt v <a href="/nastaveni?sekce=sprava-zabezpeceni">Nastavení</a>.</p>
 <div class="rozcestnik-spravy">
   {% for adresa, nazev, popis in funkce %}
   <a href="{{ adresa }}" class="panel funkce-spravy">

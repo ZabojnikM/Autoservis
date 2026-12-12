@@ -1781,7 +1781,6 @@ button.smazat-akce { border-radius: 4px; }
 .prehled-vystaveni dd { margin-inline: 0; }
 .hledani-vysledku { max-width: 46rem; margin-block: var(--mezera); }
 .hledani-vysledku :is(input, button) { margin: 0; }
-.rozcestnik-nastaveni { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: var(--mezera); }
 .sekce-nastaveni { scroll-margin-top: 6rem; margin-block: 1.5rem; }
 .sekce-nastaveni :is(#registr-hromadne, #katalogy, #zastupce, #zaznam, #pin, #lkq) { scroll-margin-top: 6rem; }
 .sekce-nastaveni > .panel { margin-bottom: var(--mezera); }

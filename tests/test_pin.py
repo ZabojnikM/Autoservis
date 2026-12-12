@@ -47,7 +47,8 @@ def test_prvni_nastaveni_pinu(k, session):
 def test_chranene_adresy_a_volne_ostatni(k, session):
     pin.nastav(session, "1234", "1234")
     for adresa in ("/nastaveni", "/nastaveni/zalohy", "/nastaveni/aktualizace", "/nastaveni/api",
-                   "/nastaveni/zalohy/stahnout/x.db"):
+                   "/nastaveni/zalohy/stahnout/x.db", "/nastaveni?sekce=propojeni",
+                   "/nastaveni?sekce=zalohy-aktualizace", "/nastaveni?sekce=sprava-zabezpeceni"):
         r = k.get(adresa, follow_redirects=False)
         assert r.status_code == 303 and r.headers["location"].startswith("/pin?dalsi="), adresa
     assert k.get("/nastaveni/zalohy", headers={"HX-Request": "true"}).headers["HX-Redirect"].startswith("/pin")
@@ -116,7 +117,7 @@ def test_zmena_pinu(k, session):
     _odemkni(k)
     r = k.post("/nastaveni/pin", data={"pin_stary": "0000", "pin_novy": "5678", "pin_znovu": "5678"},
                follow_redirects=False)
-    assert r.headers["location"] == "/nastaveni#pin"
+    assert r.headers["location"] == "/nastaveni?sekce=sprava-zabezpeceni#pin"
     assert pin.over(session, "1234")
     r = k.post("/nastaveni/pin", data={"pin_stary": "1234", "pin_novy": "5678", "pin_znovu": "5678"},
                follow_redirects=False)

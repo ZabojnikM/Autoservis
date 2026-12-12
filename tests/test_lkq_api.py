@@ -164,15 +164,16 @@ def test_import_listu_bez_moc_necha_prodejni_cenu_a_zapamatuje_cislo(session, lk
 # ---------------------------------------------------------------- web
 
 def test_nastaveni_lkq_tajne_udaje_se_nezobrazuji_a_prazdne_pole_je_ponecha(session):
-    r = client.post("/nastaveni", data=dict(PRISTUP), follow_redirects=False)
-    assert r.status_code == 303
-    stranka = client.get("/nastaveni").text
+    adresa = "/nastaveni?sekce=propojeni"
+    r = client.post(adresa, data=dict(PRISTUP), follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == f"{adresa}&ulozeno=1"
+    stranka = client.get(adresa).text
     assert "testovaci-klic" not in stranka and "testovaci-tajemstvi" not in stranka
     assert 'value="1234"' in stranka and "Ověřit spojení" in stranka
-    client.post("/nastaveni", data={"lkq_klic": "", "lkq_tajemstvi": "", "lkq_zakaznik": "1234"})
+    client.post(adresa, data={"lkq_klic": "", "lkq_tajemstvi": "", "lkq_zakaznik": "1234"})
     session.expire_all()
     assert nastaveni.nacti(session).lkq_tajemstvi == "testovaci-tajemstvi"
-    client.post("/nastaveni", data={"lkq_smazat": "1", "lkq_zakaznik": "1234"})
+    client.post(adresa, data={"lkq_smazat": "1", "lkq_zakaznik": "1234"})
     session.expire_all()
     n = nastaveni.nacti(session)
     assert (n.lkq_klic, n.lkq_tajemstvi, n.lkq_nastaveno) == ("", "", False)

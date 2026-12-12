@@ -64,7 +64,7 @@ def test_zalozka_se_zapina_v_nastaveni(session):
     _data(session)
     assert client.get("/statistiky").status_code == 404
     assert 'href="/statistiky"' not in client.get("/zakazky").text
-    assert 'name="statistiky"' in client.get("/nastaveni").text
+    assert 'name="statistiky"' in client.get("/nastaveni?sekce=sprava-zabezpeceni").text
     nastaveni.uloz(session, {"statistiky": "1"})
     assert 'href="/statistiky"' in client.get("/zakazky").text
     stranka = client.get("/statistiky", params={"rok": "2026"})
