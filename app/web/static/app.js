@@ -868,6 +868,14 @@ document.addEventListener("submit", (e) => {
   const skryteQ = form.querySelector("input[type=hidden][name=q]");
   if (q && skryteQ) skryteQ.value = q.value;
 }, true);
+document.addEventListener("formdata", (e) => {
+  if (!e.target.matches("form#vlozit-vybrane") || !e.target.querySelector("#cenik-radky")) return;
+  const data = e.formData;
+  const vybrane = new Set(data.getAll("vybrano").map((id) => `mnozstvi_${id}`));
+  for (const klic of [...data.keys()]) {
+    if (klic.startsWith("mnozstvi_") && !vybrane.has(klic)) data.delete(klic);
+  }
+});
 document.addEventListener("change", (e) => {
   if (!strankaPridat()) return;
   if (e.target.matches?.("[data-oznacit-tabulku]")) { oznacVse(e.target.checked); return; }
@@ -932,7 +940,7 @@ document.addEventListener("keydown", (e) => {
   const radky = radkyVyberu(stranka);
   const vybrany = vybranyRadekVyberu();
   const hledani = stranka.querySelector(".radek-hledani-okna input[type=search], input[data-filtr-lkq]");
-  if (e.target.matches?.("[data-oznacit-tabulku]") && e.key === " ") return;
+  if (e.target.matches?.("[data-oznacit-tabulku], #cenik-nacist-dalsi") && e.key === " ") return;
   const vHledani = e.target === hledani;
   const vMnozstvi = e.target.matches?.("input.vstup-mnozstvi");
   const vTextu = e.target.matches?.("input[type=search], input[type=text], textarea");

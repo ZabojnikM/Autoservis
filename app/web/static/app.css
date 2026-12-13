@@ -687,6 +687,9 @@ legend { padding: 0 6px; font-size: 1rem; }
 /* ceník: záložky Práce / Materiál v barvách typu (stejné jako štítek v tabulce) */
 
 .stavovy-radek { padding: 8px 16px; font-size: .85rem; margin-bottom: var(--mezera); }
+.stavovy-radek.stav-nad-seznamem { margin: 0; border-top: 1px solid var(--ram); border-bottom: 0; border-radius: 0; }
+#cenik-dalsi { margin-top: 0; }
+#cenik-dalsi:has(> input:only-child) { display: none; }
 
 /* tabulky */
 table { font-size: .95rem; }

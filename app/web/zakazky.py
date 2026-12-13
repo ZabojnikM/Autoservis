@@ -246,7 +246,8 @@ async def zakazka_vloz_polozky(request: Request, db: DB, zakazka_id: int):
         db.rollback()
         return _stranka_ceniku(request, db, zakazka_id, str(form.get("q") or ""),
                                chyba=str(e) if vyber else _VYBERTE_RADEK, typ=form.get("typ_okna"),
-                               oznacene={int(v): m for v, m in vyber if str(v).isdigit()})
+                               oznacene={int(v): m for v, m in vyber if str(v).isdigit()},
+                               nacteno=str(form.get("nacteno") or ""))
     return _presmeruj(f"/zakazky/{zakazka_id}#polozky-{radky[0].typ}", _zprava_pridano(radky))
 
 

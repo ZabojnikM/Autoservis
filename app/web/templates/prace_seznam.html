@@ -20,6 +20,7 @@
 
 <div id="seznam">
 {% if polozky %}
+{{ stavovy_radek(stranka, nahore=True) }}
 <div class="overflow-auto">
 <table class="striped seznam-praci klik-otevre">
   <thead><tr>
@@ -46,7 +47,6 @@
   </tbody>
 </table>
 </div>
-{{ stavovy_radek(stranka) }}
 {% else %}
 <p class="tlumene prazdna-mrizka">{% if q %}Nic nenalezeno.{% else %}Ceník prací je zatím prázdný.{% endif %}</p>
 {% endif %}
