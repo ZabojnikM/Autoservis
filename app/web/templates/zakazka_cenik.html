@@ -32,6 +32,7 @@
     <input type="search" name="q" value="{{ q }}" placeholder="{{ 'Kód, název, zaměnitelný díl…' if typ_okna == 'material' else 'Název nebo kód…' }}"
            autocomplete="off" autofocus aria-label="Hledat v ceníku"
            hx-get="/cenik/vyber" hx-trigger="input changed delay:250ms, search" hx-target="#cenik-vysledky"
+           hx-sync="#cenik-vysledky:replace"
            hx-vals='{{ {"zakazka_id": zakazka.id|string, "typ": typ_okna or ""}|tojson }}'>
   </div>
   <form id="vlozit-vybrane" method="post" action="/zakazky/{{ zakazka.id }}/polozky/vlozit" data-vlozit-vybrane>

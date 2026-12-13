@@ -19,8 +19,8 @@
     {% if s_pouzitim %}<th class="cislo" title="Kolikrát byl díl použitý na zakázkách">Použito</th>{% endif %}
     <th class="cislo">Cena bez DPH</th>
     <th class="cislo">{% if nast.platce_dph %}Cena s DPH{% endif %}</th><th class="cislo">Množství</th></tr></thead>
-  <tbody>
-  {% set stav_pouziti = namespace(predchozi=False) %}
+  <tbody id="cenik-radky">
+  {% set stav_pouziti = namespace(predchozi=predchozi_casty|default(false)) %}
   {% for p in nalezene %}
     {% set cena = p.cena %}
     {% set pouzito = pouziti.get(p.id) if s_pouzitim else none %}
@@ -54,12 +54,22 @@
   {% endfor %}
   </tbody>
 </table>
-{% if limit is defined and nalezene|length >= limit %}
-<p class="tlumene maly-text omezeni">Zobrazeno prvních {{ limit }} položek – upřesněte hledání.</p>
-{% endif %}
 {% elif q %}
 <p class="tlumene" style="padding:.5rem .6rem">V ceníku nic nenalezeno.</p>
 {% else %}
 <p class="tlumene" style="padding:.5rem .6rem">{{ {'material': 'Ceník materiálu', 'prace': 'Ceník prací'}.get(typ_okna, 'Ceník') }} je prázdný.</p>
 {% endif %}
+</div>
+<div id="cenik-dalsi" class="stavovy-radek">
+  <input type="hidden" name="nacteno" value="{{ nacteno|default('') }}">
+  {% if nacteno|default(0) %}
+  <span><span aria-live="polite">{{ nacteno|polozek }} v seznamu</span>
+  {% if dalsi is defined and dalsi is not none %}
+  <button type="button" class="nacist-dalsi" id="cenik-nacist-dalsi" hx-get="/cenik/vyber"
+          hx-vals='{{ {"q": q, "typ": typ_okna or "", "od": dalsi}|tojson }}'
+          hx-target="#cenik-radky" hx-select="#cenik-radky > tr" hx-swap="beforeend"
+          hx-select-oob="#cenik-dalsi" hx-sync="#cenik-vysledky:drop">Načíst další</button>
+  {% endif %}
+  </span>
+  {% endif %}
 </div>

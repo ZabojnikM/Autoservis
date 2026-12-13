@@ -170,8 +170,8 @@ hx-get="{{ url }}" hx-target="#seznam" hx-select="#seznam" hx-swap="outerHTML" h
 {%- endmacro %}
 
 {# poznamka = jediný pokyn ke kliknutí na řádek u tabulky (#66) #}
-{% macro stavovy_radek(stranka, poznamka='') -%}
-<div class="stavovy-radek" id="stav-seznamu">
+{% macro stavovy_radek(stranka, poznamka='', nahore=False) -%}
+<div class="stavovy-radek{% if nahore %} stav-nad-seznamem{% endif %}" id="stav-seznamu">
   <span>Zobrazeno {{ stranka.do }} z {{ stranka.celkem }}
     {% if stranka.dalsi is not none %}
     <button type="button" class="nacist-dalsi" hx-get="{{ url_s(request, od=stranka.dalsi, nacteno=None, vybrat=None) }}"

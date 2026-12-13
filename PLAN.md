@@ -331,6 +331,8 @@ používané moduly starého systému (zakázky, sklad, faktury + vyúčtování
 
 ## Deník změn
 
+- **13. 12. 2026** ([#289](https://github.com/ZabojnikM/Autoservis/issues/289)) V ceníku ze zakázky lze pod tabulkou načíst další položky se zachováním hledání a výběru.
+
 - **12. 12. 2026** ([#277](https://github.com/ZabojnikM/Autoservis/issues/277)) Nastavení má čtyři samostatné stránky v levém menu.
   Formulář ukládá právě otevřenou sekci.
 

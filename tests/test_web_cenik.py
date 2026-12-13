@@ -1,6 +1,7 @@
 """Testy webu – ceník a okna ceníku (rozděleno z test_web.py, #233)."""
 import re
 from app.main import app
+from app.services import cenik
 from tests.web_pomucky import client, _prijem
 from tests.web_pomucky import ucet_pro_vyuctovani  # noqa: F401 – fixtury (autouse)
 
@@ -391,3 +392,49 @@ def test_rucni_cena_v_radku_zakazky_nemeni_cenik():
     assert f'action="/polozky/{rid}/cena"' not in client.get(loc).text
     r = client.post(f"/polozky/{rid}/cena", data={"cena": "1"}, follow_redirects=False)
     assert "vyúčtovaná" in unquote(r.cookies.get("zprava", ""))
+
+
+def test_cenik_v_zakazce_nacte_dalsi_a_po_chybe_zachova_polozku(session):
+    for typ, prefix in [("material", "M"), ("prace", "P")]:
+        for i in range(103):
+            cenik.vytvor(session, {"typ": typ, "kod": f"{prefix}{i:03d}", "nazev": "Test dávky", "cena": "10"},
+                         commit=False)
+    cenik.vytvor(session, {"typ": "material", "kod": "JINY", "nazev": "Mimo hledání", "cena": "10"}, commit=False)
+    session.commit()
+    loc = _prijem(spz="9NP0289").headers["location"].split("?")[0]
+
+    for typ, prefix, seznam in [("material", "M", "/cenik"), ("prace", "P", "/prace")]:
+        samostatny = client.get(seznam).text
+        if typ == "material":
+            assert samostatny.index("</table>") < samostatny.index("Načíst další")
+        else:
+            assert samostatny.index("Načíst další") < samostatny.index("<table")
+        parametry = {"typ": typ, "q": "Test dávky"}
+        prvni = client.get(f"{loc}/cenik", params=parametry)
+        dalsi = client.get("/cenik/vyber", params={**parametry, "od": 100})
+        assert prvni.status_code == dalsi.status_code == 200
+        assert re.findall(r'data-kod="([^"]+)"', prvni.text) == [f"{prefix}{i:03d}" for i in range(100)]
+        assert re.findall(r'data-kod="([^"]+)"', dalsi.text) == [f"{prefix}{i:03d}" for i in range(100, 103)]
+        assert prvni.text.index("</table>") < prvni.text.index("Načíst další")
+        assert "Načíst další" not in dalsi.text
+        ids = re.findall(r'name="vybrano" value="(\d+)"', dalsi.text)
+        chyba = client.post(f"{loc}/polozky/vlozit", data={
+            "typ_okna": typ, "q": parametry["q"], "nacteno": "103", "vybrano": ids[-1],
+            f"mnozstvi_{ids[-1]}": "abc",
+        })
+        assert chyba.status_code == 422
+        assert re.search(fr'name="vybrano" value="{ids[-1]}"[^>]* checked', chyba.text)
+        assert f'name="mnozstvi_{ids[-1]}" value="abc"' in chyba.text
+
+    material = client.get("/cenik/vyber", params={"typ": "material", "q": "Test dávky", "od": 102}).text
+    vybrany = re.search(r'data-kod="M102".*?name="vybrano" value="(\d+)"', material, re.S)
+    assert vybrany is not None
+    pridano = client.post(f"{loc}/polozky/vlozit", data={"typ_okna": "material", "vybrano": vybrany.group(1)},
+                          follow_redirects=False)
+    assert pridano.status_code == 303
+    uvod = client.get(f"{loc}/cenik", params={"typ": "material"}).text
+    assert re.findall(r'data-kod="([^"]+)"', uvod) == ["M102"]
+    assert "Načíst další" in uvod
+    dalsi_materialy = client.get("/cenik/vyber", params={"typ": "material", "od": 1}).text
+    assert len(re.findall(r'data-kod="', dalsi_materialy)) == 100
+    assert 'data-kod="M102"' not in dalsi_materialy

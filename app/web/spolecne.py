@@ -157,7 +157,7 @@ def _typ_ceniku(typ) -> str | None:
 HISTORIE = "historie"  # zdroj okna Přidat materiál: místo katalogu materiál ze starších zakázek vozidla (#69)
 
 
-def _stranka_ceniku(request, db, zakazka_id, q="", chyba=None, typ=None, katalog=None, oznacene=None):
+def _stranka_ceniku(request, db, zakazka_id, q="", chyba=None, typ=None, katalog=None, oznacene=None, nacteno=""):
     """Stránka Přidat z ceníku zachová vyhledávání a množství i při chybě vložení."""
     q = cisty_text(q) or ""
     typ = _typ_ceniku(typ)
@@ -166,17 +166,24 @@ def _stranka_ceniku(request, db, zakazka_id, q="", chyba=None, typ=None, katalog
     return _stranka(request, "zakazka_cenik.html", _status_formulare(chyba), aktivni="zakazky",
                     zakazka=zakazka, q=q, typ_okna=typ, katalog=katalog,
                     katalogy=katalogy.viditelne(db) if typ == TypPolozky.MATERIAL else [],
-                    **_vysledky_ceniku(db, q, typ, katalog),
+                    **_vysledky_ceniku(db, q, typ, katalog, nacteno=nacteno),
                     nast=nastaveni.nacti(db), hlaseni_chyba=chyba, oznacene=oznacene or {})
 
 
-def _vysledky_ceniku(db, q, typ, katalog) -> dict:
+def _vysledky_ceniku(db, q, typ, katalog, od=0, nacteno="") -> dict:
+    try:
+        obnovit = min(max(int(nacteno), 0), 1_000_000)
+    except ValueError:
+        obnovit = 0
     if typ == TypPolozky.MATERIAL:  # #102: nejpoužívanější díly a řazení podle počtu použití
-        nalezene, pouziti, nejpouzivanejsi = cenik.vyber_pro_zakazku(db, q, typ, katalog.id, LIMIT_CENIKU)
-        return {"nalezene": nalezene, "pouziti": pouziti, "nejpouzivanejsi": nejpouzivanejsi, "limit": LIMIT_CENIKU,
+        nalezene, pouziti, nejpouzivanejsi, dalsi, predchozi_casty = cenik.vyber_pro_zakazku(
+            db, q, typ, katalog.id, LIMIT_CENIKU, od, obnovit)
+        return {"nalezene": nalezene, "pouziti": pouziti, "nejpouzivanejsi": nejpouzivanejsi,
+                "dalsi": dalsi, "nacteno": od + len(nalezene), "predchozi_casty": predchozi_casty,
                 "casto": cenik.CASTO_POUZIVANY}
-    return {"nalezene": cenik.seznam(db, q, typ=typ, jen_aktivni=True, limit=LIMIT_CENIKU, podle_kodu=True,
-                                     katalog_id=katalog.id), "limit": LIMIT_CENIKU}
+    stranka = cenik.stranka(db, q, typ=typ, jen_aktivni=True, od=od, limit=obnovit or LIMIT_CENIKU,
+                           katalog_id=katalog.id)
+    return {"nalezene": stranka.polozky, "dalsi": stranka.dalsi, "nacteno": stranka.do}
 
 
 def _zapamatuj_katalog(odpoved: Response, katalog) -> Response:

@@ -173,7 +173,7 @@ def lkq_cena(request: Request, db: DB, kod: str = "", sazba_dph: str = ""):
 
 @router.get("/cenik/vyber", response_class=HTMLResponse)
 def cenik_vyber(request: Request, db: DB, q: str = "", zakazka_id: int = 0, typ: str = "",
-                zdroj: str = ""):
+                zdroj: str = "", od: int = 0):
     """Výsledky hledání při přidávání materiálu nebo práce do zakázky."""
     q = cisty_text(q) or ""
     if zdroj == HISTORIE and zakazka_id:
@@ -182,7 +182,7 @@ def cenik_vyber(request: Request, db: DB, q: str = "", zakazka_id: int = 0, typ:
                         radky_historie=polozky.historie_vozidla(db, zakazka, q), nast=nastaveni.nacti(db))
     typ = _typ_ceniku(typ)
     return _stranka(request, "_cenik_vyber_vysledky.html", q=q, typ_okna=typ,
-                    **_vysledky_ceniku(db, q, typ, _katalog(request, db)), nast=nastaveni.nacti(db))
+                    **_vysledky_ceniku(db, q, typ, _katalog(request, db), od=min(max(od, 0), 1_000_000)), nast=nastaveni.nacti(db))
 
 
 @router.get("/cenik/nova", response_class=HTMLResponse)

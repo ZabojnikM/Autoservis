@@ -184,14 +184,15 @@ CASTO_POUZIVANY = 3  # #113: od tolika použití je díl „často používaný�
 
 
 def vyber_pro_zakazku(session: Session, hledat: str | None, typ: str, katalog_id: int | None,
-                      limit: int) -> tuple[list[PolozkaCeniku], dict[int, tuple[int, object]], bool]:
+                      limit: int, od: int = 0, obnovit: int = 0
+                      ) -> tuple[list[PolozkaCeniku], dict[int, tuple[int, object]], bool, int | None, bool]:
     """Okno Přidat materiál (#102): díly i s počtem použití na zakázkách (počítá se z řádků zakázek,
     které si pamatují svou kartu ceníku).
 
     Bez hledání: NEJPOUZIVANEJSI nejčastěji použitých dílů katalogu (od nejčastějšího); když se zatím nic
     nepoužilo, začátek ceníku podle kódu. S hledáním: přesná shoda kódu (bez mezer a oddělovačů) nahoře,
     pak podle počtu použití, pak nepoužité podle kódu.
-    Vrací (díly, {id: (počet, naposledy)}, jen_nejpouzivanejsi)."""
+    Vrací díly, počty použití, příznak úvodní dávky, další offset a příznak často použitého předchozího řádku."""
     pouziti = (select(PolozkaZakazky.polozka_ceniku_id.label("pid"), func.count().label("pocet"),
                       func.max(PolozkaZakazky.vytvoreno).label("naposledy"))
                .where(col(PolozkaZakazky.polozka_ceniku_id).is_not(None))
@@ -201,20 +202,26 @@ def vyber_pro_zakazku(session: Session, hledat: str | None, typ: str, katalog_id
              .add_columns(pocet, pouziti.c.naposledy)
              .outerjoin(pouziti, pouziti.c.pid == PolozkaCeniku.id))
     hledat = cisty_text(hledat)
-    poradi_kodu = (PolozkaCeniku.kod.is_(None), PolozkaCeniku.kod.collate("cs"), PolozkaCeniku.nazev.collate("cs"))
+    poradi = [pocet.desc(), PolozkaCeniku.kod.is_(None), PolozkaCeniku.kod.collate("cs"),
+              PolozkaCeniku.nazev.collate("cs"), PolozkaCeniku.id]
+    kod = "".join(z for z in (hledat or "").upper() if z not in " .-/")
+    if kod:
+        poradi.insert(0, (_bez_oddelovacu(PolozkaCeniku.kod) == kod).desc())
+    zacatek = max(od - 1, 0)
+    radky = session.execute(dotaz.order_by(*poradi).offset(zacatek)
+                            .limit(max(limit, obnovit) + 1 + (od - zacatek))).all()
+    # Jediný řádek navíc z předchozí dávky určuje, zda má následovat oddělovač.
+    predchozi_casty = od > 0 and bool(radky) and radky[0][1] >= CASTO_POUZIVANY
+    radky = radky[od - zacatek:]
     nejpouzivanejsi = False
-    if hledat:
-        kod = "".join(z for z in hledat.upper() if z not in " .-/")
-        presne = _bez_oddelovacu(PolozkaCeniku.kod) == kod if kod else False
-        radky = session.execute(dotaz.order_by(presne.desc() if kod else pocet.desc(), pocet.desc(), *poradi_kodu)
-                             .limit(limit)).all()
-    else:
-        radky = session.execute(dotaz.where(pouziti.c.pocet > 0).order_by(pocet.desc(), *poradi_kodu)
-                             .limit(NEJPOUZIVANEJSI)).all()
-        nejpouzivanejsi = bool(radky)
-        if not radky:
-            radky = session.execute(dotaz.order_by(*poradi_kodu).limit(limit)).all()
-    return [r[0] for r in radky], {r[0].id: (r[1], r[2]) for r in radky if r[1]}, nejpouzivanejsi
+    if not hledat and od == 0:
+        nejcastejsi = sum(r[1] > 0 for r in radky[:NEJPOUZIVANEJSI])
+        nejpouzivanejsi = 0 < nejcastejsi and obnovit <= nejcastejsi
+    velikost = nejcastejsi if nejpouzivanejsi else (obnovit or limit)
+    dalsi = od + velikost if len(radky) > velikost else None
+    radky = radky[:velikost]
+    return ([r[0] for r in radky], {r[0].id: (r[1], r[2]) for r in radky if r[1]},
+            nejpouzivanejsi, dalsi, predchozi_casty)
 
 
 # cena je v DB text → pro řazení číslo

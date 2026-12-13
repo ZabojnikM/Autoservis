@@ -56,7 +56,7 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
 - **Seznamy**: jedním **kliknutím** na řádek záznam otevřete (Ctrl+klik = nová karta), stejně i u zakázek ve vyhledávání.
   Vlevo je hlavní akce (Nová …), filtry (Všechny / Otevřené, Rok, Katalog, i vyřazené, Doklady) (Návrh 11, #264). Tabulka začíná hned pod menu, počet záznamů je ve stavovém řádku dole.
   Klik na **hlavičku sloupce** seřadí (znovu = opačně), hledání filtruje **při psaní**, zobrazí se 100 řádků
-  a další přes **Načíst další / Načíst vše** ve stavovém řádku. Text se řadí podle české abecedy.
+  a další přes **Načíst další / Načíst vše** ve stavovém řádku. Text se řadí podle české abecedy. V ceníku prací je stavový řádek nad tabulkou.
 - Formuláře ze seznamů a karet (nová zakázka, vozidlo, zákazník, materiál, práce, úprava řádku ceníku,
   akce v Příjmu, PIN) se otevírají jako **stránka** (Návrh 11, #268).
   **Zrušit** vlevo nahoře i **Esc** vrátí tam, odkud jste formulář otevřeli (při neuložených změnách se zeptá).
@@ -71,6 +71,7 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
 - Ve formulářích **Enter přejde na další pole**, **Tab / Shift+Tab** další a předchozí pole, **Ctrl+Enter uloží**
   a vrátí zpět, **Esc** = Zrušit, šipky ←/→ jen posouvají kurzor v poli, Insert nic nedělá. Ve víceřádkovém popisu je Enter nový řádek (Tab = další pole).
 - Stránka **Přidat materiál z ceníku** po otevření ukáže **30 nejpoužívanějších dílů** (sloupec Použito). Při hledání je přesná shoda kódu nahoře, pak díly podle počtu použití. Pod čarou „Méně používané díly“ jsou díly použité 1–2× a nepoužité. Ceník materiálu, ceník prací, historie vozidla a dodací listy LKQ mají sjednocené řádky a hledání.
+- Při přidávání materiálu nebo práce ze zakázky připojí **Načíst další** pod tabulkou další položky vybraného ceníku. Hledání, označení i zadané množství se zachovají.
 - Na stránce **Přidat materiál z ceníku** Enter v hledání **vloží díl**, když se text přesně shoduje s jeho kódem (velikost písmen a mezery nevadí). Jinak otevře **Nový materiál** s kódem z hledání. Řádek vybraný šipkami vloží Enter jako dřív.
 - V mřížce položek **Delete** odebere vybraný řádek (s potvrzením).
 - **Zpět** i **Esc** vrací na stránku, ze které jste detail otevřeli. Při návratu do seznamu zůstane
