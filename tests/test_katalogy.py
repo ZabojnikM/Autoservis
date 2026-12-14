@@ -269,7 +269,7 @@ def test_okno_z_historie_hromadne_vlozeni(session):
     nova = _zakazka(session, "7KT7777")
 
     detail = klient.get(f"/zakazky/{nova.id}").text
-    assert f"/zakazky/{nova.id}/historie" not in detail   # #267: v detailu jen Z ceníku a Nový materiál
+    assert f"/zakazky/{nova.id}/historie" not in detail   # Historie je až v přepínači Odkud na stránce přidání
     pridat = klient.get(f"/zakazky/{nova.id}/cenik", params={"typ": "material"}).text
     i_cenik, i_hist, i_novy = (pridat.index(t) for t in (f'href="/zakazky/{nova.id}/cenik?typ=material"',
                                                          f'href="/zakazky/{nova.id}/historie"',

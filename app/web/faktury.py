@@ -90,7 +90,7 @@ async def faktura_vystavit_uloz(request: Request, db: DB, zakazka_id: int):
     except ChybaValidace as e:
         db.rollback()
         return _formular_vystaveni(request, db, zakazky.ziskej(db, zakazka_id), data, e)
-    return _presmeruj(f"/zakazky/{zakazka_id}",
+    return _presmeruj(f"/faktury/{faktura.id}",
                        zprava=f"Vystaven doklad {faktura.cislo} ({faktura.nazev_typu.lower()}), zakázka uzavřena.")
 
 

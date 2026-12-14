@@ -1,5 +1,5 @@
 """Návrh 11, etapa 3 (#263): přidávání do zakázky a formuláře z detailu zakázky jsou stránky, ne okna.
-Po uložení zpět na detail zakázky s hláškou nahoře; Esc a Zpět vracejí na zakázku.
+Po uložení se zobrazí hláška nahoře; Esc a Zpět vracejí na zakázku.
 Etapa 4 (#264): seznamy mají vlevo hlavní akci, filtry a klávesy (bez hlavy nad tabulkou);
 detaily „Zpět na …“ nahoře.
 Etapa 5 (#265): nápověda kláves podle tlačítek, tmavý režim a seznamy na obrazovce 1366×768."""
@@ -33,10 +33,14 @@ def test_detail_zakazky_bez_oken(session):
     polozky.pridej_rucne(session, z.id, {"typ": "prace", "nazev": "Diagnostika", "cena": "500", "mnozstvi": "1"})
     detail = TestClient(app).get(f"/zakazky/{z.id}").text
     assert "data-okno" not in detail
-    for adresa in (f"/zakazky/{z.id}/cenik?typ=material", f"/zakazky/{z.id}/polozky/nova?typ=material",
-                   f"/zakazky/{z.id}/cenik?typ=prace", f"/zakazky/{z.id}/polozky/nova?typ=prace",
+    for adresa in (f"/zakazky/{z.id}/cenik?typ=material", f"/zakazky/{z.id}/cenik?typ=prace",
                    f"/zakazky/{z.id}/upravit?zpet=/zakazky/{z.id}"):
-        assert f'href="{adresa}"' in detail, adresa
+        assert f'href="{adresa}"' in _akce(detail), adresa
+    for typ, popisek in (("material", "Nový materiál"), ("prace", "Nová práce")):
+        novy = f"/zakazky/{z.id}/polozky/nova?typ={typ}"
+        assert novy not in _akce(detail) and popisek not in _akce(detail)
+        vyber = TestClient(app).get(f"/zakazky/{z.id}/cenik", params={"typ": typ}).text
+        assert f'href="{novy}"' in _akce(vyber) and popisek in _akce(vyber)
     # #267: historie vozidla a dodací listy LKQ jsou jen v přepínači Odkud na stránce přidání materiálu
     for adresa in (f"/zakazky/{z.id}/historie", f"/cenik/import?zakazka_id={z.id}"):
         assert f'href="{adresa}"' not in detail, adresa
@@ -61,7 +65,8 @@ def test_detail_zakazky_skupina_uzavrit(session):
     upravit = akce.index(">Upravit zakázku<")
     tisk = akce.index(">Tisk<")
     bez_dokladu = akce.index(">Bez dokladu<")
-    assert zpet < material < prace < zakazka < upravit < tisk < nadpis < faktura < vyuctovani < bez_dokladu
+    polozky_nadpis = akce.index(">Položky<")
+    assert zpet < zakazka < upravit < tisk < polozky_nadpis < material < prace < nadpis < faktura < vyuctovani < bez_dokladu
 
 
 def test_stranka_z_ceniku_rozlozeni(session):
@@ -166,7 +171,7 @@ def test_nova_polozka_a_uprava_jako_stranka_vraci_na_zakazku(session):
     assert _zprava(r) == "Přidáno: Seřízení TEST (1 úkon)"
 
 
-def test_vystaveni_dokladu_stranka_vrati_na_zakazku(session):
+def test_vystaveni_dokladu_stranka_otevre_vyuctovani(session):
     z = _zakazka(session)
     polozky.pridej_rucne(session, z.id, {"typ": "prace", "nazev": "Diagnostika", "cena": "500", "mnozstvi": "1"})
     klient = TestClient(app)
@@ -174,7 +179,9 @@ def test_vystaveni_dokladu_stranka_vrati_na_zakazku(session):
     assert "<html" in formular and f'href="/zakazky/{z.id}" class="zrusit" role="button" data-esc data-hlidat-zmeny>Zrušit</a>' in formular
     r = klient.post(f"/zakazky/{z.id}/vystavit", data={"typ": "vyuctovani", "uhrazeno_ihned": "1"},
                     follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == f"/zakazky/{z.id}"
+    assert r.status_code == 303 and re.fullmatch(r"/faktury/\d+", r.headers["location"])
+    doklad = klient.get(r.headers["location"]).text
+    assert "<h1>Vyúčtování " in doklad and "/zakazky/" in doklad
     assert _zprava(r).startswith("Vystaven doklad ")
 
 

@@ -89,8 +89,7 @@ def test_detail_zakazky_mrizka_polozek():
     assert f'data-upravit="/polozky/{pid}/upravit"' in detail
     for akce in [f'href="/polozky/{pid}/upravit" role="button" class="maly upravit-radek"',
                  f'data-smazat-radek="/polozky/{pid}/smazat"',
-                 f'href="{loc}/cenik?typ=material"', f'href="{loc}/polozky/nova?typ=material"',
-                 f'href="{loc}/cenik?typ=prace"', f'href="{loc}/polozky/nova?typ=prace"']:
+                 f'href="{loc}/cenik?typ=material"', f'href="{loc}/cenik?typ=prace"']:
         assert akce in detail, akce
     # dvě mřížky: nahoře Materiál, pod ní Práce; Diagnostika (práce) je v mřížce Práce, materiál zatím žádný
     assert detail.index('id="polozky-material"') < detail.index('id="polozky-prace"') < detail.index("Diagnostika")
@@ -102,7 +101,7 @@ def test_detail_zakazky_mrizka_polozek():
         assert f'<h2 class="nadpis-oddilu">{nazev}</h2>' in titulek
         assert pocet in titulek and "bez DPH" in titulek and "data-okno" not in titulek
     akce = detail.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
-    # #267: u materiálu jen Z ceníku a Nový materiál; historie a LKQ až v přepínači Odkud na stránce přidání
+    # Historie a LKQ jsou v přepínači Odkud na stránce přidání materiálu.
     assert "/cenik/import?zakazka_id=" not in akce and "/historie" not in akce
     pridat = client.get(f"{loc}/cenik?typ=material").text
     odkud = pridat.split('<p class="nadpis-akci">Odkud</p>', 1)[1].split("<hr>", 1)[0]
@@ -250,8 +249,10 @@ def test_detail_prazdne_zakazky_poradi_akci():
     akce = detail.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
     tlacitka = re.findall(r'<a [^>]*role="button"[^>]*>([^<]+)</a>', akce)
     assert tlacitka == [
-        "Zpět", "Z ceníku", "Nový materiál",
-        "Z ceníku", "Nová práce", "Upravit zakázku", "Tisk",
+        "Zpět", "Upravit zakázku", "Tisk", "Materiál", "Práce",
+    ]
+    assert re.findall(r'<p class="nadpis-akci"[^>]*>([^<]+)</p>', akce) == [
+        "Zakázka", "Položky", "Uzavřít zakázku",
     ]
     assert "/zakazky/nova" not in akce
     assert "data-okno" not in akce  # Návrh 11 (#263): přidávání a formuláře jsou stránky, ne okna
