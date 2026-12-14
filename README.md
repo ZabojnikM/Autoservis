@@ -112,6 +112,10 @@ powershell -ExecutionPolicy Bypass -File nastroje\zastupce-autoservis.ps1 -Adres
   - **Tisk na kartě vozidla** otevře samostatný list A4 s podrobnostmi vozidla a vybranou záložkou historie.
   - **F1** nebo **otazník** v horní liště otevře okno s klávesami právě otevřené obrazovky. **Esc** ho zavře
     a šipky zase ovládají seznam.
+  - **Seznamy** mají jednolité pozadí s jemnými linkami. Aktivní řádek je podbarvený a má pruh vlevo.
+    Při výběru více položek zůstávají zaškrtnuté řádky odlišené i po přesunu výběru na jiný řádek.
+  - V detailu zakázky jsou pod **Zpět** skupiny **Zakázka**, **Položky** a **Uzavřít zakázku**.
+    Pod **Položky** tlačítka **Materiál** a **Práce** otevřou výběr, kde lze založit i novou položku.
   - **Stránky Přidat do zakázky** (Z ceníku materiálu i prací, Z historie, Z dodacího listu LKQ; #263) mají stejné
     rozložení: vlevo **Zpět na zakázku**, **Vložit vybrané (N)**, skupina **Odkud** (Ceník / Historie vozidla /
     Dodací listy LKQ, jen u materiálu), **Katalog** (je-li jich víc), **Výběr** (Vybrat vše / Zrušit výběr),
@@ -292,7 +296,7 @@ tests/
 1. Nejdřív v **Nastavení** vyplňte údaje servisu (název, IČO, adresa, DIČ), číslo účtu a číselné řady.
    **Bez údajů servisu nejde vystavit fakturu**, bez čísla účtu jen s platbou hotově (vyúčtování jde i bez nich).
 2. Na zakázce s položkami v části **Uzavřít** vybrat **Faktura** nebo **Vyúčtování** → zkontrolovat data, odběratele a u faktury způsob platby → vystavit.
-   Zakázka se tím uzavře. Doklad je kopie – už se nemění. Variabilní symbol = číslice z čísla dokladu,
+   Zakázka se tím uzavře a rovnou se otevře vystavený doklad. Doklad je kopie – už se nemění. Variabilní symbol = číslice z čísla dokladu,
    u vyúčtování s 9 na začátku (FV20260001 → 20260001, VY20260001 → 920260001).
 3. V detailu dokladu **Tisk** otevře tisk a **Otevřít PDF** zobrazí hotové PDF v nové záložce.
    QR kód obsahuje celkovou částku dokladu. U faktury je dostupný při platbě převodem s účtem servisu,

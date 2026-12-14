@@ -11,14 +11,10 @@ from tests.web_pomucky import ucet_pro_vyuctovani  # noqa: F401 – fixtury (aut
 
 
 def _doklad_z(r):
-    """Adresa právě vystaveného dokladu. Návrh 11 (#263): stránka Vystavit vrací na detail zakázky,
-    doklad je tam v levém sloupci (a v seznamu dokladů zakázky)."""
     assert r.status_code == 303, r.text[:300]
-    loc = r.headers["location"].split("?")[0]
-    if loc.startswith("/faktury/"):
-        return loc
-    assert re.fullmatch(r"/zakazky/\d+", loc), loc
-    return max(re.findall(r'href="(/faktury/\d+)(?=\?zpet=|")', client.get(loc).text), key=lambda a: int(a.rsplit("/", 1)[1]))
+    loc = r.headers["location"]
+    assert re.fullmatch(r"/faktury/\d+", loc), loc
+    return loc
 
 
 def test_faktura_cely_tok():
@@ -32,8 +28,8 @@ def test_faktura_cely_tok():
     tlacitka = re.findall(r'<a [^>]*role="button"[^>]*>([^<]+)</a>', akce)
     assert tlacitka == [
         "Zpět",
-        "Z ceníku", "Nový materiál",
-        "Z ceníku", "Nová práce", "Upravit zakázku", "Tisk",
+        "Upravit zakázku", "Tisk",
+        "Materiál", "Práce",
         "Faktura", "Vyúčtování",
     ]  # #268: V detailu otevřené zakázky není Nová zakázka
     assert 'class="skupina-akci" role="group" aria-labelledby="akce-stav"' in akce
@@ -44,13 +40,13 @@ def test_faktura_cely_tok():
 
     r = client.post(f"{loc}/vystavit", data={"typ": "faktura", "odb_nazev": "Jana Dvořáková",
                                              "forma_uhrady": "prevod"}, follow_redirects=False)
-    assert r.status_code == 303
-    assert r.headers["location"] == loc  # Návrh 11 (#263): zpět na zakázku
-    detail = client.get(_doklad_z(r))
+    doklad = _doklad_z(r)
+    detail = client.get(doklad)
+    assert detail.status_code == 200 and "<h1>Faktura " in detail.text
     assert "1\u00a0210,00" in detail.text and "<svg" in detail.text  # QR
     assert "Historie úhrad" not in detail.text and "Neuhrazeno" not in detail.text
     assert "Zapsat úhradu" not in detail.text and "<dt>Splatnost</dt>" in detail.text
-    fid = _doklad_z(r).rsplit("/", 1)[1]
+    fid = doklad.rsplit("/", 1)[1]
 
     tisk = client.get(f"/faktury/{fid}/tisk").text
     assert "Faktura – daňový doklad" in tisk and "Autoservis Test" in tisk and "CZ6508000000192000145399" in tisk
@@ -131,11 +127,13 @@ def test_vystaveny_doklad_uzamkne_polozky_a_otevre_se_z_formulare():
     r = client.post(f"{loc}/vystavit", data={"typ": "faktura", "odb_nazev": ""})
     assert r.status_code == 422 and 'class="chyba"' in r.text and "<html" in r.text
     r = client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "forma_uhrady": "hotove"}, follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == loc
+    doklad = _doklad_z(r)
+    assert "<h1>Vyúčtování " in client.get(doklad).text
     detail = client.get(loc).text
     assert "data-odebrat=" not in detail and f"{loc}/cenik" not in detail
+    assert doklad in detail
     r = client.get(f"{loc}/vystavit", follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"].startswith("/faktury/")
+    assert _doklad_z(r) == doklad
 
 
 def test_material_pred_praci_v_tisku_a_dokladu():
@@ -210,7 +208,6 @@ def test_vyuctovani_bez_uctu_vystavi_bez_qr():
     loc = _zakazka_s_polozkou()
     r = client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "odb_nazev": "Jana Dvořáková", "uhrazeno_ihned": "1"},
                     follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == loc  # Návrh 11 (#263): zpět na zakázku
     doklad = _doklad_z(r)
     for adresa in (doklad, f"{doklad}/tisk"):
         text = client.get(adresa).text

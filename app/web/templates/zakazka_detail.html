@@ -5,22 +5,6 @@
 {% set lze_menit = zakazka.je_otevrena and not doklad %}
 {% block akce %}
   {{ zpet_z_detailu(request, navrat, '/zakazky', 'Zpět') }}
-  {% if lze_menit %}
-    <div class="skupina-akci" role="group" aria-labelledby="akce-material">
-      <p class="nadpis-akci" id="akce-material">Materiál</p>
-      <a href="/zakazky/{{ zakazka.id }}/cenik?typ=material" role="button" class="secondary" data-insert-sekce="polozky-material"
-         title="Materiál z ceníku (Insert ve vybraném oddílu)" aria-label="Materiál z ceníku">Z ceníku</a>
-      <a href="/zakazky/{{ zakazka.id }}/polozky/nova?typ=material" role="button" class="secondary"
-         title="Nový materiál – jen do zakázky, nebo i do ceníku">Nový materiál</a>
-    </div>
-    <div class="skupina-akci" role="group" aria-labelledby="akce-prace">
-      <p class="nadpis-akci" id="akce-prace">Práce</p>
-      <a href="/zakazky/{{ zakazka.id }}/cenik?typ=prace" role="button" class="secondary" data-insert-sekce="polozky-prace"
-         title="Práce z ceníku (Insert ve vybraném oddílu)" aria-label="Práce z ceníku">Z ceníku</a>
-      <a href="/zakazky/{{ zakazka.id }}/polozky/nova?typ=prace" role="button" class="secondary"
-         title="Nová práce – jen do zakázky, nebo i do ceníku">Nová práce</a>
-    </div>
-  {% endif %}
   <div class="skupina-akci" role="group" aria-labelledby="akce-zakazka">
     <p class="nadpis-akci" id="akce-zakazka">Zakázka</p>
     {% if not doklad %}<a href="{{ ('/zakazky/%d/upravit' % zakazka.id)|s_navratem(url_s(request)) }}" role="button" class="secondary">Upravit zakázku</a>{% endif %}
@@ -33,6 +17,15 @@
       <a href="/zakazky/nova" role="button" class="secondary outline" data-formular>Nová zakázka</a>
     {% endif %}
   </div>
+  {% if lze_menit %}
+    <div class="skupina-akci" role="group" aria-labelledby="akce-polozky">
+      <p class="nadpis-akci" id="akce-polozky">Položky</p>
+      <a href="/zakazky/{{ zakazka.id }}/cenik?typ=material" role="button" class="secondary" data-insert-sekce="polozky-material"
+         title="Materiál z ceníku (Insert ve vybraném oddílu)">Materiál</a>
+      <a href="/zakazky/{{ zakazka.id }}/cenik?typ=prace" role="button" class="secondary" data-insert-sekce="polozky-prace"
+         title="Práce z ceníku (Insert ve vybraném oddílu)">Práce</a>
+    </div>
+  {% endif %}
   {% if not doklad %}
     <div class="skupina-akci" role="group" aria-labelledby="akce-stav">
       <p class="nadpis-akci" id="akce-stav">{{ 'Uzavřít zakázku' if zakazka.je_otevrena else 'Stav zakázky' }}</p>

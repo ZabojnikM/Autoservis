@@ -93,7 +93,10 @@ def test_audit_49_popisky_a_tlacitka():
     v kartě ceníku Uložit a Uložit a další u sebe, Zrušit nahoře (#261); nápověda seznamů podle chování."""
     loc = _prijem(spz="4A44444").headers["location"].split("?")[0]
     detail = client.get(loc).text
-    assert 'aria-label="Materiál z ceníku">Z ceníku</a>' in detail and '>Nová práce</a>' in detail
+    akce = detail.split('<aside class="akce', 1)[1].split("</aside>", 1)[0]
+    assert f'href="{loc}/cenik?typ=material"' in akce and ">Materiál</a>" in akce
+    assert f'href="{loc}/cenik?typ=prace"' in akce and ">Práce</a>" in akce
+    assert "Nový materiál" not in akce and "Nová práce" not in akce
     prijem = client.get("/zakazky/nova").text
     assert prijem.count("data-vycistit-panel") == 2 and prijem.count(">Odebrat výběr<") == 2
     assert 'class="formular prijem enter-dalsi nova-zakazka"' in prijem

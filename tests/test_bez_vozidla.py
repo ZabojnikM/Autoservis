@@ -40,8 +40,8 @@ def test_zakazka_bez_vozidla_a_zakaznika_web():
     r = client.post(f"{loc}/vystavit", data={"typ": "vyuctovani", "odb_nazev": "", "uhrazeno_ihned": "1"},
                     follow_redirects=False)
     assert r.status_code == 303, r.text[:500]
-    assert r.status_code == 303 and r.headers["location"] == loc  # Návrh 11 (#263): zpět na zakázku
-    doklad = re.search(r'href="(/faktury/\d+)(?=\?zpet=|")', client.get(loc).text).group(1)
+    doklad = r.headers["location"]
+    assert re.fullmatch(r"/faktury/\d+", doklad) and doklad in client.get(loc).text
     tisk = client.get(f"{doklad}/tisk")
     assert tisk.status_code == 200 and "Olej 5W30" in tisk.text and "<dt>Vozidlo</dt>" not in tisk.text
 

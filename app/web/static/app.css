@@ -597,8 +597,18 @@ label, .prijem .panel label { color: var(--text-popisku); }
 .overflow-auto:has(> table) { border-color: var(--ram); box-shadow: var(--stin); }
 th, td { border: 0; border-bottom: 1px solid var(--oddelovac); }
 thead th { background: var(--titulek); color: var(--text-tlumeny); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--ram); }
-table.striped tbody tr:nth-child(odd) td { background: var(--lichy-radek); }
-tbody tr:hover td { background: var(--radek-pod-kurzorem) !important; }
+@media screen {
+  tbody tr > :is(td, th) {
+    --pico-table-row-stripped-background-color: var(--povrch);
+    background-color: var(--povrch);
+  }
+  tbody tr:not(.vybrany, [data-vyber]:has(input[type=checkbox]:checked)):hover td {
+    background: var(--radek-pod-kurzorem) !important;
+  }
+}
+@media print {
+  table.striped tbody tr:nth-child(odd) td { background: var(--lichy-radek); }
+}
 tbody tr.vybrany td { background: var(--vybrany-radek) !important; color: var(--text); }
 tbody td a { color: var(--akcent-tmavy); font-weight: 600; text-decoration: none; }
 tbody td a:hover { text-decoration: underline; }
@@ -1391,7 +1401,7 @@ h1, .obsah > .nadpis-radek h1 { font-size: 1.45rem; letter-spacing: 0; }
 
 /* seznamy a tabulky: papírová karta, hlavička v teplé šedi, vybraný řádek s petrolejovou čarou */
 thead th { background: var(--titulek); color: var(--text-vedlejsi); letter-spacing: .04em; }
-tbody tr.vybrany td:first-child { box-shadow: inset 3px 0 0 var(--akcent); }
+tbody tr.vybrany td:first-child { box-shadow: inset 4px 0 0 var(--akcent); }
 tbody td a { color: var(--akcent); }
 th.razeni.serazeno { background: var(--akcent-svetly); color: var(--akcent-tmavy); }
 .filtr-stavu a[aria-current="page"] { background: var(--akcent); color: #fff; }
@@ -1489,8 +1499,10 @@ button.smazat-akce { border-radius: 4px; }
   background: var(--povrch); border-bottom: 1px solid var(--ram); }
 .stranka-pridat .vysledky-ceniku { height: calc(100vh - 330px); min-height: 260px; overflow: auto; background: var(--povrch); border: 1px solid var(--ram); }
 .stranka-pridat .vysledky-ceniku table { margin: 0; }
-.stranka-pridat table.striped tbody tr[data-vyber] td { background: var(--pico-background-color); }
-.stranka-pridat table.striped tbody tr:nth-child(odd of :where([data-vyber]:not([hidden]))) td { background: var(--lichy-radek); }
+@media print {
+  .stranka-pridat table.striped tbody tr[data-vyber] td { background: var(--pico-background-color); }
+  .stranka-pridat table.striped tbody tr:nth-child(odd of :where([data-vyber]:not([hidden]))) td { background: var(--lichy-radek); }
+}
 .stranka-pridat .sl-vyber { width: 34px; text-align: center; }
 .stranka-pridat .vyber-cenik .sl-kod { width: 11rem; }
 .stranka-pridat .vyber-cenik .sl-mnozstvi { width: 10rem; }
@@ -1581,7 +1593,8 @@ button.smazat-akce { border-radius: 4px; }
     --povrch-zvyrazneny: #eaf3f7;
     --titulek: #e4eff3;
     --lichy-radek: #e9f3f7;
-    --radek-pod-kurzorem: #dae9ee;
+    --radek-pod-kurzorem: #eaf3f7;
+    --vybrany-radek: #bfdce6;
     --ram: #cfd5d8;
     --ramecek-pole: #a7adb1;
     --oddelovac: #e2e7e9;
@@ -1642,7 +1655,8 @@ button.smazat-akce { border-radius: 4px; }
     --povrch-zvyrazneny: #263d4a;
     --titulek: #2c4552;
     --lichy-radek: #142430;
-    --radek-pod-kurzorem: #2b4350;
+    --radek-pod-kurzorem: #263d4a;
+    --vybrany-radek: #3a6172;
     --ram: #42525d;
     --ramecek-pole: #6a7781;
     --oddelovac: #30414d;
